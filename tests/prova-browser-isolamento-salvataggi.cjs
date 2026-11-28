@@ -1,9 +1,9 @@
-// Uso: node tests/prova-browser-isolamento-salvataggi.cjs <cartella delle build>
+// Uso: node tests/prova-browser-isolamento-salvataggi.cjs <cartella delle build> [120]
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require(process.env.PW_CORE||'playwright-core');
 const folder=process.argv[2],origin='https://reincarnation.test/';
 assert(folder,'Serve la cartella con Reincarnation.html e le quattro build di Confluenza');
-const sizes=[25,50,100,250],lab=n=>'CONFLUENZA-'+n+'.html',campaign='Reincarnation.html';
+const sizes=process.argv[3]==='120'?[25,50,100,120,250]:[25,50,100,250],lab=n=>'CONFLUENZA-'+n+'.html',campaign='Reincarnation.html';
 const key=n=>n?'reincarnation.urban-lab.'+n+'.save.v7':'reincarnation.lumora.save.v7';
 
 async function readSlots(page){
@@ -93,6 +93,14 @@ async function importFile(page,raw,accepted,label){
     }
     assert.deepEqual(Object.keys(await readSlots(page)).sort(),[key(),...sizes.map(key)].sort());
     const original=exports.get(100);
+    if(sizes.includes(120)){
+      await open(lab(120));
+      await importFile(page,original,false,'Backup da 100 edifici rifiutato dalla città abitata');
+      await open(lab(100));
+      await importFile(page,exports.get(120),false,'Backup della città abitata rifiutato dal taglio da 100');
+      await open(campaign);
+      await importFile(page,exports.get(120),false,'Backup della città abitata rifiutato dalla campagna');
+    }
     await open(lab(250));
     await importFile(page,original,false,'Backup da 100 edifici rifiutato dalla build da 250');
     await open(lab(100));
@@ -123,6 +131,6 @@ async function importFile(page,raw,accepted,label){
     assert.equal(await page.evaluate(()=>Game.s.seed),legacy.seed);
     assert.equal(JSON.parse(await exportFile(page)).urbanLab,100,'Una vecchia partita locale ora esporta il taglio');
     assert.deepEqual(errors,[]);
-    console.log('OK: campagna e quattro tagli su uno stesso localStorage, salvataggi, riaperture, esportazioni e importazioni isolate.');
+    console.log('OK: campagna e '+sizes.length+' tagli su uno stesso localStorage, salvataggi, riaperture, esportazioni e importazioni isolate.');
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

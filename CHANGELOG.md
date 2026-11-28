@@ -2,6 +2,18 @@
 
 Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGENTS.md` §6. Ogni voce indica l'agente (`Claude`, `Codex`, `Umano`).
 
+## [2026-11-28] Costruisci e collauda Confluenza · Sei Quartieri — Codex
+
+### Aggiunto
+- Build isolata `--urban-lab 120` con sei quartieri, 120 edifici visitabili, 120 residenti e sei mercati specializzati (file: `urban-confluenza.js`, `build.py`, `urban-lab-start.js`, `trade-economy.js`).
+- Corsie sfalsate, raccordi espliciti, toni per quartiere e servizi in evidenza sulla carta (file: `urban-sector-layout.js`, `urban-districts.js`, `urban-world.js`, `Reincarnation.html`).
+
+### Verificato
+- Percorsi e collisioni su cinque semi, partita offline in Edge e misure in movimento con 120 residenti, sei acquisti e conti in pari su 20 giorni (file: `tests/verifica-scala-urbana.cjs`, `tests/prova-browser-scala-urbana.cjs`, `tests/prova-browser-isolamento-salvataggi.cjs`).
+
+### Documentazione
+- Istruzioni di gioco, piano urbano e misure sul branch `codex/confluenza-citta` (file: `PROGRESS.md`, `GAME_DESIGN.md`, `ROADMAP.md`, `LEGGIMI.md`, `MEGA_CITY_OVERHAUL.md`).
+
 ## [2026-11-28] Integra la scala urbana e isola le copie di Confluenza — Codex
 
 ### Modificato

@@ -1,6 +1,6 @@
-// Uso: node tests/verifica-scala-urbana.cjs [25,50,100,250]
+// Uso: node tests/verifica-scala-urbana.cjs [25,50,100,120,250]
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const root=path.resolve(__dirname,'..'),counts=(process.argv[2]||'25,50,100,250').split(',').map(Number);
+const root=path.resolve(__dirname,'..'),counts=(process.argv[2]||'25,50,100,120,250').split(',').map(Number);
 function load(count){
   const fields={createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)};},getImageData(x,y,w,h){return this.createImageData(w,h);}};
   const context=new Proxy(fields,{get:(o,k)=>o[k]??(()=>{})});
@@ -8,7 +8,7 @@ function load(count){
   scope.window=scope;vm.createContext(scope);
   const modules=fs.readFileSync(path.join(root,'build.py'),'utf8').match(/MODULES\s*=\s*\(([\s\S]+?)\)/)[1].match(/"[^"]+\.js"/g).map(JSON.parse);
   for(const file of modules){
-    const candidates=file==='urban-districts.js'&&fs.existsSync(path.join(root,'urban-lab.js'))?['urban-lab.js',file]:[file];
+    const candidates=file==='urban-districts.js'?[count===120?'urban-confluenza.js':'urban-lab.js',file]:[file];
     for(const input of candidates)vm.runInContext(fs.readFileSync(path.join(root,input),'utf8'),scope,{filename:input});
     if(file==='urban-world.js')break;
   }
@@ -22,13 +22,25 @@ for(const size of counts){
   assert(World.regions[id],'Il laboratorio deve essere una regione giocabile');
   let routes=0,points=0,residents=0;
   const profile=UrbanProfiles.find(p=>p.id===id);
-  assert.equal(new Set(profile.neighborhoods.map(n=>n.palette)).size,5);
+  assert.equal(new Set(profile.neighborhoods.map(n=>n.palette)).size,size===120?6:5);
+  if(size===120){
+    assert.equal(profile.markets.length,6);
+    assert.equal(profile.workers.length,120);
+    assert(profile.neighborhoods.every(n=>n.lots.length===20&&n.lots.every(lot=>lot.room)));
+  }
   for(const seed of samples){
     const map=D.create(id,seed),data=map.layout,home=World.regions[id].spawn;
     assert.equal(data.buildings.length,size);
     assert.equal(new Set(data.buildings.map(b=>b.id)).size,size);
     assert.equal(data.cacheStats().resident,0,'L’ingresso carica il grafo, la geometria resta pigra');
     const lots=data.buildings.map(b=>[b.id,b.box,b.door,b.room]),fingerprint=JSON.stringify(lots);
+    if(size===120){
+      assert.equal(map.sites.filter(s=>s.to).length,120);
+      assert(data.roads.filter(r=>r.main&&r.from.x!==r.to.x&&r.from.y!==r.to.y).length>=8);
+      assert(!map.canWalk(1200,250,6),'Un settore vuoto deve fermare il giocatore');
+      assert.equal(data.districtAt(home.x,home.y).id,'arches');
+      assert(profile.neighborhoods.every(n=>data.districtAt(n.column*512+256,n.row*512+256).id===n.id));
+    }
     const known=knownBySeed.get(seed)||new Map();
     for(const [id,box,door,room] of lots){
       const value=JSON.stringify([box,door,room]);
@@ -39,7 +51,13 @@ for(const size of counts){
     const original=JSON.stringify(data.sectors.get('0/0').props);
     for(const worker of profile.workers)for(let i=1;i<worker.agenda.length;i++){
       const a=data.nodes.get(worker.agenda[i-1][1]),b=data.nodes.get(worker.agenda[i][1]);
-      assert(map.path(a,b,6).length>=2,'Turno del residente privo di percorso');
+      const route=map.path(a,b,6);
+      assert(route.length>=2,'Turno del residente privo di percorso');
+      if(size===120)for(let j=1;j<route.length;j++){
+        const from=route[j-1],to=route[j],n=Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.y-from.y)/4));
+        for(let k=0;k<=n;k++)assert(map.canWalk(from.x+(to.x-from.x)*k/n,from.y+(to.y-from.y)*k/n,6),
+          `Turno bloccato (${seed}): ${worker.agenda[i-1][1]} → ${worker.agenda[i][1]} presso ${from.x},${from.y} → ${to.x},${to.y}`);
+      }
     }
     for(const {from,to} of data.roads.filter(r=>r.main)){
       const count=Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.y-from.y)/6));
@@ -65,6 +83,10 @@ for(const size of counts){
         assert(exit.arrival.x===b.door.x&&exit.arrival.y===b.door.y,b.room);
       }
     }
+    if(size===120){
+      assert.equal(map.actors({calendar:{minute:900}},0).length,120);
+      assert.equal(map.actors({calendar:{minute:90}},0).length,0);
+    }
     for(const minute of [425,455,480,510,550,740,865,1110,1250]){
       for(const npc of map.actors({calendar:{minute}},0)){
         assert(map.canWalk(npc.x,npc.y,6),'NPC fuori dalla strada');
@@ -75,7 +97,7 @@ for(const size of counts){
     // La stessa mappa resta interrogabile dopo il passaggio attraverso più settori del budget.
     for(const building of data.buildings.filter((_,n)=>n%5===0))paint(building.door);
     assert(data.cacheStats().resident<=8);
-    if(size>=50)assert(data.cacheStats().evicted>0);
+    if(size>=50&&size!==120)assert(data.cacheStats().evicted>0);
     assert.equal(JSON.stringify(data.sectors.get('0/0').props),original);
     assert(map.cacheStats().terrainBytes<=12*256*256*4);
     for(let i=1;i<=6;i++)D.create(id,(seed+i)>>>0);

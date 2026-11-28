@@ -24,10 +24,11 @@ def build(target, urban_lab=None):
     scripts = []
     for file in MODULES:
         if urban_lab and file == "urban-districts.js":
-            scripts.extend((f"window.UrbanLabSize={urban_lab};", (ROOT / "urban-lab.js").read_text(encoding="utf-8-sig")))
+            profile_module = "urban-confluenza.js" if urban_lab == 120 else "urban-lab.js"
+            scripts.extend((f"window.UrbanLabSize={urban_lab};", (ROOT / profile_module).read_text(encoding="utf-8-sig")))
+        if urban_lab and file == "interface.js":
+            scripts.append((ROOT / "urban-lab-start.js").read_text(encoding="utf-8-sig"))
         scripts.append((ROOT / file).read_text(encoding="utf-8-sig"))
-    if urban_lab:
-        scripts.append((ROOT / "urban-lab-start.js").read_text(encoding="utf-8-sig"))
     html = html.replace("/*__STYLE__*/", styles).replace("/*__SCRIPTS__*/", "\n\n".join(scripts))
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(html, encoding="utf-8")
@@ -36,7 +37,7 @@ def build(target, urban_lab=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Genera il gioco autonomo in formato HTML.")
     parser.add_argument("destinazione", nargs="?", type=Path, default=ROOT / "Reincarnation.html")
-    parser.add_argument("--urban-lab", type=int, choices=(25, 50, 100, 250),
+    parser.add_argument("--urban-lab", type=int, choices=(25, 50, 100, 120, 250),
                         help="Integra il laboratorio urbano isolato con il numero di edifici indicato.")
     args = parser.parse_args()
     build(args.destinazione, args.urban_lab)

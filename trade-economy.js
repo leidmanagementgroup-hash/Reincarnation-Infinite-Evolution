@@ -179,7 +179,7 @@
 
   function actualMarket(s){
     const continent=window.World?.regions?.[s.region]?.continent;
-    return profiles.find(profile=>profile.continent===continent)||profiles[0];
+    return profiles.find(profile=>profile.region===s.region)||profiles.find(profile=>profile.continent===continent)||profiles[0];
   }
   function info(s,profile,c=clock(s)){
     return {id:profile.id,name:profile.name,region:profile.region,
@@ -358,6 +358,7 @@
     }
   }
   function actors(s){
+    if(window.UrbanDistricts?.roomKind(s.region)==='shop')return [];
     return sites(s).map(({point})=>({x:point.x,y:point.y,draw(ctx){
       const x=point.x,y=point.y;
       ctx.save();

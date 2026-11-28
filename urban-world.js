@@ -187,7 +187,10 @@
     return {ok:true,panel:{id:'city-site',detail:id}};
   }
   function location(s){
-    if(district.profileFor(s.region)?.id===s.region){
+    const profile=district.profileFor(s.region);
+    if(profile?.id===s.region){
+      const quarter=profile.districtAt?.(s);
+      if(quarter)return quarter.name;
       const marks=district.regions[s.region].landmarks;
       return marks.reduce((a,b)=>distance(a,s.player)<distance(b,s.player)?a:b).name;
     }

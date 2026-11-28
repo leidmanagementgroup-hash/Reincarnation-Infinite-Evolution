@@ -47,6 +47,7 @@ Titolo della campagna principale: **"Dal Borgo al Varco"**.
 | 13a | `filoni-sprites.js` | `FiloniSprites` | Vegetazione e tavolozza del terreno del Passo dei Larici |
 | 13b | `urban-profiles.js` | `UrbanProfiles` | Configurazione di Filoni e Calis: lotti, strade, soglie, arredi, turni, terreno e servizi |
 | 13c | `urban-sector-layout.js` | `UrbanSectorLayout` | Descrittori dei rioni, materializzazione a richiesta, cache e percorsi gerarchici |
+| Opzionale | `urban-confluenza.js` | `UrbanProfiles` | Profilo di Sei Quartieri, caricato con `--urban-lab 120` prima di `UrbanDistricts` |
 | 13d | `urban-districts.js` | `UrbanDistricts` | Registro, collisioni, percorsi, superfici per settore, interni e facciate per profilo |
 | 14 | `urban-world.js` | `UrbanWorld, World` | Collegamenti con la Selva degli Alambicchi, rotte, collisioni e accesso ai servizi |
 | 15 | `calendar.js` | `Calendar` | Calendario persistente unico (giorno = 1800 s reali = 1440 min di gioco) |
@@ -162,6 +163,10 @@ L'emporio usa il mercato `calis` già registrato in `Economy` con gli stessi pre
 Il percorso cerca un collegamento locale fra partenza e piazza, attraversa il grafo delle piazze contigue, poi risolve l'ultimo tratto nel rione di arrivo. Il grafo principale presuppone arterie riservate e percorribili. Per i profili litoranei o con barriere serviranno collegamenti espliciti e verifica del segmento principale. Filoni e Calis conservano il percorso e la planimetria della revisione pubblicata.
 
 `urban-lab.js` registra il profilo e cinque varianti regionali. `urban-lab-start.js` avvia il laboratorio attraverso un varco disponibile nella build di prova. Entrambi i moduli e la configurazione della dimensione si caricano soltanto con `--urban-lab`. Le varianti riutilizzano le piante degli interni e i servizi esistenti, con cinque residenti esterni assegnati alla prima fila di rioni.
+
+**Confluenza · Sei Quartieri** (`--urban-lab 120`). Il profilo opzionale `urban-confluenza.js` sostituisce `urban-lab.js` in questo taglio. Genera sei quartieri da 20 edifici, ciascuno con porte utilizzabili, facciate della propria famiglia e una piazza di forma distinta. I due lati di ciascun raccordo condividono la stessa coordinata di confine. Il grafo locale collega le soglie alle corsie sfalsate e le corsie alle piazze. Il grafo fra quartieri usa i raccordi dichiarati dal profilo. Collisioni, arredi e tele restano a caricamento settoriale. La carta distingue i quartieri e mette in risalto i servizi.
+
+I 120 residenti seguono turni scaglionati con soste nel quartiere e tragitti di consegna fra rioni. I sei mercati sono registrati all’avvio tramite `Economy.register` con regioni interne e specialità proprie. Il pannello seleziona prima il mercato della regione, poi il riferimento continentale. Gli scambi e le scorte usano le regole della campagna. Il taglio è sperimentale e usa un proprio spazio di salvataggio.
 
 Il motore ricava le chiavi v1–v7 dalla configurazione. La campagna conserva `reincarnation.lumora.save.v7` e il formato v7. I salvataggi del laboratorio usano il prefisso `reincarnation.urban-lab.<dimensione>.save.` e l'esportazione JSON registra `urbanLab` con il numero di edifici. Un'importazione dal laboratorio richiede il taglio corrispondente, anche dopo un ritorno alla Valle di Vela. Le partite locali del laboratorio precedenti al campo `urbanLab` si aprono dal proprio slot e acquistano il campo alla prima esportazione o al prossimo salvataggio. [Verifiche](PROGRESS.md#confluenza-su-main).
 

@@ -202,6 +202,13 @@
     function drawTerrain(sector,seed){
       const w=Math.min(sectorSize,width-sector.x),h=Math.min(sectorSize,height-sector.y);
       const image=canvas(w,h),g=image.getContext('2d');
+      const tint=sector.tint&&rgb(sector.tint);
+      const colorize=tint?color=>{
+        const channel=shift=>Math.round(((color>>shift&255)*3+(tint>>shift&255))/4);
+        return (channel(16)<<16)|(channel(8)<<8)|channel(0);
+      }:null;
+      const soil=colorize?terrain.soilRgb.map(colorize):terrain.soilRgb;
+      const paving=colorize?terrain.pavingRgb.map(colorize):terrain.pavingRgb;
       const bitmap=g.createImageData(w,h),data=bitmap.data,cols=Math.ceil(w/2);
       const distances=new Float32Array(cols*Math.ceil(h/2));distances.fill(Infinity);
       const mainRoad=new Uint8Array(distances.length);
@@ -228,7 +235,7 @@
         const x=sector.x+ox,y=sector.y+oy,n=hash(x,y,seed),i=(oy/2)*cols+ox/2;
         const gx=Math.floor(x/72),gy=Math.floor(y/72),u=x/72-gx,v=y/72-gy,xx=gx-gx0,yy=gy-gy0;
         const b=(noise[yy][xx]*(1-u)+noise[yy][xx+1]*u)*(1-v)+(noise[yy+1][xx]*(1-u)+noise[yy+1][xx+1]*u)*v;
-        let ground=terrain.soilRgb[clamp(Math.floor(b*6)+(n%4===0?1:0),0,6)];
+        let ground=soil[clamp(Math.floor(b*6)+(n%4===0?1:0),0,6)];
         if(b>.71&&y<profile.dryAbove)ground=terrain.dryRgb[(n>>>8)%4];
         const near=distances[i];
         const square=nearPlaza(x,y,sector.plaza),rough=(n%8-3)*.65;
@@ -236,7 +243,7 @@
         else if(near<rough+5)ground=terrain.vergeRgb[(n>>>6)%3];
         if(square<1.04){
           const row=Math.floor(y/8),s=(x+(row%2)*6)%12;
-          ground=square>.91||y%8<2||s<2?joint:terrain.pavingRgb[1+(hash(Math.floor((x+(row%2)*6)/12),row,seed)+(sector.plaza?.tone||0))%3];
+          ground=square>.91||y%8<2||s<2?joint:paving[1+(hash(Math.floor((x+(row%2)*6)/12),row,seed)+(sector.plaza?.tone||0))%3];
         }
         if(coast)ground=shoreColor(x,y,n,ground);
         for(let y=oy;y<oy+2;y++)for(let x=ox;x<ox+2;x++)pixel(x,y,ground);
@@ -327,7 +334,8 @@
     }
     function streetMap(layout){
       const chart=canvas(320,224),c=chart.getContext('2d');
-      box(c,terrain.soil[1],0,0,320,224);c.save();c.scale(320/width,224/height);
+      box(c,layout.quarters?'#23332f':terrain.soil[1],0,0,320,224);c.save();c.scale(320/width,224/height);
+      for(const q of layout.quarters||[])box(c,q.tint,q.x,q.y,q.span,q.span);
       if(coast){
         for(let y=0;y<height;y+=6)for(let x=0;x<width;x+=6){
           if(sea(x,y)&&!deck(x,y))box(c,coast.water[1],x,y,6,6);
@@ -339,7 +347,10 @@
         c.beginPath();c.moveTo(r.from.x,r.from.y);c.lineTo(r.to.x,r.to.y);
         c.strokeStyle=r.main?terrain.track[4]:terrain.track[2];c.lineWidth=r.width;c.stroke();
       }
-      for(const b of layout.buildings){box(c,b.room?'#b89a69':'#34464a',b.box.x,b.box.y,b.box.w,b.box.h);}
+      for(const b of layout.buildings){
+        const color=layout.quarters&&b.sign?'#e0bf87':!layout.quarters&&b.room?'#b89a69':'#34464a';
+        box(c,color,b.box.x,b.box.y,b.box.w,b.box.h);
+      }
       c.restore();return chart;
     }
     function residentActors(layout,collision){
@@ -506,7 +517,8 @@
       if(kind==='house'||kind==='store'||kind==='shop'&&window.Calendar&&!Calendar.view(s.calendar,s.time,s.region).shopOpen)return [];
       return map.npcLocations.map((o,i)=>({x:o.x,y:o.y,draw:c=>ActorArt.draw(c,o.race,o.x,o.y,{dir:'down',t:t+i*.2})}));
     }
-    return {id,origin,market,palette,enter,regions,roomKind,route,use,actors,guide,buildMap,mark:profile.entrance.mark};
+    return {id,origin,market,palette,enter,regions,roomKind,route,use,actors,guide,buildMap,mark:profile.entrance.mark,
+      ...(profile.junctions?{districtAt:s=>create(id,s.seed).layout.districtAt(s.player.x,s.player.y)}:{})};
   }
 
   const profiles=UrbanProfiles.map(district),origins=new Map(profiles.map(profile=>[profile.origin,profile]));

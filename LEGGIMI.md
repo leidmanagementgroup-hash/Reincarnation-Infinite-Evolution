@@ -11,7 +11,9 @@ Apri `Reincarnation.html` in un browser moderno. Grafica, musica sintetizzata e 
 
 Apri la build di prova e scegli **Nuova incarnazione**. **WASD** muove il personaggio, **M** apre la mappa ed **E** apre le porte utilizzabili. Le strade collegano direttamente i rioni. Importa ogni copia JSON di Confluenza nella build con lo stesso numero di edifici. Per aggiornare una vecchia partita locale del laboratorio, aprila nella build del suo taglio ed esporta di nuovo.
 
-Puoi ricreare la build con `python build.py Confluenza.html --urban-lab 100`. Le altre dimensioni disponibili sono 25, 50 e 250 edifici.
+Puoi ricreare la build con `python build.py Confluenza.html --urban-lab 100`. Le altre dimensioni storiche sono 25, 50 e 250 edifici.
+
+Per visitare **Confluenza · Sei Quartieri**, genera `python build.py Confluenza-120.html --urban-lab 120` e apri l’HTML offline. La carta (**M**) distingue i sei quartieri e mette in risalto botteghe e servizi. Avvicinati a una porta e premi **E**; nei mercati usa lo stesso comando al banco per acquistare e vendere tra le 07:00 e le 20:00. Le partite e gli export di questa città usano il taglio **120**.
 
 ### Visitare il Porto di Calis
 
@@ -113,7 +115,8 @@ Dalla cartella dei sorgenti esegui `python build.py Reincarnation.html`. Lo scri
 | `urban-exterior.js`, `urban-interiors.js`, `urban-world.js` | Quartieri e interni di Velaris, collisioni, mappa, percorsi e collegamenti con la Selva degli Alambicchi |
 | `filoni-sprites.js` | Terreno e flora locali del Piazzale degli Argani |
 | `urban-sector-layout.js` | Generazione multisettore a richiesta, geometria in cache e percorsi fra rioni |
-| `urban-lab.js`, `urban-lab-start.js` | Confluenza, inclusa soltanto nelle build con `--urban-lab` |
+| `urban-lab.js`, `urban-lab-start.js` | Profili storici di Confluenza e avvio delle build `--urban-lab` |
+| `urban-confluenza.js` | Profilo di Confluenza · Sei Quartieri, incluso con `--urban-lab 120` |
 | `urban-profiles.js`, `urban-districts.js` | Profili dei Filoni e di Calis, lotti, grafo, collisioni, settori, interni, orari e uso delle famiglie di `city-families.js` |
 | `urban-life.js`, `urban-services.js` | Residenti, orari, commissioni, scorte urbane, fonte della piazza e servizi interattivi |
 | `sprites.js` | Sprite animati, forme evolute, icone e ritratti |

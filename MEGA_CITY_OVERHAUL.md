@@ -632,7 +632,7 @@ Il secondo profilo è il **Porto di Calis**, su `main` da `fff2484` attraverso i
 
 La **Fase 3** integra l'infrastruttura multisettore e conserva **Confluenza** come laboratorio opzionale. Le build isolate contengono da 25 a 250 edifici. Cinque tipi di rione riusano le famiglie esistenti, con piazze, strade continue, soglie persistenti e interni. I descrittori sono deterministici. Collisioni, arredi e tele vengono caricati a richiesta. I percorsi usano un grafo fra rioni e ricerche locali alle estremità. [Collaudo](PROGRESS.md#confluenza-su-main)
 
-La prossima prova riguarda una città da almeno 100 edifici con popolazione e attività effettivamente simulate. Deve verificare reti irregolari, attività e mercati locali e prestazioni su dispositivi meno potenti prima di aumentare ancora la scala. I profili pubblicati di Filoni e Calis mantengono la revisione e gli accessi esistenti.
+**Confluenza · Sei Quartieri** collauda una città abitata con 120 edifici e altrettanti residenti nel taglio opzionale `120`, sul branch `codex/confluenza-citta`. I sei quartieri hanno corsie sfalsate, raccordi disassati, interni visitabili e mercati specializzati. La prova conferma percorsi, collisioni, scambi e riapertura della partita. Prima di aumentare la scala resta il collaudo su hardware meno potente. I profili pubblicati di Filoni e Calis mantengono revisione e accessi. [Collaudo](PROGRESS.md#confluenza--sei-quartieri).
 
 ## Passaggio di consegne
 
