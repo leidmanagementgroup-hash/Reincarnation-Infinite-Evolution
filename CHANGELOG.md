@@ -5,7 +5,7 @@ Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGEN
 ## [2026-11-28] Integra la scala urbana e isola le copie di Confluenza — Codex
 
 ### Modificato
-- Integra il lavoro di `b92caef` e la correzione `792feb7` con `main` `47845c3`, riprendendo il merge nel worktree originale (file: `build.py`, `engine.js`, `urban-districts.js`, `urban-world.js`, `urban-sector-layout.js`, `urban-lab.js`, `urban-lab-start.js`, `Reincarnation.html`).
+- Commit di integrazione: `c7ba6b5`. Integra il lavoro di `b92caef` e la correzione `792feb7` con `main` `47845c3`, riprendendo il merge nel worktree originale (file: `build.py`, `engine.js`, `urban-districts.js`, `urban-world.js`, `urban-sector-layout.js`, `urban-lab.js`, `urban-lab-start.js`, `Reincarnation.html`).
 - `engine.js` seleziona esplicitamente la chiave della campagna o il taglio del laboratorio. Le copie JSON di Confluenza riportano il taglio e sono ricaricabili nella build corrispondente. I vecchi slot locali restano leggibili. `build.py` assembla i moduli senza riscrivere il sorgente del motore.
 - Ricostruite le cinque build e confermati gli hash dei collaudi recuperati. Calis resta equivalente su 55 semi. Il confronto Edge in movimento di Calis e Filoni conferma percorsi, residenti e p95 CPU entro 0,7 ms (file: `tests/verifica-calis.cjs`, `tests/verifica-scala-urbana.cjs`, `tests/prova-browser-scala-urbana.cjs`, `tests/prova-browser-isolamento-salvataggi.cjs`).
 
