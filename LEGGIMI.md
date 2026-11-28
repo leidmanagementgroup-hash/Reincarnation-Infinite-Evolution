@@ -7,13 +7,17 @@ La campagna Dal Borgo al Varco fa parte di Vaelthoria, al centro del mondo. Dall
 
 Apri `Reincarnation.html` in un browser moderno. Grafica, musica sintetizzata e logica di gioco sono incorporate nel file HTML. Il browser conserva la partita in memoria locale. Dal menu Opzioni e comandi puoi esportare una copia JSON e importarla su un altro dispositivo. Il caricamento migra i salvataggi dalla v1 alla v6, compresa la v5 di GitHub. La vecchia attivazione di Vaelthoria vale per la Custode delle Origini nella Valle degli Antichi. Usa la copia JSON se sposti il file o cambi browser.
 
+### Visitare Confluenza nella campagna
+
+Dalla **Valle di Lùmora** segui la **Via degli Antichi**. Nella **Valle degli Antichi**, vicino all’Arco di Serralba, imbocca la **Via dell’Ambra** e premi **E** al bivio. Puoi anche aprire **M**, scegliere **Atlante → Vaelthoria** e segnare **Confluenza · Sei Quartieri**. Dalla carta della città puoi segnare mercati, locande, fucine e altri servizi. I mercati aprono dalle 07:00 alle 20:00. Il varco d’ingresso riporta alla Valle degli Antichi.
+
 ### Visitare Confluenza nel laboratorio
 
 Apri la build di prova e scegli **Nuova incarnazione**. **WASD** muove il personaggio, **M** apre la mappa ed **E** apre le porte utilizzabili. Le strade collegano direttamente i rioni. Importa ogni copia JSON di Confluenza nella build con lo stesso numero di edifici. Per aggiornare una vecchia partita locale del laboratorio, aprila nella build del suo taglio ed esporta di nuovo.
 
 Puoi ricreare la build con `python build.py Confluenza.html --urban-lab 100`. Le altre dimensioni storiche sono 25, 50 e 250 edifici.
 
-Per visitare **Confluenza · Sei Quartieri**, genera `python build.py Confluenza-120.html --urban-lab 120` e apri l’HTML offline. La carta (**M**) distingue i sei quartieri e mette in risalto botteghe e servizi. Avvicinati a una porta e premi **E**; nei mercati usa lo stesso comando al banco per acquistare e vendere tra le 07:00 e le 20:00. Le partite e gli export di questa città usano il taglio **120**.
+Per visitare **Confluenza · Sei Quartieri**, genera `python build.py Confluenza-120.html --urban-lab 120` e apri l’HTML offline. La carta (**M**) distingue i sei quartieri e mette in risalto botteghe e servizi. Avvicinati a una porta e premi **E**; nei mercati usa lo stesso comando al banco per acquistare e vendere tra le 07:00 e le 20:00. Il laboratorio da 120 edifici ha partite ed export dedicati. La visita dalla campagna usa il normale salvataggio della campagna.
 
 ### Visitare il Porto di Calis
 
@@ -116,7 +120,7 @@ Dalla cartella dei sorgenti esegui `python build.py Reincarnation.html`. Lo scri
 | `filoni-sprites.js` | Terreno e flora locali del Piazzale degli Argani |
 | `urban-sector-layout.js` | Generazione multisettore a richiesta, geometria in cache e percorsi fra rioni |
 | `urban-lab.js`, `urban-lab-start.js` | Profili storici di Confluenza e avvio delle build `--urban-lab` |
-| `urban-confluenza.js` | Profilo di Confluenza · Sei Quartieri, incluso con `--urban-lab 120` |
+| `urban-confluenza.js` | Profilo di Confluenza · Sei Quartieri nella campagna e in `--urban-lab 120` |
 | `urban-profiles.js`, `urban-districts.js` | Profili dei Filoni e di Calis, lotti, grafo, collisioni, settori, interni, orari e uso delle famiglie di `city-families.js` |
 | `urban-life.js`, `urban-services.js` | Residenti, orari, commissioni, scorte urbane, fonte della piazza e servizi interattivi |
 | `sprites.js` | Sprite animati, forme evolute, icone e ritratti |

@@ -46,9 +46,9 @@ Titolo della campagna principale: **"Dal Borgo al Varco"**.
 | 13 | `urban-interiors.js` | `UrbanInteriors` | Sette interni visitabili e cache delle superfici |
 | 13a | `filoni-sprites.js` | `FiloniSprites` | Vegetazione e tavolozza del terreno del Passo dei Larici |
 | 13b | `urban-profiles.js` | `UrbanProfiles` | Configurazione di Filoni e Calis: lotti, strade, soglie, arredi, turni, terreno e servizi |
-| 13c | `urban-sector-layout.js` | `UrbanSectorLayout` | Descrittori dei rioni, materializzazione a richiesta, cache e percorsi gerarchici |
-| Opzionale | `urban-confluenza.js` | `UrbanProfiles` | Profilo di Sei Quartieri, caricato con `--urban-lab 120` prima di `UrbanDistricts` |
-| 13d | `urban-districts.js` | `UrbanDistricts` | Registro, collisioni, percorsi, superfici per settore, interni e facciate per profilo |
+| 13c | `urban-confluenza.js` | `UrbanProfiles` | Un unico profilo di Sei Quartieri per la campagna e per `--urban-lab 120`, con registri regionali distinti |
+| 13d | `urban-sector-layout.js` | `UrbanSectorLayout` | Descrittori dei rioni, materializzazione a richiesta, cache e percorsi gerarchici |
+| 13e | `urban-districts.js` | `UrbanDistricts` | Registro, collisioni, percorsi, superfici per settore, interni e facciate per profilo |
 | 14 | `urban-world.js` | `UrbanWorld, World` | Collegamenti con la Selva degli Alambicchi, rotte, collisioni e accesso ai servizi |
 | 15 | `calendar.js` | `Calendar` | Calendario persistente unico (giorno = 1800 s reali = 1440 min di gioco) |
 | 16 | `inventory.js` | `Inventory` | Magazzino a pile, quantità esatte, deposito |
@@ -156,7 +156,7 @@ Il varco a est dello scalo sulla Costa delle Sette Vele collega `dune-port` a `c
 
 L'emporio usa il mercato `calis` già registrato in `Economy` con gli stessi prezzi, quantità e orari. Il Registro dei Carichi apre il diario. La commissione `calis-freight` registra una vendita unica di almeno tre unità di legno all'emporio, paga 16 Scintille al Registro e usa le missioni persistenti di `Daily`. L'acquisto, la vendita, l'avanzamento e il pagamento passano per i normali comandi di gioco. Restano il salvataggio v7 e la migrazione delle partite precedenti.
 
-### 3.7 Confluenza · Laboratorio multisettore
+### 3.7 Confluenza · Campagna e laboratorio multisettore
 
 `UrbanSectorLayout` è opt-in per i profili con `neighborhoods`. Il laboratorio usa rioni da 512×512 e tele del terreno da 256×256. I descrittori di piazze, lotti, soglie e strade si ricostruiscono da seme, ID e revisione. Collisioni, decorazioni e indici locali vengono costruiti a richiesta. La cache della geometria conserva al massimo otto rioni, la visuale limita la cache delle tele e le facciate si appoggiano a `CityFamilies` con al massimo 56 riferimenti locali per mappa. Le porte di un rione conservano il loro ID quando il profilo si estende a nuove righe.
 
@@ -164,9 +164,9 @@ Il percorso cerca un collegamento locale fra partenza e piazza, attraversa il gr
 
 `urban-lab.js` registra il profilo e cinque varianti regionali. `urban-lab-start.js` avvia il laboratorio attraverso un varco disponibile nella build di prova. Entrambi i moduli e la configurazione della dimensione si caricano soltanto con `--urban-lab`. Le varianti riutilizzano le piante degli interni e i servizi esistenti, con cinque residenti esterni assegnati alla prima fila di rioni.
 
-**Confluenza · Sei Quartieri** (`--urban-lab 120`). Il profilo opzionale `urban-confluenza.js` sostituisce `urban-lab.js` in questo taglio. Genera sei quartieri da 20 edifici, ciascuno con porte utilizzabili, facciate della propria famiglia e una piazza di forma distinta. I due lati di ciascun raccordo condividono la stessa coordinata di confine. Il grafo locale collega le soglie alle corsie sfalsate e le corsie alle piazze. Il grafo fra quartieri usa i raccordi dichiarati dal profilo. Collisioni, arredi e tele restano a caricamento settoriale. La carta distingue i quartieri e mette in risalto i servizi.
+**Confluenza · Sei Quartieri**. Il profilo `urban-confluenza.js` serve la campagna (`city-confluence`) e il laboratorio da 120 edifici (`city-urban-lab`). In campagna il bivio della Via dell’Ambra si stacca dalla strada degli Ardel presso l’Arco di Serralba nella Valle degli Antichi. Il registro urbano aggiunge il passaggio in entrambe le direzioni, la targa e il riferimento cartografico. La città appare nell’Atlante di Vaelthoria e le porte dei servizi si possono segnare nella carta locale. Il profilo genera sei quartieri da 20 edifici, ciascuno con porte utilizzabili, facciate della propria famiglia e una piazza di forma distinta. I due lati di ciascun raccordo condividono la stessa coordinata di confine. Il grafo locale collega le soglie alle corsie sfalsate e le corsie alle piazze. Il grafo fra quartieri usa i raccordi dichiarati dal profilo. Collisioni, arredi e tele restano a caricamento settoriale. La carta distingue i quartieri e mette in risalto i servizi.
 
-I 120 residenti seguono turni scaglionati con soste nel quartiere e tragitti di consegna fra rioni. I sei mercati sono registrati all’avvio tramite `Economy.register` con regioni interne e specialità proprie. Il pannello seleziona prima il mercato della regione, poi il riferimento continentale. Gli scambi e le scorte usano le regole della campagna. Il taglio è sperimentale e usa un proprio spazio di salvataggio.
+I 120 residenti seguono turni scaglionati con soste nel quartiere e tragitti di consegna fra rioni. In movimento usano fino a cinque pixel logici sul lato destro del segmento quando la collisione lo consente. L’offset va a zero alle estremità del segmento, così i raccordi e gli arrivi restano sul percorso. I sei mercati sono registrati all’avvio tramite `Economy.register` con regioni interne e specialità proprie. Il pannello seleziona prima il mercato della regione, poi il riferimento continentale. Gli scambi e le scorte usano le regole della campagna. Al primo caricamento di un vecchio salvataggio di campagna i mercati appena registrati ricevono le scorte iniziali e quelli storici conservano scorte e flussi. Il laboratorio da 120 edifici usa il suo spazio di salvataggio.
 
 Il motore ricava le chiavi v1–v7 dalla configurazione. La campagna conserva `reincarnation.lumora.save.v7` e il formato v7. I salvataggi del laboratorio usano il prefisso `reincarnation.urban-lab.<dimensione>.save.` e l'esportazione JSON registra `urbanLab` con il numero di edifici. Un'importazione dal laboratorio richiede il taglio corrispondente, anche dopo un ritorno alla Valle di Vela. Le partite locali del laboratorio precedenti al campo `urbanLab` si aprono dal proprio slot e acquistano il campo alla prima esportazione o al prossimo salvataggio. [Verifiche](PROGRESS.md#confluenza-su-main).
 

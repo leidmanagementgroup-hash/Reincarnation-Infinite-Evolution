@@ -240,7 +240,7 @@
         }break;
       case 'map':
         html=actions(btn('Atlante dei cinque continenti','atlas','primary'),...(UI.trackedStatue||UI.trackedSite?[btn('Rimuovi meta','clearTrack')]:[]))+objectives(v,p)+'<canvas id="worldMap" class="bookMap" width="600" height="348" aria-label="Carta della regione"></canvas><div class="swatches"><span>◆ Posizione attuale</span><span style="color:#e8be77">✧ Obiettivo principale</span><span style="color:#a0daa7">⊡ Passaggio aperto</span><span style="color:#adf1dc">▪ Luogo di attività</span></div>'+h(v.regionName||'Luoghi della valle')+'<div class="cards">'+World.landmarks.map((l,i)=>'<div class="card"><strong>'+String.fromCharCode(65+i)+' · '+esc(l.name)+'</strong></div>').join('')+'</div>'+
-          gates(v)+stationList(v.life,p)+(UrbanWorld.inCity(v.region)?urbanMap(s):'')+
+          gates(v)+stationList(v.life,p)+(UrbanWorld.inCity(v.region)?urbanMap(s):districtServices(s))+
           [...Tradecraft.sites(s),...Daily.sites(s),...Economy.sites(s),...(Legendary.view(s).discovered?Legendary.sites(s).filter(site=>site.id==='legendary-entry'):[])].map(site=>{
             const there=UI.routeInfo(p,site.point);
             return row(site.name||site.text,there?there.steps+' passi · '+there.direction:'Nelle vicinanze',btn('Segna sulla mappa','trackSite','',site.id||'camp'));
@@ -252,7 +252,7 @@
       case 'continent':{
         const c=World.continents.find(c=>c.id===detail)||World.continents[0],st=v.life.world.statues.find(st=>st.id===c.statue.id);
         top.textContent=c.name;kicker.textContent=c.subtitle;
-        html=c.regions.filter(id=>!World.regions[id].hidden||Legendary.view(s).discovered).map(id=>{const r=World.regions[id];return row(r.name,r.description,id===v.region?'<span class="gateStatus open">Sei qui</span>':id===UrbanWorld.cityId?btn('Segna sulla mappa','trackCity'):'');}).join('')+
+        html=c.regions.filter(id=>!World.regions[id].hidden||Legendary.view(s).discovered).map(id=>{const r=World.regions[id];return row(r.name,r.description,id===v.region?'<span class="gateStatus open">Sei qui</span>':id===UrbanWorld.cityId||id==='city-confluence'?btn('Segna sulla mappa','trackCity','',id):'');}).join('')+
           h('Statua della Rinascita')+row(st.name,st.landmark+(st.active?' · Ultima attivata':''),btn('Segna sulla mappa','trackStatue','primary',st.id))+
           (st.visited?'<p class="narrative">'+esc(st.lore)+'</p>':'')+actions(btn('Tutti i continenti','atlas'));break;}
       case 'statue':{
@@ -464,6 +464,15 @@
     const places=UrbanWorld.sites(s);
     const board=UrbanWorld.site(s,'guild');
     return board?places.concat({...board,id:'guild',name:'Registro degli avventurieri'}):places;
+  }
+  function districtServices(s){
+    const district=UrbanDistricts.profileFor(s.region);
+    if(district?.id!==s.region||!district.districtAt)return '';
+    const uses={shop:'Mercato e banca',inn:'Riposo e cucina',forge:'Forgia e riparazioni',archive:'Archivio',store:'Registro del deposito'};
+    return h('Mercati e servizi')+UrbanWorld.sites(s).map(site=>{
+      const service=site.to&&uses[UrbanDistricts.roomKind(site.to)];
+      return service?row(site.name,service,btn('Segna sulla mappa','trackSite','',site.id)):'';
+    }).join('');
   }
   function urbanMap(s){
     const outside=s.region===UrbanWorld.cityId;

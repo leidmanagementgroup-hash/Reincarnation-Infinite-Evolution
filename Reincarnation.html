@@ -8701,6 +8701,114 @@ window.ActorArt = (() => {
 })();
 
 
+/* Confluenza abitata nella campagna e nel laboratorio da 120 edifici. */
+(() => {
+  'use strict';
+  const size=window.UrbanLabSize;
+  if(size!==undefined&&size!==120)return;
+  const laboratory=size===120,id=laboratory?'city-urban-lab':'city-confluence',span=512;
+  const districts=[
+    {id:'arches',name:'Logge d’Ambra',cell:[0,0],center:[212,253],palette:'ruin',tint:'#a46d42',width:32,
+      market:'Mercato delle Logge',focus:'capital',hall:'Locanda del Pozzo Chiaro',service:['archive','Archivio delle Dogane'],
+      rows:[[-5,2,0,4,6],[6,-5,8,-6,3],[-2,5,-4,7,-4],[7,-2,-5,3,5]],
+      plants:[['shrub',3],['pine1',5],['rock',4]],furniture:['stall','well','stall']},
+    {id:'hammers',name:'Coste dei Magli',cell:[1,0],center:[224,268],palette:'pine',tint:'#546368',width:26,
+      market:'Mercato del Ferro Freddo',focus:'mining',hall:'Osteria delle Scorie',service:['forge','Fucina dei Forni Alti'],
+      rows:[[4,-5,4,7,-7],[-7,4,-5,-5,5],[1,-2,-5,3,6],[-5,3,8,-6,-1]],
+      plants:[['pine0',5],['pine1',5],['rock',4]],furniture:['cargo','well','crate']},
+    {id:'canopies',name:'Giardini dei Nodi',cell:[0,1],center:[195,239],palette:'root',tint:'#566748',width:23,
+      market:'Mercato delle Sementi',focus:'farming',hall:'Locanda delle Talee',service:['archive','Erbario dei Nodi'],
+      rows:[[-5,4,-4,-7,2],[7,2,6,-5,3],[-3,8,8,4,-8],[-6,-3,6,-7,8]],
+      plants:[['shrub',3],['palm',6],['pine2',5]],furniture:['well','palm','stall']},
+    {id:'glass',name:'Corti del Vetro',cell:[1,1],center:[230,281],palette:'fae',tint:'#696488',width:29,
+      market:'Mercato delle Ampolle',focus:'alchemy',hall:'Refettorio delle Lanterne',service:['archive','Archivio delle Vetrate'],
+      rows:[[8,-7,1,4,-4],[3,-4,-5,6,-3],[6,-6,8,-3,8],[2,7,-8,2,6]],
+      plants:[['shrub',3],['pine2',5],['pine1',5]],furniture:['stall','well','lamp']},
+    {id:'salt',name:'Terrazze del Sale',cell:[2,1],center:[208,247],palette:'shore',tint:'#b18d59',width:34,
+      market:'Mercato delle Saline',focus:'port',hall:'Locanda delle Sei Anfore',service:['store','Deposito del Sale'],
+      rows:[[-7,5,-5,5,-5],[5,-5,5,7,5],[7,3,-8,6,-1],[-5,5,6,-7,3]],
+      plants:[['palm',6],['rock',4],['grass',2]],furniture:['cargo','well','stall']},
+    {id:'spindles',name:'Corti dei Telai',cell:[2,2],center:[221,264],palette:'star',tint:'#626d88',width:22,
+      market:'Mercato delle Tele',focus:'crafts',hall:'Locanda del Filo Lungo',service:['forge','Officina delle Navette'],
+      rows:[[2,5,-6,-2,3],[-6,4,6,-4,4],[-5,7,0,-3,-7],[7,-4,0,8,5]],
+      plants:[['pine1',5],['grass',2],['rock',4]],furniture:['stall','well','crate']}
+  ];
+
+  const junctions=[
+    ['arches','hammers',271],['arches','canopies',204],['hammers','glass',218],
+    ['canopies','glass',246],['glass','salt',283],['salt','spindles',227]
+  ];
+  const columns=[54,139,294,378,458],depths=[72,163,338,429];
+  const wings=[
+    [3,17,0,13],[17,0,10,4],[10,3,17,3],[0,14,5,18],[8,16,14,0],[15,0,3,16]
+  ];
+  const plazas=[[65,44,4],[55,40,4],[72,50,2],[61,62,4],[79,37,2],[58,50,2]];
+  const meetingPlaces=[[-40,-13],[-17,-27],[5,-20],[29,-24],[48,-5],[-36,16],[-12,21],[12,12],[32,22],[51,15]];
+  const skins=['human','dwarf','elf','goblin','orc','human','elf','dwarf'];
+  const signs={shop:'crate',inn:'bed',archive:'wood',forge:'anvil',store:'crate'};
+  const neighborhoods=[],lots=[],workers=[],markets=[],landmarks=[];
+  for(const [index,district] of districts.entries()){
+    const {id:quarter,name,cell:[column,row],center:[cx,cy],palette,tint,rows}=district;
+    const x=column*span,y=row*span;
+    const tradeIndex=[6,8,11,7,13,1][index],innIndex=[8,10,7,12,5,10][index],serviceIndex=[12,11,3,9,8,13][index];
+    const local=rows.flatMap((shifts,band)=>shifts.map((shift,col)=>{
+      const n=band*columns.length+col;
+      const [room,label]=n===tradeIndex?['shop',district.market]:n===innIndex?['inn',district.hall]:
+        n===serviceIndex?district.service:n===[1,4,7,3,2,4][index]?['store','Magazzino · '+name]:
+        ['house',(band===0?'Case Alte':band===3?'Case Basse':'Dimora')+' · '+name+' '+(n+1)];
+      const component=room==='inn'||room==='archive'||room==='house'&&n===[3,9,2,11,18,8][index]?'hall':
+        room==='house'&&(n+index)%7!==0?'house':'workshop';
+      const width=component==='hall'?56:component==='workshop'?47:34+(index+band+col)%4*4;
+      return {id:quarter+'-lot-'+(n+1),name:label,palette,room,component,band,curve:wings[index][(band<2?0:2)+(col<2?0:1)]+(col*5+band*3+index*2)%7-3,
+        x:x+columns[col]+shift,y:y+depths[band]+wings[index][(band<2?0:2)+(col<2?0:1)]+(n*7+index*3)%9-4,depth:component==='hall'?33:26+(n+index)%6,
+        widths:[width,width+4,width+8],stories:1+(n*7+band+index)%3,sign:signs[room]};
+    }));
+    const stops=meetingPlaces.map(([dx,dy],i)=>[quarter+'-stop-'+i,cx+dx,cy+dy]);
+    const frontage=Object.fromEntries(local.slice(10).map((lot,i)=>[lot.id,quarter+'-stop-'+(i+10)]));
+    neighborhoods.push({id:quarter,name,column,row,palette,tint,plaza:plazas[index],
+      roadWidth:district.width,lots:local,plan:{center:district.center,lanes:[106,199+index%4*4,371+index%3*3,463+index%3*3],stops,frontage},
+      props:[['lamp',cx-31,cy-27],['lamp',cx+34,cy+28],
+        ...district.furniture.map((kind,i)=>[kind,273+i*31,307+(i%2)*8,kind==='lamp'?0:7])],scenery:district.plants});
+    lots.push(...local);
+    landmarks.push({x:x+cx,y:y+cy,name});
+    const marketId='confluence-'+quarter;
+    markets.push({id:marketId,name:district.market,region:id+'-'+local[tradeIndex].id,size:'city',focus:district.focus,
+      seed:120,continent:'continent-1',world:{x:22+column*3,y:19+row*3}});
+    for(const [i,home] of local.entries()){
+      const job=local[(i*7+9)%local.length].id,stop=quarter+'-stop-'+i;
+      const delivery=i===0;
+      const next=districts[(index+1)%districts.length];
+      workers.push({skin:skins[(i+index*3)%skins.length],tempo:42+(i*7+index)%18,
+        agenda:[[0,home.id],[420+i*3,stop],[514+i*2,job],
+          [684+i*3,delivery?next.id+'-stop-0':stop],[817+i*3,job],[1033+i*3,stop],[1173+i*3,home.id]]});
+    }
+  }
+
+  const terrain={
+    ...FiloniSprites.terrain,
+    soil:['#655c44','#766e50','#847d5c','#948c65','#a39972','#b6aa7a','#c4b886'],
+    track:['#78674e','#907c5d','#a38d67','#b4a176','#c8b589','#dcca9c'],
+    verge:['#877854','#948762','#a59671'],
+    paving:['#726961','#97877d','#b0a496','#d3c2a7']
+  };
+  UrbanProfiles.push({id,name:'Confluenza · Sei Quartieri',
+    description:laboratory?'Sei quartieri cresciuti lungo la Via dell’Ambra.':
+      'La Via dell’Ambra si stacca dalla strada degli Ardel vicino all’Arco di Serralba. Sei quartieri accolgono mercanti e artigiani dei cinque continenti.',
+    origin:laboratory?'valley':'ancient-valley',market:null,palette:'ruin',revision:1,hidden:laboratory,
+    layoutKey:'city-urban-lab',residentLane:5,width:span*3,height:span*3,
+    spawn:laboratory?{x:72,y:260}:{x:94,y:262},entry:laboratory?{x:420,y:610}:{x:312,y:406},exit:{x:47,y:266},
+    returnTo:laboratory?undefined:{x:286,y:415},
+    entrance:laboratory?{id:'gate-urban-lab',label:'Entra a Confluenza',mark:'Accesso a Confluenza'}:
+      {id:'gate-confluence',label:'Segui la Via dell’Ambra per Confluenza',mark:'Bivio della Via dell’Ambra · Confluenza'},
+    departure:laboratory?{id:'gate-urban-lab-valley',label:'Torna alla Valle di Vela'}:
+      {id:'gate-confluence-ancients',label:'Torna alla Valle degli Antichi'},roomExit:'Torna a Confluenza',
+    plaza:{x:212,y:253,rx:57,ry:39},landmarks,lots,workers,markets,junctions,
+    art:{...FiloniSprites,terrain},dryAbove:220,
+    furniture:{stall:['stall',1],well:['well',1],lamp:['lamp',1]},
+    neighborhoodSize:span,neighborhoods});
+})();
+
+
 /* Planimetria gerarchica: descrittori stabili, geometria di quartiere su richiesta. */
 (() => {
   'use strict';
@@ -8959,7 +9067,7 @@ window.ActorArt = (() => {
     const {id,origin,market,palette,width,height,spawn,entry,exit,plaza,landmarks,art,furniture: furnitureKind,workers,coast}=profile;
     const continent=World.regions[origin].continent;
     const enter={id:profile.entrance.id,...entry,to:id,arrival:spawn,label:profile.entrance.label,minStage:0};
-    const leave={id:profile.departure.id,...exit,to:origin,arrival:entry,label:profile.departure.label,minStage:0};
+    const leave={id:profile.departure.id,...exit,to:origin,arrival:profile.returnTo||entry,label:profile.departure.label,minStage:0};
     const blank={mobs:[],resources:[],bosses:[],gates:[]};
     const roomId=lot=>id+'-'+lot.id;
     const rooms=Object.fromEntries(profile.lots.filter(lot=>lot.room).map(lot=>[roomId(lot),lot]));
@@ -9003,7 +9111,7 @@ window.ActorArt = (() => {
         for(let x=Math.floor(box.x/sectorSize);x<=Math.floor((box.x+box.w)/sectorSize);x++)callback(x,y);
     }
     function nearPlaza(x,y,place=plaza){return ((x-place.x)/place.rx)**(place.power||2)+((y-place.y)/place.ry)**(place.power||2);}
-    const lotSalt=lotKey(id+'/layout/'+profile.revision);
+    const lotSalt=lotKey((profile.layoutKey||id)+'/layout/'+profile.revision);
     function placeLot(lot,seed){
         const n=hash(lotKey(lot.id),lotSalt,seed),variant=n%lot.widths.length,varied=lot.widths.length>1;
         const x=lot.x+(varied?(n>>>5)%15-7:0),y=lot.y+(varied?(n>>>11)%9-4:0);
@@ -9321,7 +9429,14 @@ window.ActorArt = (() => {
             const a=course[n-1],b=course[n],d=dist(a,b);
             if(progress<d){
               const ratio=progress/d;
-              p=at(a.x+(b.x-a.x)*ratio,a.y+(b.y-a.y)*ratio);
+              const dx=b.x-a.x,dy=b.y-a.y;
+              p=at(a.x+dx*ratio,a.y+dy*ratio);
+              if(profile.residentLane){
+                // Chi procede in senso opposto usa l’altro lato. All’incrocio si rientra sul percorso.
+                const lane=Math.min(profile.residentLane,progress/2,(d-progress)/2);
+                const x=p.x-dy*lane/d,y=p.y+dx*lane/d;
+                if(lane>0&&collision.canWalk(x,y,6))p=at(x,y);
+              }
               dir=Math.abs(b.x-a.x)>Math.abs(b.y-a.y)?b.x>a.x?'right':'left':b.y>a.y?'down':'up';moving=true;break;
             }
             progress-=d;
@@ -13694,6 +13809,12 @@ window.Lantern = (() => {
     return moved;
   }
 
+  // Le piazze registrate devono esistere prima della creazione e del caricamento delle partite.
+  const districtMarkets=window.UrbanProfiles?.flatMap(profile=>profile.markets||[])||[];
+  if(districtMarkets.length){
+    const {x,y}=UrbanInteriors.create('shop',0).sites.find(site=>site.id==='shop');
+    for(const market of districtMarkets)register({...market,x,y});
+  }
   window.Economy={register,create,restore,wallet,view,command,tick,sites,use,actors,shortage,supplyVelarisMarket,flowReport,profiles,quote,deliver,procure,tradeAllowed};
 })();
 
@@ -20129,7 +20250,7 @@ window.Lantern = (() => {
         }break;
       case 'map':
         html=actions(btn('Atlante dei cinque continenti','atlas','primary'),...(UI.trackedStatue||UI.trackedSite?[btn('Rimuovi meta','clearTrack')]:[]))+objectives(v,p)+'<canvas id="worldMap" class="bookMap" width="600" height="348" aria-label="Carta della regione"></canvas><div class="swatches"><span>◆ Posizione attuale</span><span style="color:#e8be77">✧ Obiettivo principale</span><span style="color:#a0daa7">⊡ Passaggio aperto</span><span style="color:#adf1dc">▪ Luogo di attività</span></div>'+h(v.regionName||'Luoghi della valle')+'<div class="cards">'+World.landmarks.map((l,i)=>'<div class="card"><strong>'+String.fromCharCode(65+i)+' · '+esc(l.name)+'</strong></div>').join('')+'</div>'+
-          gates(v)+stationList(v.life,p)+(UrbanWorld.inCity(v.region)?urbanMap(s):'')+
+          gates(v)+stationList(v.life,p)+(UrbanWorld.inCity(v.region)?urbanMap(s):districtServices(s))+
           [...Tradecraft.sites(s),...Daily.sites(s),...Economy.sites(s),...(Legendary.view(s).discovered?Legendary.sites(s).filter(site=>site.id==='legendary-entry'):[])].map(site=>{
             const there=UI.routeInfo(p,site.point);
             return row(site.name||site.text,there?there.steps+' passi · '+there.direction:'Nelle vicinanze',btn('Segna sulla mappa','trackSite','',site.id||'camp'));
@@ -20141,7 +20262,7 @@ window.Lantern = (() => {
       case 'continent':{
         const c=World.continents.find(c=>c.id===detail)||World.continents[0],st=v.life.world.statues.find(st=>st.id===c.statue.id);
         top.textContent=c.name;kicker.textContent=c.subtitle;
-        html=c.regions.filter(id=>!World.regions[id].hidden||Legendary.view(s).discovered).map(id=>{const r=World.regions[id];return row(r.name,r.description,id===v.region?'<span class="gateStatus open">Sei qui</span>':id===UrbanWorld.cityId?btn('Segna sulla mappa','trackCity'):'');}).join('')+
+        html=c.regions.filter(id=>!World.regions[id].hidden||Legendary.view(s).discovered).map(id=>{const r=World.regions[id];return row(r.name,r.description,id===v.region?'<span class="gateStatus open">Sei qui</span>':id===UrbanWorld.cityId||id==='city-confluence'?btn('Segna sulla mappa','trackCity','',id):'');}).join('')+
           h('Statua della Rinascita')+row(st.name,st.landmark+(st.active?' · Ultima attivata':''),btn('Segna sulla mappa','trackStatue','primary',st.id))+
           (st.visited?'<p class="narrative">'+esc(st.lore)+'</p>':'')+actions(btn('Tutti i continenti','atlas'));break;}
       case 'statue':{
@@ -20353,6 +20474,15 @@ window.Lantern = (() => {
     const places=UrbanWorld.sites(s);
     const board=UrbanWorld.site(s,'guild');
     return board?places.concat({...board,id:'guild',name:'Registro degli avventurieri'}):places;
+  }
+  function districtServices(s){
+    const district=UrbanDistricts.profileFor(s.region);
+    if(district?.id!==s.region||!district.districtAt)return '';
+    const uses={shop:'Mercato e banca',inn:'Riposo e cucina',forge:'Forgia e riparazioni',archive:'Archivio',store:'Registro del deposito'};
+    return h('Mercati e servizi')+UrbanWorld.sites(s).map(site=>{
+      const service=site.to&&uses[UrbanDistricts.roomKind(site.to)];
+      return service?row(site.name,service,btn('Segna sulla mappa','trackSite','',site.id)):'';
+    }).join('');
   }
   function urbanMap(s){
     const outside=s.region===UrbanWorld.cityId;
@@ -20698,7 +20828,8 @@ window.Lantern = (() => {
         closePanel();syncHud();toast('Meta sulla mappa · '+point.name);break;
       }
       case 'trackCity':{
-        const city=World.regions[UrbanWorld.cityId];
+        const city=World.regions[el?.dataset.value||UrbanWorld.cityId];
+        if(!city||city.hidden)break;
         trackedStatue=null;trackedSite={...city.spawn,region:city.id,name:city.name};
         closePanel();syncHud();toast('Meta sulla mappa · '+city.name);break;
       }
@@ -20854,7 +20985,8 @@ window.Lantern = (() => {
     const s=Game.s,distance=q=>Math.hypot(q.x-s.player.x,q.y-s.player.y);
     if(distance(goal)<=16)return goal;
     if(cityTrail?.goal!==goal||cityTrail.state!==s||cityTrail.at+1.25<s.time&&cityTrail.points[cityTrail.index]&&distance(cityTrail.points[cityTrail.index])>200){
-      cityTrail={goal,state:s,at:s.time,index:0,points:UrbanWorld.exterior(s.seed).path(s.player,goal,6)||[]};
+      const map=s.region===UrbanWorld.cityId?UrbanWorld.exterior(s.seed):UrbanDistricts.create(s.region,s.seed);
+      cityTrail={goal,state:s,at:s.time,index:0,points:map.path(s.player,goal,6)||[]};
     }
     while(cityTrail.index<cityTrail.points.length&&distance(cityTrail.points[cityTrail.index])<13)cityTrail.index++;
     return cityTrail.points[cityTrail.index]||goal;
@@ -20862,7 +20994,11 @@ window.Lantern = (() => {
   function navigationTarget(v){
     const goal=trackedStatue||trackedSite;
     if(!goal)return v.objective.target;
-    if(trackedSite&&goal.region===UrbanWorld.cityId&&World.region===UrbanWorld.cityId)return urbanWaypoint(goal);
+    if(trackedSite&&goal.region===World.region){
+      const district=UrbanDistricts.profileFor(goal.region);
+      if(goal.region===UrbanWorld.cityId||district?.id===goal.region&&district.districtAt)return urbanWaypoint(goal);
+    }
+    cityTrail=null;
     return goal.region===World.region?goal:World.route(World.region,goal.region,v.campaignStage);
   }
   function appearance(p){return p.form===null?0:p.form+1+(p.evolutionStage===2?2:0);}

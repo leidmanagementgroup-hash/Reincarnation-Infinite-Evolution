@@ -140,7 +140,8 @@
         closePanel();syncHud();toast('Meta sulla mappa · '+point.name);break;
       }
       case 'trackCity':{
-        const city=World.regions[UrbanWorld.cityId];
+        const city=World.regions[el?.dataset.value||UrbanWorld.cityId];
+        if(!city||city.hidden)break;
         trackedStatue=null;trackedSite={...city.spawn,region:city.id,name:city.name};
         closePanel();syncHud();toast('Meta sulla mappa · '+city.name);break;
       }
@@ -296,7 +297,8 @@
     const s=Game.s,distance=q=>Math.hypot(q.x-s.player.x,q.y-s.player.y);
     if(distance(goal)<=16)return goal;
     if(cityTrail?.goal!==goal||cityTrail.state!==s||cityTrail.at+1.25<s.time&&cityTrail.points[cityTrail.index]&&distance(cityTrail.points[cityTrail.index])>200){
-      cityTrail={goal,state:s,at:s.time,index:0,points:UrbanWorld.exterior(s.seed).path(s.player,goal,6)||[]};
+      const map=s.region===UrbanWorld.cityId?UrbanWorld.exterior(s.seed):UrbanDistricts.create(s.region,s.seed);
+      cityTrail={goal,state:s,at:s.time,index:0,points:map.path(s.player,goal,6)||[]};
     }
     while(cityTrail.index<cityTrail.points.length&&distance(cityTrail.points[cityTrail.index])<13)cityTrail.index++;
     return cityTrail.points[cityTrail.index]||goal;
@@ -304,7 +306,11 @@
   function navigationTarget(v){
     const goal=trackedStatue||trackedSite;
     if(!goal)return v.objective.target;
-    if(trackedSite&&goal.region===UrbanWorld.cityId&&World.region===UrbanWorld.cityId)return urbanWaypoint(goal);
+    if(trackedSite&&goal.region===World.region){
+      const district=UrbanDistricts.profileFor(goal.region);
+      if(goal.region===UrbanWorld.cityId||district?.id===goal.region&&district.districtAt)return urbanWaypoint(goal);
+    }
+    cityTrail=null;
     return goal.region===World.region?goal:World.route(World.region,goal.region,v.campaignStage);
   }
   function appearance(p){return p.form===null?0:p.form+1+(p.evolutionStage===2?2:0);}

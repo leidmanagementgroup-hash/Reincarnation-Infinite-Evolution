@@ -8,7 +8,7 @@ function load(count){
   scope.window=scope;vm.createContext(scope);
   const modules=fs.readFileSync(path.join(root,'build.py'),'utf8').match(/MODULES\s*=\s*\(([\s\S]+?)\)/)[1].match(/"[^"]+\.js"/g).map(JSON.parse);
   for(const file of modules){
-    const candidates=file==='urban-districts.js'?[count===120?'urban-confluenza.js':'urban-lab.js',file]:[file];
+    const candidates=file==='urban-districts.js'&&count!==120?['urban-lab.js',file]:[file];
     for(const input of candidates)vm.runInContext(fs.readFileSync(path.join(root,input),'utf8'),scope,{filename:input});
     if(file==='urban-world.js')break;
   }

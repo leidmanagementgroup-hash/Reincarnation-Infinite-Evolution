@@ -276,7 +276,8 @@ const goods = [...new Set(profiles.flatMap(p => Object.keys(p.goods)))];
   ok(JSON.stringify(s.economy.markets) !== JSON.stringify(start), 'le scorte sono cambiate per produzione, consumo e rotte');
   same(FullEconomy.flowReport(s).audit, [], 'registro in pari dopo 20 giorni');
   const report = FullEconomy.flowReport(s);
-  ok(report.markets.length === 5 && report.work.vela.length > 0, 'rapporto per mercati e lavoratori');
+  same(report.markets.map(m => m.id), FullEconomy.profiles.map(m => m.id), 'rapporto con tutti i mercati registrati');
+  ok(report.work.vela.length > 0, 'lavoratori nel mercato storico di Vela');
 
   // Salvataggio e caricamento: i cambiamenti economici persistono.
   ok(Game.save(), 'salvataggio');
@@ -290,7 +291,8 @@ const goods = [...new Set(profiles.flatMap(p => Object.keys(p.goods)))];
   ok(Game.importSave(file), 'importazione del file esportato');
   same(clone(Game.s.economy), snapshot, 'anche l\'esportazione conserva tutto');
   const exported = JSON.parse(Game.exportSave());
-  ok(exported.economy.flows.schema === 1 && Object.keys(exported.economy.flows.ledger).length === 5, 'esportazione JSON con i flussi');
+  ok(exported.economy.flows.schema === 1, 'esportazione JSON con i flussi');
+  same(Object.keys(exported.economy.flows.ledger), FullEconomy.profiles.map(m => m.id), 'registro esportato per tutti i mercati');
   const noFlows = clone(exported); delete noFlows.economy.flows;
   ok(Game.importSave(JSON.stringify(noFlows)) && Game.s.economy.flows.day === Calendar.view(Game.s.calendar, Game.s.time, Game.s.region).day, 'un salvataggio precedente si importa e parte dal giorno corrente');
   same(FullEconomy.flowReport(Game.s).audit, [], 'registro in pari dopo l\'importazione');

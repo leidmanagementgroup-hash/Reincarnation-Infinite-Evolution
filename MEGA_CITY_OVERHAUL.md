@@ -634,6 +634,8 @@ La **Fase 3** integra l'infrastruttura multisettore e conserva **Confluenza** co
 
 **Confluenza · Sei Quartieri** collauda una città abitata con 120 edifici e altrettanti residenti nel taglio opzionale `120`, integrato su `main` da `b2d10d5`. I sei quartieri hanno corsie sfalsate, raccordi disassati, interni visitabili e mercati specializzati. La prova conferma percorsi, collisioni, scambi e riapertura della partita. Prima di aumentare la scala resta il collaudo su hardware meno potente. I profili pubblicati di Filoni e Calis mantengono revisione e accessi. [Collaudo](PROGRESS.md#confluenza--sei-quartieri).
 
+Sul branch `codex/confluenza-campagna`, **Confluenza entra in Vaelthoria** lungo la Via dell’Ambra, con un bivio nella Valle degli Antichi. Lo stesso profilo serve la campagna e il laboratorio da 120 edifici. Il raccordo urbano, l’Atlante, i mercati e la compatibilità dei salvataggi sono verificati in Edge. [Collaudo](PROGRESS.md#confluenza-nella-campagna).
+
 ## Passaggio di consegne
 
 PERF-002 introduce la preparazione scaglionata delle soste di Velaris. Le [sonde](PROGRESS.md#perf-002--routine-npc) distinguono il cambio del giorno, il recupero dopo un salto e il costo separato di simulazione, percorsi e Canvas. Le popolazioni sintetiche usano la planimetria attuale. Prima di aumentare la popolazione di una nuova città, ripetere le misure sui suoi distretti, controllare la capacità di strade e piazze e misurare percorsi e residenti visibili separatamente.

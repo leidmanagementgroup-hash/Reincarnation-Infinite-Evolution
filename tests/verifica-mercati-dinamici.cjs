@@ -17,7 +17,8 @@ const { Game, Economy, Calendar } = scope;
 const clone = v => JSON.parse(JSON.stringify(v));
 assert(Game.newGame(), 'nuova partita');
 let s = Game.s;
-assert.equal(Economy.view(s).markets.length, 5);
+const baseMarkets=Economy.view(s).markets.length;
+assert(Economy.profiles.some(p=>p.id==='confluence-arches'));
 // 1. salvataggio con un mercato sconosciuto: resta da parte e rientra alla registrazione
 const raw = clone(s.economy);
 raw.markets.zeta = { day: 1, stock: { herb: '7', grain: '3' } };
@@ -29,10 +30,10 @@ const profile = Economy.register({ id: 'zeta', name: 'Mercato di Zeta', region: 
 assert(profile, 'registrazione riuscita');
 assert.equal(s.economy.markets.zeta.stock.herb, '7', 'scorte recuperate dal salvataggio');
 assert(!s.economy.dormant, 'nessun resto in disparte');
-assert.equal(Economy.view(s).markets.length, 6, 'sei mercati nella vista');
+assert.equal(Economy.view(s).markets.length, baseMarkets+1, 'un mercato in più nella vista');
 assert.equal(Economy.register({ id: 'zeta', name: 'x', region: 'valley', size: 'town', focus: 'farming' }, s), null, 'duplicato rifiutato');
 assert.equal(Economy.register({ id: '__proto__', region: 'valley', size: 'town', focus: 'farming' }, s), null, 'id pericoloso rifiutato');
-// 2. un vecchio salvataggio con cinque mercati si carica e il sesto nasce con scorte proprie
+// 2. un vecchio salvataggio si carica e il nuovo mercato nasce con scorte proprie
 const old = clone(s.economy); delete old.markets.zeta; delete old.flows.opening.zeta; delete old.flows.wealth.zeta; delete old.flows.ledger.zeta;
 for (const k of Object.keys(old.flows.carry)) delete old.flows.carry[k].zeta;
 const again = Economy.restore(old, s.seed, s);
@@ -49,4 +50,4 @@ const broken = clone(s.economy); delete broken.markets.vela;
 assert.equal(Economy.restore(broken, s.seed, s), null, 'manca un mercato storico');
 // 5. salvataggio completo e ricarica del gioco
 const text = JSON.stringify(s.economy); assert(!/NaN|undefined/.test(text));
-console.log('OK: mercati dinamici (6 mercati, salvataggio, vecchio salvataggio, 20 giorni, audit in pari).');
+console.log('OK: mercati dinamici (salvataggio, vecchio salvataggio, 20 giorni, audit in pari).');

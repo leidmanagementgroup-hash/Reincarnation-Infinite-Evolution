@@ -431,6 +431,12 @@
     return moved;
   }
 
+  // Le piazze registrate devono esistere prima della creazione e del caricamento delle partite.
+  const districtMarkets=window.UrbanProfiles?.flatMap(profile=>profile.markets||[])||[];
+  if(districtMarkets.length){
+    const {x,y}=UrbanInteriors.create('shop',0).sites.find(site=>site.id==='shop');
+    for(const market of districtMarkets)register({...market,x,y});
+  }
   window.Economy={register,create,restore,wallet,view,command,tick,sites,use,actors,shortage,supplyVelarisMarket,flowReport,profiles,quote,deliver,procure,tradeAllowed};
 })();
 

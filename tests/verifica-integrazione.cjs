@@ -47,6 +47,12 @@ assert(Game.newGame());
 const position = point => Object.assign(Game.s.player, point);
 assert.equal(Game.s.version, 7);
 assert.equal(Life.view(Game.s).world.statues.length, 5);
+const confluence=World.regions['city-confluence'];
+assert(confluence,'La campagna espone la città di Confluenza');
+assert(World.continents[0].regions.includes(confluence.id));
+assert.equal(World.route('valley',confluence.id,0)?.to,'ancient-valley');
+assert.equal(World.route('ancient-valley',confluence.id,0)?.to,confluence.id);
+assert.equal(World.route(confluence.id,'valley',0)?.to,'ancient-valley');
 
 Inventory.add(Game.s, 'ore', 2n ** 100n);
 const v6 = JSON.parse(Game.exportSave());

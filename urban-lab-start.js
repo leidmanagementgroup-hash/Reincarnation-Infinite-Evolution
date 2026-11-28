@@ -9,12 +9,6 @@
     ' I salvataggi di questa build sono separati da quelli della campagna.';
   document.querySelector('#titleScreen .chapter span').textContent='LABORATORIO URBANO';
   document.querySelector('#titleScreen .chapter strong').textContent=size===120?'Sei Quartieri':'Cinque famiglie in città';
-  // I mercati devono esistere prima che il menu iniziale convalidi il salvataggio.
-  const profile=UrbanProfiles.find(entry=>entry.id==='city-urban-lab');
-  for(const market of profile?.markets||[]){
-    const {x,y}=UrbanDistricts.create(market.region,0).sites.find(site=>site.id==='shop');
-    Economy.register({...market,x,y});
-  }
   const enter=Game.newGame;
   Game.newGame=function(...args){
     const ok=enter.apply(this,args);

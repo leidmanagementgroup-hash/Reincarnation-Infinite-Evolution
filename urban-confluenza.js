@@ -1,7 +1,9 @@
-/* Confluenza abitata: un profilo opzionale con quartieri, turni e mercati propri. */
+/* Confluenza abitata nella campagna e nel laboratorio da 120 edifici. */
 (() => {
   'use strict';
-  const id='city-urban-lab',span=512;
+  const size=window.UrbanLabSize;
+  if(size!==undefined&&size!==120)return;
+  const laboratory=size===120,id=laboratory?'city-urban-lab':'city-confluence',span=512;
   const districts=[
     {id:'arches',name:'Logge d’Ambra',cell:[0,0],center:[212,253],palette:'ruin',tint:'#a46d42',width:32,
       market:'Mercato delle Logge',focus:'capital',hall:'Locanda del Pozzo Chiaro',service:['archive','Archivio delle Dogane'],
@@ -86,11 +88,17 @@
     verge:['#877854','#948762','#a59671'],
     paving:['#726961','#97877d','#b0a496','#d3c2a7']
   };
-  UrbanProfiles.push({id,name:'Confluenza · Sei Quartieri',description:'Sei quartieri cresciuti lungo la Via dell’Ambra.',
-    origin:'valley',market:null,palette:'ruin',revision:1,width:span*3,height:span*3,hidden:true,
-    spawn:{x:72,y:260},entry:{x:420,y:610},exit:{x:47,y:266},
-    entrance:{id:'gate-urban-lab',label:'Entra a Confluenza',mark:'Accesso a Confluenza'},
-    departure:{id:'gate-urban-lab-valley',label:'Torna alla Valle di Vela'},roomExit:'Torna a Confluenza',
+  UrbanProfiles.push({id,name:'Confluenza · Sei Quartieri',
+    description:laboratory?'Sei quartieri cresciuti lungo la Via dell’Ambra.':
+      'La Via dell’Ambra si stacca dalla strada degli Ardel vicino all’Arco di Serralba. Sei quartieri accolgono mercanti e artigiani dei cinque continenti.',
+    origin:laboratory?'valley':'ancient-valley',market:null,palette:'ruin',revision:1,hidden:laboratory,
+    layoutKey:'city-urban-lab',residentLane:5,width:span*3,height:span*3,
+    spawn:laboratory?{x:72,y:260}:{x:94,y:262},entry:laboratory?{x:420,y:610}:{x:312,y:406},exit:{x:47,y:266},
+    returnTo:laboratory?undefined:{x:286,y:415},
+    entrance:laboratory?{id:'gate-urban-lab',label:'Entra a Confluenza',mark:'Accesso a Confluenza'}:
+      {id:'gate-confluence',label:'Segui la Via dell’Ambra per Confluenza',mark:'Bivio della Via dell’Ambra · Confluenza'},
+    departure:laboratory?{id:'gate-urban-lab-valley',label:'Torna alla Valle di Vela'}:
+      {id:'gate-confluence-ancients',label:'Torna alla Valle degli Antichi'},roomExit:'Torna a Confluenza',
     plaza:{x:212,y:253,rx:57,ry:39},landmarks,lots,workers,markets,junctions,
     art:{...FiloniSprites,terrain},dryAbove:220,
     furniture:{stall:['stall',1],well:['well',1],lamp:['lamp',1]},

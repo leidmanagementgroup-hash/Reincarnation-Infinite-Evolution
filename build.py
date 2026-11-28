@@ -7,7 +7,8 @@ ROOT = Path(__file__).resolve().parent
 MODULES = (
     "world-light.js", "world.js", "expansion-world.js", "city-families.js", "continents.js",
     "sprites.js", "expansion-species.js", "expansion-art.js", "continental-species.js", "creature-art.js", "legendary-land.js",
-    "urban-exterior.js", "urban-interiors.js", "filoni-sprites.js", "urban-profiles.js", "urban-sector-layout.js", "urban-districts.js", "urban-world.js",
+    "urban-exterior.js", "urban-interiors.js", "filoni-sprites.js", "urban-profiles.js", "urban-confluenza.js",
+    "urban-sector-layout.js", "urban-districts.js", "urban-world.js",
     "calendar.js", "inventory.js", "lantern.js", "growth.js", "world-life.js",
     "construction.js", "society.js", "guild.js", "trades-practice.js", "tradecraft.js",
     "daily-life.js", "market-flows.js", "trade-economy.js", "gear.js", "adaptive-combat.js", "legendary.js",
@@ -21,11 +22,10 @@ def build(target, urban_lab=None):
     html = (ROOT / "template.html").read_text(encoding="utf-8")
     artwork = base64.b64encode((ROOT / "cover.webp").read_bytes()).decode("ascii")
     styles = (ROOT / "style.css").read_text(encoding="utf-8").replace("__COVER__", "data:image/webp;base64," + artwork)
-    scripts = []
+    scripts = [f"window.UrbanLabSize={urban_lab};"] if urban_lab else []
     for file in MODULES:
-        if urban_lab and file == "urban-districts.js":
-            profile_module = "urban-confluenza.js" if urban_lab == 120 else "urban-lab.js"
-            scripts.extend((f"window.UrbanLabSize={urban_lab};", (ROOT / profile_module).read_text(encoding="utf-8-sig")))
+        if urban_lab and urban_lab != 120 and file == "urban-districts.js":
+            scripts.append((ROOT / "urban-lab.js").read_text(encoding="utf-8-sig"))
         if urban_lab and file == "interface.js":
             scripts.append((ROOT / "urban-lab-start.js").read_text(encoding="utf-8-sig"))
         scripts.append((ROOT / file).read_text(encoding="utf-8-sig"))

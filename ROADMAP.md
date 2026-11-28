@@ -28,7 +28,8 @@
 - [x] **Secondo profilo urbano · Porto di Calis**: integrato su `main` con fast-forward autorizzato da `df21ad7` a `fff2484`. Calis e Filoni sono visitabili nella stessa build. [Collaudo con simulazione attiva](PROGRESS.md#porto-di-calis-e-filoni-su-main).
 - [x] **Scala urbana · Confluenza**. Infrastruttura integrata su `main`. Le build sperimentali da 25, 50, 100 e 250 edifici restano opzionali, con salvataggi e copie JSON distinti. [Dati di collaudo](PROGRESS.md#confluenza-su-main)
 - [x] **Prova di una città abitata prima di una capitale**. Confluenza · Sei Quartieri è integrata su `main` da `b2d10d5` con 120 edifici, 120 residenti, raccordi irregolari e sei mercati funzionanti. [Dati di collaudo](PROGRESS.md#confluenza--sei-quartieri).
-- [ ] Ripetere il collaudo di Confluenza su dispositivi meno potenti prima di aumentare la scala o portare la città in campagna.
+- [x] **Confluenza nella campagna**. Via dell’Ambra, Atlante, servizi, sei mercati, separazione dei residenti e salvataggi compatibili verificati su `codex/confluenza-campagna`. [Dati di collaudo](PROGRESS.md#confluenza-nella-campagna).
+- [ ] Ripetere il collaudo di Confluenza su dispositivi meno potenti prima di aumentare la scala.
 - [x] BUG-011: risolto e unito a `main` (2026-11-21).
 - [ ] Verificare in partita il bilanciamento dei danni ai compagni (quanto spesso scendono in stato critico).
 - [x] Prima prova nel browser con Playwright: `tests/prova-browser.cjs` (menu principali, Atlante, Segna Velaris, salvataggi). Da estendere a combattimento, minigiochi e interni.

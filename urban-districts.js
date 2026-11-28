@@ -9,7 +9,7 @@
     const {id,origin,market,palette,width,height,spawn,entry,exit,plaza,landmarks,art,furniture: furnitureKind,workers,coast}=profile;
     const continent=World.regions[origin].continent;
     const enter={id:profile.entrance.id,...entry,to:id,arrival:spawn,label:profile.entrance.label,minStage:0};
-    const leave={id:profile.departure.id,...exit,to:origin,arrival:entry,label:profile.departure.label,minStage:0};
+    const leave={id:profile.departure.id,...exit,to:origin,arrival:profile.returnTo||entry,label:profile.departure.label,minStage:0};
     const blank={mobs:[],resources:[],bosses:[],gates:[]};
     const roomId=lot=>id+'-'+lot.id;
     const rooms=Object.fromEntries(profile.lots.filter(lot=>lot.room).map(lot=>[roomId(lot),lot]));
@@ -53,7 +53,7 @@
         for(let x=Math.floor(box.x/sectorSize);x<=Math.floor((box.x+box.w)/sectorSize);x++)callback(x,y);
     }
     function nearPlaza(x,y,place=plaza){return ((x-place.x)/place.rx)**(place.power||2)+((y-place.y)/place.ry)**(place.power||2);}
-    const lotSalt=lotKey(id+'/layout/'+profile.revision);
+    const lotSalt=lotKey((profile.layoutKey||id)+'/layout/'+profile.revision);
     function placeLot(lot,seed){
         const n=hash(lotKey(lot.id),lotSalt,seed),variant=n%lot.widths.length,varied=lot.widths.length>1;
         const x=lot.x+(varied?(n>>>5)%15-7:0),y=lot.y+(varied?(n>>>11)%9-4:0);
@@ -371,7 +371,14 @@
             const a=course[n-1],b=course[n],d=dist(a,b);
             if(progress<d){
               const ratio=progress/d;
-              p=at(a.x+(b.x-a.x)*ratio,a.y+(b.y-a.y)*ratio);
+              const dx=b.x-a.x,dy=b.y-a.y;
+              p=at(a.x+dx*ratio,a.y+dy*ratio);
+              if(profile.residentLane){
+                // Chi procede in senso opposto usa l’altro lato. All’incrocio si rientra sul percorso.
+                const lane=Math.min(profile.residentLane,progress/2,(d-progress)/2);
+                const x=p.x-dy*lane/d,y=p.y+dx*lane/d;
+                if(lane>0&&collision.canWalk(x,y,6))p=at(x,y);
+              }
               dir=Math.abs(b.x-a.x)>Math.abs(b.y-a.y)?b.x>a.x?'right':'left':b.y>a.y?'down':'up';moving=true;break;
             }
             progress-=d;
