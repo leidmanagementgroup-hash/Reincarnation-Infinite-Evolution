@@ -2,6 +2,11 @@
 
 Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGENTS.md` §6. Ogni voce indica l'agente (`Claude`, `Codex`, `Umano`).
 
+## [2026-11-28] Integra Confluenza · Sei Quartieri su main — Codex
+
+### Documentazione
+- Registra il fast-forward autorizzato da `629b2a9` a `b2d10d5` e il collaudo mirato. Densità delle ore di punta su tre semi, prova grafica in Edge visibile, salvataggio isolato, build corrispondenti a quelle già collaudate e suite di integrazione superata (file: `PROGRESS.md`, `ROADMAP.md`, `MEGA_CITY_OVERHAUL.md`, `CHANGELOG.md`).
+
 ## [2026-11-28] Costruisci e collauda Confluenza · Sei Quartieri — Codex
 
 ### Aggiunto

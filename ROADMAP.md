@@ -27,7 +27,7 @@
 - [x] **Generatore Procedurale Urbano 2.0 · Prototipo dei Filoni**: quartiere giocabile da 13 lotti, cinque interni e tre residenti. La build con le famiglie della Fase 4 è unita a `main` con fast-forward `f2febd1` → `24d33eb`. [Collaudo su main](PROGRESS.md#piazzale-degli-argani-su-main).
 - [x] **Secondo profilo urbano · Porto di Calis**: integrato su `main` con fast-forward autorizzato da `df21ad7` a `fff2484`. Calis e Filoni sono visitabili nella stessa build. [Collaudo con simulazione attiva](PROGRESS.md#porto-di-calis-e-filoni-su-main).
 - [x] **Scala urbana · Confluenza**. Infrastruttura integrata su `main`. Le build sperimentali da 25, 50, 100 e 250 edifici restano opzionali, con salvataggi e copie JSON distinti. [Dati di collaudo](PROGRESS.md#confluenza-su-main)
-- [x] **Prova di una città abitata prima di una capitale**. Confluenza · Sei Quartieri è verificata sul branch `codex/confluenza-citta` con 120 edifici, 120 residenti, raccordi irregolari e sei mercati funzionanti. [Dati di collaudo](PROGRESS.md#confluenza--sei-quartieri).
+- [x] **Prova di una città abitata prima di una capitale**. Confluenza · Sei Quartieri è integrata su `main` da `b2d10d5` con 120 edifici, 120 residenti, raccordi irregolari e sei mercati funzionanti. [Dati di collaudo](PROGRESS.md#confluenza--sei-quartieri).
 - [ ] Ripetere il collaudo di Confluenza su dispositivi meno potenti prima di aumentare la scala o portare la città in campagna.
 - [x] BUG-011: risolto e unito a `main` (2026-11-21).
 - [ ] Verificare in partita il bilanciamento dei danni ai compagni (quanto spesso scendono in stato critico).
