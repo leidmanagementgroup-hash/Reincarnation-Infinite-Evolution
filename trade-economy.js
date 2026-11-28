@@ -30,6 +30,7 @@
   ].map(([id,name,region,x,y,goods],index)=>({id,name,region,x,y,goods,continent:'continent-'+(index+1),range:24}));
   for(const profile of profiles)Object.assign(profile.goods,{bread:[7,5],water:[8,3]});
   const marketBook=Object.fromEntries(profiles.map(profile=>[profile.id,profile]));
+  const coreIds=new Set(profiles.map(profile=>profile.id));      // i cinque mercati storici: sempre presenti nei salvataggi
   const own=(value,id)=>value!==null&&value!==undefined&&Object.hasOwn(value,id);
   const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
   const canonical=value=>typeof value==='string'&&/^(0|[1-9][0-9]*)$/.test(value);
@@ -72,9 +73,11 @@
   }
   function restore(raw,seed,s){
     if(raw===undefined)return create(seed);
-    if(!object(raw)||raw.schema!==1||!canonical(raw.balance)||!object(raw.markets)||Object.keys(raw.markets).length!==profiles.length)return null;
+    if(!object(raw)||raw.schema!==1||!canonical(raw.balance)||!object(raw.markets)||[...coreIds].some(id=>!own(raw.markets,id)))return null;
     const markets={};
     for(const profile of profiles){
+      // ECO-002: un mercato registrato dopo il salvataggio (nuova città) nasce con le sue scorte iniziali
+      if(!own(raw.markets,profile.id)&&!coreIds.has(profile.id)){markets[profile.id]=initialMarket(profile,seed);continue;}
       const where=raw.markets[profile.id];
       if(!object(where)||!Number.isSafeInteger(where.day)||where.day<1||where.day>1e9||!object(where.stock))return null;
       const stock=Object.create(null);
@@ -89,11 +92,29 @@
     const day=s?clock(s).day:1;
     let flows=window.MarketFlows?(MarketFlows.restore(raw.flows,seed,day,profiles,markets)||startFlows(seed,day,markets)):undefined;
     if(flows&&MarketFlows.audit(flows,profiles,markets).length)MarketFlows.rebase(flows,profiles,markets);
-    return {schema:1,balance:raw.balance,markets,flows};
+    // mercati salvati ma non (ancora) registrati: restano da parte e si riattivano con `register`
+    const dormant={};
+    for(const source of [raw.markets,raw.dormant])if(object(source))for(const [id,value] of Object.entries(source)){
+      if(!own(marketBook,id)&&/^[a-z][a-z0-9-]{0,31}$/.test(id)&&object(value)&&Number.isSafeInteger(value.day)&&object(value.stock)&&Object.keys(dormant).length<200)dormant[id]=value;
+    }
+    const result={schema:1,balance:raw.balance,markets,flows};
+    if(Object.keys(dormant).length)result.dormant=dormant;
+    return result;
+  }
+  /* LW-ECO-03 (Living World 2.0): i manufatti che non fanno parte del profilo del mercato (lame, piatti, attrezzi venduti dal
+     giocatore) trovano compratori fra gli abitanti, una unità al giorno per merce. Le merci del profilo seguono le loro regole. */
+  function consumeCrafted(stock,profile,elapsed){
+    if(elapsed<=0n)return;
+    for(const id of Object.keys(stock)){
+      if(own(profile.goods,id))continue;
+      const count=BigInt(stock[id]),left=count-minBig(count,elapsed);
+      if(left>0n)stock[id]=String(left);else delete stock[id];
+    }
   }
   function restocked(market,profile,day){
     if(day<=market.day)return market;
     const elapsed=BigInt(day-market.day),stock={...market.stock};
+    consumeCrafted(stock,profile,elapsed);
     for(const [id,[goal]] of Object.entries(profile.goods)){
       const count=BigInt(stock[id]||'0'),target=BigInt(goal);
       if(count<target)stock[id]=String(count+minBig(target-count,elapsed*2n));
@@ -106,8 +127,40 @@
   function sync(s,day=clock(s).day){
     const flows=s.economy?.flows;
     if(!flows||!window.MarketFlows||day<=flows.day)return;
+    const elapsed=BigInt(day-flows.day);
     MarketFlows.advance(flows,profiles,s.economy.markets,day);
+    for(const profile of profiles)consumeCrafted(s.economy.markets[profile.id].stock,profile,elapsed);
     for(const profile of profiles)s.economy.markets[profile.id].day=Math.max(s.economy.markets[profile.id].day,day);
+  }
+  /* ECO-002: registra un nuovo mercato (città generata) a partire da una descrizione per `MarketFlows.settlementProfile`:
+     {id,name,region,continent,x,y,size,focus,seed,world?}. Va chiamato a ogni avvio con le stesse descrizioni, per esempio
+     dal generatore urbano, prima o dopo il caricamento. Con `s` il mercato entra subito nella partita aperta. */
+  function register(spec,s){
+    if(!window.MarketFlows||!object(spec)||typeof spec.id!=='string'||!/^[a-z][a-z0-9-]{0,31}$/.test(spec.id)||own(marketBook,spec.id))return null;
+    let profile;
+    try{profile=MarketFlows.settlementProfile(spec);}catch(error){return null;}
+    if(!profile||typeof spec.region!=='string')return null;
+    profile.region=spec.region;profile.continent=spec.continent||null;profile.x=Number(spec.x)||0;profile.y=Number(spec.y)||0;
+    profile.range=Number(spec.range)||24;
+    for(const [id,value] of Object.entries({bread:[7,5],water:[8,3]}))if(!own(profile.goods,id))profile.goods[id]=value;
+    profiles.push(profile);marketBook[profile.id]=profile;
+    if(s?.economy)adopt(s,profile);
+    return profile;
+  }
+  function adopt(s,profile){
+    const economy=s.economy;
+    if(!own(economy.markets,profile.id)){
+      const saved=economy.dormant&&own(economy.dormant,profile.id)?economy.dormant[profile.id]:null;
+      if(saved){
+        economy.markets[profile.id]={day:Math.max(1,saved.day|0),stock:Object.fromEntries(Object.entries(saved.stock).filter(([id,n])=>canonical(n)&&n!=='0'))};
+        delete economy.dormant[profile.id];if(!Object.keys(economy.dormant).length)delete economy.dormant;
+      }else economy.markets[profile.id]=initialMarket(profile,s.seed);
+    }
+    if(economy.flows&&window.MarketFlows){
+      const raw=JSON.parse(JSON.stringify(economy.flows));
+      economy.flows=MarketFlows.restore(raw,raw.seed,raw.day,profiles,economy.markets)||economy.flows;
+      if(MarketFlows.audit(economy.flows,profiles,economy.markets).length)MarketFlows.rebase(economy.flows,profiles,economy.markets);
+    }
   }
   function fresh(s,market,profile,day){
     if(!s.economy.flows)return restocked(market,profile,day);
@@ -170,7 +223,8 @@
     const scaled=flows?Math.max(1,Math.round(native*MarketFlows.multiplier(flows,profile,item.id,stock)/1000)):native;
     const scarcity=flows?0:stock<=BigInt(Math.floor(target/3))?1:stock>=BigInt(target)?-1:0;
     const quality=item.quality===null?0:typeof item.quality==='number'?Math.max(0,Math.min(6,item.quality|0)):
-      /eccellente|pregiat|magistr|legend/i.test(item.quality||'')?2:0;
+      /eccellente|pregiat|magistr|legend/i.test(item.quality||'')?2:
+      /perfett/i.test(item.quality||'')?3:/ottim/i.test(item.quality||'')?2:/buon/i.test(item.quality||'')?1:0; // Living World 2.0 (LW-ECO-04)
     const winter=c.seasonId==='winter'||c.seasonIndex===3;
     const season=winter&&['food','ingredients','materials'].includes(item.category)?1:0;
     const favor=window.Reputation?.discount(s,profile.region)||0;
@@ -216,6 +270,7 @@
   function use(s,id){
     const market=own(marketBook,id)?marketBook[id]:null;
     if(!market||!shopNear(s,market))return fail('Avvicinati al mercato.');
+    if(clock(s).shopOpen)window.Careers?.note(s,market.id);
     return {ok:true,panel:'economy'};
   }
   function bank(s,data){
@@ -237,16 +292,38 @@
     s.economy.balance=String(balance-count);
     return done('Prelevato · '+wallet(count).label);
   }
+  /* LW-ECO-01 (Living World 2.0): ogni unità di un lotto costa o rende il prezzo della scorta in quel momento, come se si
+     scambiasse una unità alla volta. Prima l'intero lotto usava il prezzo della scorta di partenza, e vendere un lotto per
+     ricomprarlo subito rendeva Scintille a ogni ciclo. Oltre il doppio della scorta obiettivo il prezzo non cambia più
+     (indice di scarsità al minimo): quel tratto si calcola in un solo passo, così anche quantità enormi costano O(obiettivo). */
+  function lotPrice(s,profile,where,item,c,stock,quantity,buying){
+    const key=buying?'buy':'sell',target=BigInt(own(profile.goods,item.id)?profile.goods[item.id][0]:6),flat=target*2n+1n;
+    const at=n=>price(s,profile,{day:where.day,stock:{[item.id]:String(n)}},item,c)[key];
+    let total=0n,left=quantity,level=stock,first=null,last=null;
+    while(left>0n){
+      // Ogni unità si paga alla scorta prima dello scambio; nel tratto piatto il prezzo è lo stesso per tutte.
+      const run=buying?(level>flat?minBig(left,level-flat):0n):(level>=flat?left:0n);
+      const n=run>0n?run:1n,unit=at(level);
+      total+=BigInt(unit)*n;first??=unit;last=unit;
+      left-=n;level=buying?level-n:level+n;
+    }
+    return {total,first,last};
+  }
   function trade(s,profile,c,data){
     const id=data.id==='potions'?'potion':data.id;
     const quantity=amountOf(data.amount??1),item=Inventory.definition(s,id),carried=amountOf(s.player.gold);
     if(!item||item.quest)return fail('Oggetto non commerciabile.');
     if(quantity===null||quantity===0n||carried===null)return fail('Inserisci una quantità intera positiva.');
     const where=fresh(s,s.economy.markets[profile.id],profile,c.day),stock=stockAt(where,id);
-    const {buy,sell}=price(s,profile,where,item,c);
-    const buying=data.op==='buy',priceTotal=BigInt(buying?buy:sell)*quantity;
+    const buying=data.op==='buy';
+    if(!buying){
+      // LW-ECO-02: come Economy.deliver, il mercato accoglie merce solo fino alla capacità del magazzino.
+      const room=capacityFor(profile,id,s.economy.flows)-stock;
+      if(quantity>room)return fail(room>0n?'Il mercato può accogliere ancora '+format.format(room)+' unità di '+item.name+'.':'Il magazzino del mercato è pieno per '+item.name+'.');
+    }
+    if(buying&&stock<quantity)return fail('Scorte insufficienti.');
+    const lot=lotPrice(s,profile,where,item,c,stock,quantity,buying),priceTotal=lot.total;
     if(buying){
-      if(stock<quantity)return fail('Scorte insufficienti.');
       if(carried<priceTotal)return fail('Fondi insufficienti nel borsello.');
       if(!Inventory.add(s,id,quantity))return fail('Non è stato possibile aggiungere l’oggetto.');
       s.player.gold=Number(carried-priceTotal);
@@ -260,7 +337,9 @@
     }
     s.economy.markets[profile.id]=where;
     if(s.economy.flows)MarketFlows.external(s.economy.flows,profile.id,id,buying?-quantity:quantity);
-    return done(item.name+' ×'+format.format(quantity)+' · '+(buying?'Pagato ':'Ricevuto ')+wallet(priceTotal).label,
+    window.Careers?.note(s,profile.id);
+    return done(item.name+' ×'+format.format(quantity)+' · '+(buying?'Pagato ':'Ricevuto ')+wallet(priceTotal).label+
+      (lot.first!==lot.last?' (da '+lot.first+' a '+lot.last+' per unità)':''),
       {event:{id:'trade',amount:1,meta:{market:profile.id,item:id,direction:data.op,quantity:String(quantity)}}});
   }
   function command(s,data){
@@ -271,6 +350,7 @@
     if(!c.shopOpen)return fail(profile.name+' è chiuso. Orario '+normalHours+'.');
     switch(data.op){
       case 'buy':case 'sell':return trade(s,profile,c,data);
+      case 'armoryOrder':case 'cargoContract':return window.Careers?Careers.command(s,profile.id,data):fail('Operazione non disponibile.');
       case 'bankDeposit':case 'bankWithdraw':return bank(s,data);
       case 'itemDeposit':case 'itemWithdraw':
         return Inventory.command(s,{...data,op:data.op==='itemDeposit'?'deposit':'withdraw'});
@@ -350,6 +430,6 @@
     return moved;
   }
 
-  window.Economy={create,restore,wallet,view,command,tick,sites,use,actors,shortage,supplyVelarisMarket,flowReport,profiles,quote,deliver,procure};
+  window.Economy={register,create,restore,wallet,view,command,tick,sites,use,actors,shortage,supplyVelarisMarket,flowReport,profiles,quote,deliver,procure,tradeAllowed};
 })();
 

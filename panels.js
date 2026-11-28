@@ -3,6 +3,61 @@
   const esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
   const disabled=flag=>flag?' disabled':'';
   function btn(label,action,style='',value=null) {return '<button class="btn '+style+'" data-do="'+action+'"'+(value===null?'':' data-value="'+esc(value)+'"')+'>'+esc(label)+'</button>';}
+  // Memoria del mondo (Living World 2.0): che cosa ricorda Tessa e che cosa ne deriva. Testo sempre con esc().
+  function tessaMemory(p){
+    const s=Game.s;if(!window.WorldMemory||!s)return '';
+    const m=WorldMemory.merchantView(s),rules=WorldMemory.rules;
+    let out=h('Tessa ti ricorda')+'<p>'+esc(m.level)+(m.recent.length?'':' · non avete ancora storie in comune')+'</p>';
+    out+=m.recent.map(e=>row('Giorno '+e.day,(e.bad?'⚠ ':'')+e.text)).join('');
+    const need=m.short>0?'L’emporio è a corto di erbe di rugiada ('+m.stock+' su '+m.target+').':'Le erbe di rugiada non mancano.';
+    out+=row('Erbe per l’emporio',need+(m.give.ok?'':' '+m.give.why),cmd(m.give.ok?'Consegna '+m.give.count+' · +'+m.give.pay+' Scintille':'Consegna','tieGive','',!m.give.ok),icon('herb'));
+    if(m.promise)out+=row('La tua parola',m.promise.given+' su '+m.promise.need+' erbe · '+m.promise.dueLabel);
+    else if(m.short>0)out+=row('La tua parola',m.distrust?'«Dopo l’ultima volta preferisco non contarci.»':'Prometti '+rules.PROMISE_NEED+' erbe entro domani sera. Mancare la parola pesa più di un aiuto.',cmd('Prometti','tiePromise','',!m.canPromise));
+    const r=m.reserve;
+    out+=row('Pozione messa da parte',r.open?(r.shopOpen?'A emporio chiuso Tessa ti tiene una pozione al giorno, allo stesso prezzo.':r.used?'Già ritirata oggi.':'Tessa l’ha tenuta per te.'):'Quando Tessa si fiderà di te, terrà una pozione per le ore di chiusura.',
+      cmd('Ritira · '+Game.rules.potionPrice+' Scintille','tieReserve','',!r.open||r.shopOpen||r.used||p.gold<Game.rules.potionPrice),icon('potion'));
+    return out;
+  }
+  // Identità della stirpe (Living World 2.0): valori letti dalle regole del gioco, opportunità e difficoltà collegate.
+  function lineageSection(){
+    const s=Game.s,l=window.Lineage&&s?Lineage.view(s):null;
+    if(!l)return '';
+    // Rarità, probabilità e dono sono già nell'intestazione: qui solo ciò che aggiunge numeri e collegamenti.
+    let out=h('Identità della stirpe')+(l.numericGift?row('Dono in numeri',l.gift):'')+
+      row('Attacco naturale',l.attack.text+'. '+l.attack.boss)+
+      row('Bisogni della stirpe',l.needs.map(n=>n.text).join(' · ')+'. '+l.insulation)+
+      row('Corpo e indole',[l.bio.body,l.bio.strength,l.bio.weakness].filter(Boolean).join(' · '))+
+      row('Verso l’evoluzione',l.branch)+(l.courtship?row('Legami',l.courtship):'');
+    if(l.prototype.length)out+=h('Che cosa ti offre la tua stirpe')+l.prototype.map(o=>row(o.kind+' · '+o.title,o.text+(o.status?' · '+o.status:''))).join('');
+    return out;
+  }
+  // Richieste del mondo (Living World 2.0): nel diario tutte, nel dialogo di una fonte solo la sua. Testo passato da row/h.
+  function requestRows(only){
+    const s=Game.s;if(!window.Requests||!s)return '';
+    const list=Requests.view(s).filter(r=>!only||r.id===only).filter(r=>only||r.state!=='closed'||r.done);
+    if(!list.length)return '';
+    const states={open:'Disponibile oggi',active:'In corso',ready:'Pronta da riscuotere',rest:'Completata di recente',closed:'Non disponibile',expired:'Scaduta'};
+    return h('Richieste del mondo')+list.map(r=>{
+      const timing=r.left!==null?' · '+(r.left<0?'tempo scaduto':r.left>0?'scade fra '+r.left+(r.left===1?' giorno':' giorni'):'scade oggi'):' · durata '+r.days+(r.days===1?' giorno':' giorni');
+      const text=[states[r.state],r.from,r.need,r.state==='active'||r.state==='ready'?r.goal:'',r.state==='rest'?'':r.reward+' Scintille'+timing,r.why,(r.state==='open'||r.state==='ready')&&!r.atSource?r.sourceHint:''].filter(Boolean).join(' · ');
+      const control=r.state==='open'?cmd('Accetta','requests',{op:'accept',id:r.id},!r.atSource):r.state==='ready'?cmd('Riscuoti','requests',{op:'claim',id:r.id},!r.atSource,'primary'):'';
+      return row(r.name,text,control);
+    }).join('');
+  }
+  // Voci dai continenti (Living World 2.0): fama regionale e notizie ancora in viaggio lungo le rotte.
+  function renownRows(){
+    const s=Game.s;if(!window.Renown||!s)return '';
+    const list=Renown.view(s);
+    if(!list.some(r=>r.known.length||r.coming.length))return '';
+    return h('Voci dai continenti')+list.map(r=>row(r.continent+' · '+r.level,[r.culture,r.note,
+      ...r.known.map(k=>'Giorno '+k.day+': '+(k.bad?'⚠ ':'')+k.text+(k.origin!==r.continent?' (voce da '+k.origin+')':'')),
+      ...r.coming.map(c=>'In viaggio: «'+c.text+'» arriverà il giorno '+c.day)].join(' · '))).join('');
+  }
+  function npcMemory(id){
+    const s=Game.s,who=window.WorldMemory&&s?WorldMemory.view(s).find(x=>x.id===id):null;
+    if(!who||!who.episodes.length)return '';
+    return h(who.name+' ricorda')+who.episodes.map(e=>row('Giorno '+e.day,(e.bad?'⚠ ':'')+e.text+(e.source==='witness'?' (l’ha visto di persona)':e.source==='rumor'?' (per sentito dire)':''))).join('');
+  }
   function cmd(label,action,value='',off=false,style='') {return '<button class="btn '+style+'" data-cmd="'+esc(action)+'" data-value="'+esc(typeof value==='object'?JSON.stringify(value):value)+'"'+disabled(off)+'>'+esc(label)+'</button>';}
   const picture=(kind,n=64,evo=0)=>'<canvas data-art="portrait" data-kind="'+esc(kind)+'" data-evo="'+evo+'" width="'+n+'" height="'+n+'"></canvas>';
   const portrait=(kind,n=64,evo=0)=>'<div class="portraitCell">'+picture(kind,n,evo)+'</div>';
@@ -28,7 +83,7 @@
     $('#dialog').dataset.page=page;
     top.textContent=titles[page]||'Lùmora';kicker.textContent=playing?(v.campaignTitle||'Le radici di Lùmora'):'Reincarnation · Infinite Evolution';
     if(tabSet.some(([id])=>id===page)){
-      tabs.innerHTML=tabSet.map(([id,label])=>'<button data-do="'+id+'" class="'+(page===id?'active':'')+'">'+label+'</button>').join('');
+      tabs.innerHTML=tabSet.map(([id,label])=>'<button data-do="'+id+'" class="'+(page===id?'active':'')+'"'+(page===id?' aria-current="page"':'')+'>'+label+'</button>').join('');
     }
     switch(page){
       case 'confirmNew':html='<p>Il gioco estrarrà specie, predisposizioni e abilità innata per la nuova vita. La nuova incarnazione prenderà il posto della partita salvata su questo browser.</p>'+actions(btn('Conserva la partita','close'),btn('Nuova incarnazione','confirmNew','primary'));break;
@@ -63,14 +118,14 @@
           '<p class="caption"><kbd>WASD</kbd> Muoviti &nbsp; <kbd>E</kbd> Parla &nbsp; <kbd>R</kbd> Usa l’innata</p>'+actions(btn('Entra nella valle','resume','primary'),btn('Predisposizioni','character'));break;
       case 'character':
         html=feature(v.race,v.formName,UI.appearance(p))+'<div class="stats">'+stat('Livello',p.level)+stat('HP',Math.ceil(p.hp)+' / '+v.hpMax)+stat('MP',Math.ceil(p.mp)+' / '+v.mpMax)+stat('Attacco',v.attack)+stat('Difesa',v.defense)+stat('Velocità',Math.round(v.speed))+'</div>'+
-          row('Esperienza',Math.floor(p.xp)+' / '+v.xpNext+' PE per il livello successivo.')+row('Dono di specie',v.race.trait)+
+          row('Esperienza',Math.floor(p.xp)+' / '+v.xpNext+' PE per il livello successivo.')+row('Dono di specie',v.race.trait)+lineageSection()+
           growthProfile(v.growth)+innatePanel(v.growth?.innate,false)+row('Reputazione a Vela',p.rep+' punti · '+(p.rep>=3?'Alleato del borgo':'Viandante'))+h('Tratti assimilati')+
           (p.traits.length?p.traits.map(id=>row(Game.traits[id]?.name||id,Game.traits[id]?.description)).join(''):'<p>Le creature sconfitte lasciano echi. Nel pannello Abilità puoi usarli per assimilare un tratto.</p>');
         html+=h('Tecniche acquisite')+'<p>'+esc(Object.keys(p.skills).map(id=>Game.skills[id]?.name).filter(Boolean).join(' · '))+'</p>'+actions(btn('Gestisci abilità','skills'),btn('Equipaggiamento','gear'),btn('Reputazione e titoli','reputation'));break;
       case 'journal':
         html=objectives(v,p)+campaignRoad(v)+h('Incarico secondario')+row('La commissione del borgo',v.sideQuest)+
           '<div class="stats">'+stat('Creature vinte',p.kills)+stat('Reputazione',p.rep)+stat('Borsello',Economy.wallet(p.gold).label)+'</div>'+
-          (window.Lantern?h('Voci del bosco')+'<p>'+esc(Lantern.hint(s))+'</p>':'')+LifePanels.quests(s)+worldNotes(v.life)+
+          (window.Lantern?h('Voci del bosco')+'<p>'+esc(Lantern.hint(s))+'</p>':'')+LifePanels.quests(s)+requestRows()+renownRows()+worldNotes(v.life)+
           actions(btn('Apri la mappa','map'),btn('Incarichi della gilda','guild'),btn('Reputazione e titoli','reputation'),
             ...(Legendary.view(s).discovered?[btn('Registro del santuario','legendary')]:[]));break;
       case 'activities':
@@ -218,18 +273,19 @@
         if(s.quest===0)html+=actions(cmd('Accetta la missione','accept','',false,'primary'));
         if(s.quest===3)html+=actions(cmd('Concludi il primo capitolo','reward','',false,'primary'));
         if(stage===4)html+=actions(cmd('Concludi la campagna','finish','',false,'primary'));
-        html+=actions(btn('Torna al borgo','close'));break;}
+        html+=npcMemory('elder')+actions(btn('Torna al borgo','close'));break;}
       case 'merchant':
         html=npc('merchant','Tessa · mercante','Il ponte regge ancora. Se vai oltre la radura, porta con te un po’ di linfa.')+
           row('Emporio · 07:00–20:00',Economy.wallet(p.gold).label+(v.calendar.shopOpen?'':' · Chiuso'))+
-          row('Pozione di linfa','Una dose di linfa curativa.',cmd('Acquista · '+rules.potionPrice+' Scintille','buyPotion','',p.gold<rules.potionPrice||!v.calendar.shopOpen),icon('potion'))+
+          row('Pozione di linfa','Una dose di linfa curativa.'+(p.race==='slime'?' Per uno Slime cura il 67% della vitalità.':''),cmd('Acquista · '+rules.potionPrice+' Scintille','buyPotion','',p.gold<rules.potionPrice||!v.calendar.shopOpen),icon('potion'))+
           row('Talismano di Vela','Attacco +3 · Difesa +1',cmd(p.inventory.charm?'Acquistato':'Acquista · '+rules.charmPrice+' Scintille','buyCharm','',p.gold<rules.charmPrice||p.inventory.charm>0||!v.calendar.shopOpen),icon('ward'))+
+          tessaMemory(p)+
           actions(btn('Mercato regionale e banca','economy'));break;
       case 'smith':
-        html=npc('smith','Ivo · fabbro di Vela','Se macini il minerale fino a farne polvere, la linfa trattiene il suo calore per tutta la notte.')+row('Distilla due pozioni',rules.craftHerb+' erbe di rugiada e '+rules.craftOre+' minerale lucente.',cmd('Distilla','craft','',p.inventory.herb<rules.craftHerb||p.inventory.ore<rules.craftOre),icon('potion'))+
+        html=npc('smith','Ivo · fabbro di Vela','Se macini il minerale fino a farne polvere, la linfa trattiene il suo calore per tutta la notte.')+row('Distilla due pozioni',rules.craftHerb+' erbe di rugiada e '+rules.craftOre+' minerale lucente.'+(p.race==='slime'?' Per uno Slime ogni pozione cura il 67% della vitalità.':''),cmd('Distilla','craft','',p.inventory.herb<rules.craftHerb||p.inventory.ore<rules.craftOre),icon('potion'))+
           '<div class="stats">'+stat('Erbe',p.inventory.herb||0)+stat('Minerali',p.inventory.ore||0)+'</div>'+h('Commissione del fabbro')+'<p>'+esc(v.sideQuest)+'</p>'+
           (s.sideQuest===0?actions(cmd('Accetta incarico','sideAccept','',false,'primary')):s.sideQuest===1?actions(cmd('Consegna '+rules.sideHerb+' erbe','sideReward','',p.inventory.herb<rules.sideHerb,'primary')):'')+
-          actions(btn('Forgia al banco di Ivo','workshop','','smithing'),btn('Ripara o incanta','gear'));break;
+          requestRows('wool-cloaks')+npcMemory('smith')+actions(btn('Forgia al banco di Ivo','workshop','','smithing'),btn('Ripara o incanta','gear'));break;
       case 'victory':
         kicker.textContent='Capitolo I · compiuto';html=npc('boss','Orveth, il Cervo Cavo','Le corna si accendono un’ultima volta. Dal cavo nel suo petto cade un seme. Quando lo tocchi, sotto il borgo tornano a pulsare le radici.')+
           '<p class="lead">Dal seme partono radici nuove. Seguile verso il passo a est, che ora conduce alla Cava delle Braci.</p><div class="stats">'+stat('Livello',p.level)+stat('Creature vinte',p.kills)+stat('Reputazione',p.rep)+'</div>'+actions(btn('Continua il viaggio','resume','primary'),btn('Apri la mappa','map'));break;
@@ -313,12 +369,21 @@
     if(!mutation)return '';
     return row(mutation.name||'Mutazione',mutation.description||mutation.reason||'Una traccia rara maturata durante il viaggio.','<span class="gateStatus open">Mutazione</span>');
   }
+  // Soglie dell'innata (stesse di growth.js): ramo a 5 utilizzi efficaci, maestria ogni 4, risonanza dai 15 con i talenti in armonia.
+  function innateSteps(a){
+    const uses=Number(a.uses)||0,parts=[uses+' utilizzi efficaci'];
+    parts.push(a.branch?'ramo manifestato':'ramo a 5 utilizzi ('+Math.min(uses,5)+' / 5), orientato da come la usi');
+    if((a.level||1)<5)parts.push('maestria '+((a.level||1)+1)+' a '+4*(a.level||1)+' utilizzi');
+    else parts.push('maestria massima');
+    parts.push(a.resonance?'in risonanza':a.branch?'risonanza dai 15 utilizzi ('+Math.min(uses,15)+' / 15) quando i talenti sono in armonia':'risonanza dopo il ramo');
+    return parts.join(' · ')+'.';
+  }
   function innatePanel(innate,details){
     if(!innate)return '';
     const summary=[innate.description,innate.rarity,'Livello '+innate.level].filter(Boolean).join(' · ')+
       (details?' · '+innate.cost+' mana · '+Number(innate.cooldown).toLocaleString('it')+' s di ricarica'+(innate.power?' · Intensità ×'+Number(innate.power).toLocaleString('it',{maximumFractionDigits:2}):''):'');
     return h('Abilità innata')+row(innate.name,summary,'<kbd>R</kbd>',icon(innate.icon||'core'))+
-      (details?'<p class="caption">'+esc(innate.uses)+' utilizzi. La pratica orienta il ramo dell’innata.</p>':
+      (details?'<p class="caption">'+esc(innateSteps(innate))+'</p>':
         '')+(details?(innate.branches||[]).map(b=>row(b.name,[b.description,b.hint].filter(Boolean).join(' '),'<span class="gateStatus '+(b.id===innate.branch?'open':'')+'">'+(b.id===innate.branch?'Manifestata':'Possibile')+'</span>')).join(''):'');
   }
   function stationList(life,p){
@@ -422,7 +487,8 @@
     if(resident){
       html+=npc(resident.race,resident.name,resident.personality||resident.activity)+
         row(resident.profession,[resident.raceName,resident.activity].filter(Boolean).join(' · '))+
-        row('Abitazione e lavoro',[resident.home,resident.work].filter(it=>typeof it==='string').join(' · '));
+        row('Abitazione e lavoro',[resident.home,resident.work].filter(it=>typeof it==='string').join(' · '))+
+        (resident.trade?row('Mestiere e mercato',resident.trade.text):'');
       if(resident.schedule?.length)html+=h('Giornata')+resident.schedule.map(block=>row(block.label,[block.at,block.where].filter(Boolean).join(' · '))).join('');
       if(resident.memories?.length)html+=h('Ricordi condivisi')+resident.memories.slice(-4).reverse().map(m=>row(m.text,m.day!==undefined?'Giorno '+m.day:'')).join('');
     }else if(model.local?.length){
@@ -526,6 +592,22 @@
       return row(g.label||to,open?'Verso '+to+' · avvicinati e premi E.':'Verso '+to+' · avanza nella missione principale.','<span class="gateStatus '+(open?'open':'')+'">'+(open?'Aperto':'Chiuso')+'</span>');
     }).join('');
   }
+  // Avanzamento per ciascuna via della condizione (RPG Evolution, incremento 3): basta una via; le soglie sono quelle di growth.js.
+  function conditionPaths(evo){
+    const g=evo.progress;if(!g||evo.conditionReady)return '';
+    const way=(done,txt)=>'<li class="'+(done?'met':'')+'"><span aria-hidden="true">'+(done?'✓':'·')+'</span>'+esc(txt)+'</li>';
+    const n=x=>Math.floor(x);
+    const ways=evo.stage===0?[
+      way(g.fights>=3,'Scontri vinti '+Math.min(g.fights,3)+' / 3'),
+      way(g.work>=5,'Pratiche di mestiere '+Math.min(n(g.work),5)+' / 5'),
+      way(g.mix>=3&&g.levelThree,'Le due vie insieme '+Math.min(n(g.mix*10)/10,3).toLocaleString('it')+' / 3'+(g.levelThree?'':' (dal livello 3)'))
+    ]:[
+      way(g.story,'Kharun sconfitto'),
+      way(g.peak>=4,'Un mestiere al grado 4 · migliore grado '+(g.peak||0)),
+      way(g.work>=32,'Pratiche di mestiere '+Math.min(n(g.work),32)+' / 32')
+    ];
+    return '<p class="caption">Basta una di queste vie:</p><ul class="evoPaths">'+ways.join('')+'</ul>';
+  }
   function evolutionChecklist(evo,p){
     if(!evo)return '';
     if(evo.stage>=2)return '<p class="caption">Hai raggiunto la forma finale di questa stirpe.</p>';
@@ -534,7 +616,7 @@
       requirement(evo.levelReady??p.level>=evo.level,'Livello '+evo.level+' · attuale '+p.level)+
       requirement(evo.essenceReady??p.inventory.essence>=evo.essence,'Essenze '+p.inventory.essence+' / '+evo.essence)+
       (evo.condition?requirement(evo.conditionReady,evo.condition):'')+
-      '</ul>'+(evo.influences?.length?'<p class="caption">Influenze recenti · '+evo.influences.map(x=>esc(x.name)).join(' · ')+'</p>':'')+
+      '</ul>'+conditionPaths(evo)+(evo.waiting?'<p class="caption evoWaiting">✦ Pronta: avverrà alla fine dello scontro con il boss.</p>':'')+(evo.influences?.length?'<p class="caption">Influenze recenti · '+evo.influences.map(x=>esc(x.name)).join(' · ')+'</p>':'')+
       (evo.progress?'<p class="caption">Scontri vinti '+esc(evo.progress.fights)+' · Pratiche '+Math.floor(evo.progress.work)+(evo.progress.profession?' · '+esc(evo.progress.profession):'')+'</p>':'')+'</div>';
   }
   function evolutionHistory(g,race){

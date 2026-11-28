@@ -92,7 +92,8 @@ html,body,#console{width:100%;height:100%;margin:0;overflow:hidden;background:#0
   #catalogCount{grid-column:1/-1;padding-left:0}
   #questText{font-size:10px}
 }
-
+/* Bisogni nell'HUD (RPG Evolution, incremento 5): compaiono solo quando penalizzano. */
+#needs{position:absolute;left:calc(100% + 6px);top:6px;display:flex;flex-direction:column;align-items:flex-start;gap:3px}#needs:empty{display:none}#needs span{font:600 10px var(--body);line-height:1.3;padding:0 5px;border-radius:2px;background:#4a2b1f;color:#ffdcb8;border:1px solid #a8664a}#needs span.crit{background:#6b1f1f;color:#ffe6e0;border-color:#e06a5a}
 </style>
 </head>
 <body>
@@ -117,7 +118,7 @@ html,body,#console{width:100%;height:100%;margin:0;overflow:hidden;background:#0
   </section>
   <section id="playScreen" hidden aria-label="Esplorazione">
     <canvas id="field" aria-label="Mondo di Lùmora" tabindex="0"></canvas>
-    <div class="status pane"><button id="avatar" data-do="character" title="Personaggio (C)"><canvas width="56" height="56"></canvas></button><div class="vitals"><div class="vitalTitle"><strong id="formName"></strong><b id="level"></b></div><div class="bars"><div class="bar hp"><i></i><span></span></div><div class="bar mp"><i></i><span></span></div></div><div class="xp"><i></i></div></div></div>
+    <div class="status pane"><button id="avatar" data-do="character" title="Personaggio (C)"><canvas width="56" height="56"></canvas></button><div class="vitals"><div class="vitalTitle"><strong id="formName"></strong><b id="level"></b></div><div class="bars"><div class="bar hp"><i></i><span></span></div><div class="bar mp"><i></i><span></span></div></div><div class="xp" role="img"><i></i></div><div id="needs" aria-live="polite"></div></div></div>
     <div class="mapCorner"><button class="minimap pane" data-do="map" title="Mappa della regione (M)"><canvas id="mini" width="160" height="95"></canvas><span id="location"></span></button><span id="clock"></span></div>
     <button id="questHint" class="quest pane" data-do="journal"><span class="cap" id="questChapter">MISSIONE PRINCIPALE</span><strong id="questTitle"></strong><span id="questText"></span><span id="questRoute" hidden><b aria-hidden="true"></b><span></span></span></button>
     <div id="bossHud" hidden><strong></strong><div><i></i></div><span></span></div>
@@ -10540,7 +10541,8 @@ window.Lantern = (() => {
     return {stage,level,essence,condition,ready:stage<2&&levelReady&&essenceReady&&conditionReady,
       levelReady,essenceReady,conditionReady,branch,reason,memory,mutation:findMutation(g),
       influences:ranking.slice(0,3).map(h=>({name:h.label,description:h.detail})),
-      progress:{fights,work,profession:profession?vocation:null}};
+      // Contatori per le soglie mostrate nel pannello V (sola lettura: le regole sopra non cambiano).
+      progress:{fights,work,profession:profession?vocation:null,peak:Math.max(0,...(life?.professions||[]).map(row=>row.level||0)),story,mix:fights+work*.65,levelThree:p.level>2}};
   }
   function transform(g,plan){
     const next=plan.stage+1;
@@ -11407,13 +11409,20 @@ window.Lantern = (() => {
     if(!sites(s).some(o=>o.id===id&&distance(o.point,s.player)<=o.range))return fail('Avvicinati al personaggio.');
     return {ok:true,panel:{id:'society',detail:id}};
   }
+  /* Maturità per il corteggiamento: forma matura (secondo stadio) oppure età adulta della stirpe. Regola invariata; la funzione
+     serve anche a spiegare perché l'opzione non è ancora disponibile (Living World 2.0, incremento 4). */
+  const adultDays=6570;
+  function mature(s){
+    const age=Growth.biology(Game.view({detailed:false}).race).ageDays;
+    const ready=s.player.evolutionStage>=2||age>=adultDays;
+    return {ready,reason:ready?'':'La tua stirpe non è ancora adulta ('+(age>=365?Math.floor(age/365)+' anni':age+' giorni')+' alla nascita): il corteggiamento richiede la forma matura, cioè il secondo stadio dell’evoluzione.'};
+  }
   function price(s,a){const town=s.society.towns[s.society.people[a.id].region];return town.accord?3:4;}
   function actions(s,id){
     const a=entry(s,id),p=s.society.people[id];
     if(!a||!p)return [];
     if(!sites(s).some(o=>o.id===id&&distance(o.point,s.player)<=o.range))return [];
-    const town=s.society.towns[p.region],kinds=new Set(p.memories.map(x=>x.kind)),age=Growth.biology(Game.view({detailed:false}).race).ageDays;
-    const mature=s.player.evolutionStage>=2||age>=6570;
+    const town=s.society.towns[p.region],kinds=new Set(p.memories.map(x=>x.kind)),adult=mature(s);
     const closed=s.calendar&&!Calendar.view(s.calendar,s.time,s.region).shopOpen?'Il mercato apre dalle 07:00 alle 20:00.':'';
     const choice=(op,label,reason='')=>({op,label,allowed:!reason,reason});
     const options=[
@@ -11423,8 +11432,8 @@ window.Lantern = (() => {
       choice('sell','Vendi 1 minerale · 5 Scintille',closed||(s.player.inventory.ore<1?'Serve 1 minerale.':''))
     ];
     if(p.bond==='unknown')options.push(choice('friend','Proponi amicizia',!kinds.has('chat')||kinds.size<2?'Conoscetevi e condividete un dono o uno scambio.':''));
-    if(p.bond==='friend'&&mature&&!s.society.partner&&p.interest)options.push(choice('court','Proponi un corteggiamento',
-      kinds.size<3||s.time-p.changedAt<60?'Condividete esperienze diverse e lasciate passare del tempo insieme.':''));
+    if(p.bond==='friend'&&!s.society.partner&&p.interest)options.push(choice('court','Proponi un corteggiamento',
+      !adult.ready?adult.reason:kinds.size<3||s.time-p.changedAt<60?'Condividete esperienze diverse e lasciate passare del tempo insieme.':''));
     if(p.bond==='partner'&&!s.society.partner)options.push(choice('marry','Proponi il matrimonio',
       !Build.home(s)?'Costruisci prima una casa.':s.time-p.changedAt<100?'Lasciate passare ancora del tempo.':''));
     if(p.bond==='married'){
@@ -11463,13 +11472,21 @@ window.Lantern = (() => {
   function tick(s){
     const now=Math.floor(s.time/65),soc=s.society;
     if(now<=soc.pulse)return;
-    const steps=Math.min(12,now-soc.pulse);soc.pulse=now;
-    for(const [i,id] of regions.entries()){
+    // PERF-005 fase 2: il recupero copre un giorno intero di sonno (1 800 s ≈ 28 blocchi da 65 s), così una notte dormita
+    // dà gli stessi borghi di una notte vissuta; prima il tetto era 12 blocchi.
+    const steps=Math.min(30,now-soc.pulse);soc.pulse=now;
+    for(const id of regions){
       const town=soc.towns[id];
       town.stock=Math.min(28,town.stock+steps);
       const growth=now+town.trade*2;
       town.level=growth>=17?3:growth>=6?2:1;
+    }
+    // L'accordo si calcola dopo aver aggiornato tutti i livelli: non dipende più dall'ordine dei borghi.
+    for(const id of regions){
+      const town=soc.towns[id];
       town.accord=town.level>=2&&regions.some(other=>other!==id&&group(id)===group(other)&&soc.towns[other].level>=2);
+    }
+    for(const [i,id] of regions.entries()){
       const migrant=soc.people[id+'-1'];
       if(window.Conflicts&&!Conflicts.canInteract(s,id+'-1'))continue;
       migrant.training=Math.min(1e8,migrant.training+steps);
@@ -11508,7 +11525,7 @@ window.Lantern = (() => {
     r.enrolled=true;return true;
   }
   function train(s,id){const r=s.society.people[id]||s.society.children.find(o=>o.id===id);if(r?.enrolled)r.career++;}
-  window.Society={create,restore,sites,use,command,view,tick,actors,entry,register,train};
+  window.Society={create,restore,sites,use,command,view,tick,actors,entry,register,train,mature};
 })();
 
 
@@ -12599,7 +12616,7 @@ window.Lantern = (() => {
   function worldSites(s){
     return Object.entries(sites).filter(([,site])=>site.region===s.region).map(([id,site])=>({...site,id,kind:'daily',range:24,text:site.name+' · Riposo'}));
   }
-  window.Daily={create,restore,tick,modifiers,recover,restPlace,log,command,view,sites:worldSites};
+  window.Daily={create,restore,tick,modifiers,recover,restPlace,log,command,view,sites:worldSites,racial}; // racial: profili dei bisogni per stirpe (sola lettura, Living World 2.0)
 })();
 
 
@@ -13165,6 +13182,7 @@ window.Lantern = (() => {
   ].map(([id,name,region,x,y,goods],index)=>({id,name,region,x,y,goods,continent:'continent-'+(index+1),range:24}));
   for(const profile of profiles)Object.assign(profile.goods,{bread:[7,5],water:[8,3]});
   const marketBook=Object.fromEntries(profiles.map(profile=>[profile.id,profile]));
+  const coreIds=new Set(profiles.map(profile=>profile.id));      // i cinque mercati storici: sempre presenti nei salvataggi
   const own=(value,id)=>value!==null&&value!==undefined&&Object.hasOwn(value,id);
   const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
   const canonical=value=>typeof value==='string'&&/^(0|[1-9][0-9]*)$/.test(value);
@@ -13207,9 +13225,11 @@ window.Lantern = (() => {
   }
   function restore(raw,seed,s){
     if(raw===undefined)return create(seed);
-    if(!object(raw)||raw.schema!==1||!canonical(raw.balance)||!object(raw.markets)||Object.keys(raw.markets).length!==profiles.length)return null;
+    if(!object(raw)||raw.schema!==1||!canonical(raw.balance)||!object(raw.markets)||[...coreIds].some(id=>!own(raw.markets,id)))return null;
     const markets={};
     for(const profile of profiles){
+      // ECO-002: un mercato registrato dopo il salvataggio (nuova città) nasce con le sue scorte iniziali
+      if(!own(raw.markets,profile.id)&&!coreIds.has(profile.id)){markets[profile.id]=initialMarket(profile,seed);continue;}
       const where=raw.markets[profile.id];
       if(!object(where)||!Number.isSafeInteger(where.day)||where.day<1||where.day>1e9||!object(where.stock))return null;
       const stock=Object.create(null);
@@ -13224,11 +13244,29 @@ window.Lantern = (() => {
     const day=s?clock(s).day:1;
     let flows=window.MarketFlows?(MarketFlows.restore(raw.flows,seed,day,profiles,markets)||startFlows(seed,day,markets)):undefined;
     if(flows&&MarketFlows.audit(flows,profiles,markets).length)MarketFlows.rebase(flows,profiles,markets);
-    return {schema:1,balance:raw.balance,markets,flows};
+    // mercati salvati ma non (ancora) registrati: restano da parte e si riattivano con `register`
+    const dormant={};
+    for(const source of [raw.markets,raw.dormant])if(object(source))for(const [id,value] of Object.entries(source)){
+      if(!own(marketBook,id)&&/^[a-z][a-z0-9-]{0,31}$/.test(id)&&object(value)&&Number.isSafeInteger(value.day)&&object(value.stock)&&Object.keys(dormant).length<200)dormant[id]=value;
+    }
+    const result={schema:1,balance:raw.balance,markets,flows};
+    if(Object.keys(dormant).length)result.dormant=dormant;
+    return result;
+  }
+  /* LW-ECO-03 (Living World 2.0): i manufatti che non fanno parte del profilo del mercato (lame, piatti, attrezzi venduti dal
+     giocatore) trovano compratori fra gli abitanti, una unità al giorno per merce. Le merci del profilo seguono le loro regole. */
+  function consumeCrafted(stock,profile,elapsed){
+    if(elapsed<=0n)return;
+    for(const id of Object.keys(stock)){
+      if(own(profile.goods,id))continue;
+      const count=BigInt(stock[id]),left=count-minBig(count,elapsed);
+      if(left>0n)stock[id]=String(left);else delete stock[id];
+    }
   }
   function restocked(market,profile,day){
     if(day<=market.day)return market;
     const elapsed=BigInt(day-market.day),stock={...market.stock};
+    consumeCrafted(stock,profile,elapsed);
     for(const [id,[goal]] of Object.entries(profile.goods)){
       const count=BigInt(stock[id]||'0'),target=BigInt(goal);
       if(count<target)stock[id]=String(count+minBig(target-count,elapsed*2n));
@@ -13241,8 +13279,40 @@ window.Lantern = (() => {
   function sync(s,day=clock(s).day){
     const flows=s.economy?.flows;
     if(!flows||!window.MarketFlows||day<=flows.day)return;
+    const elapsed=BigInt(day-flows.day);
     MarketFlows.advance(flows,profiles,s.economy.markets,day);
+    for(const profile of profiles)consumeCrafted(s.economy.markets[profile.id].stock,profile,elapsed);
     for(const profile of profiles)s.economy.markets[profile.id].day=Math.max(s.economy.markets[profile.id].day,day);
+  }
+  /* ECO-002: registra un nuovo mercato (città generata) a partire da una descrizione per `MarketFlows.settlementProfile`:
+     {id,name,region,continent,x,y,size,focus,seed,world?}. Va chiamato a ogni avvio con le stesse descrizioni, per esempio
+     dal generatore urbano, prima o dopo il caricamento. Con `s` il mercato entra subito nella partita aperta. */
+  function register(spec,s){
+    if(!window.MarketFlows||!object(spec)||typeof spec.id!=='string'||!/^[a-z][a-z0-9-]{0,31}$/.test(spec.id)||own(marketBook,spec.id))return null;
+    let profile;
+    try{profile=MarketFlows.settlementProfile(spec);}catch(error){return null;}
+    if(!profile||typeof spec.region!=='string')return null;
+    profile.region=spec.region;profile.continent=spec.continent||null;profile.x=Number(spec.x)||0;profile.y=Number(spec.y)||0;
+    profile.range=Number(spec.range)||24;
+    for(const [id,value] of Object.entries({bread:[7,5],water:[8,3]}))if(!own(profile.goods,id))profile.goods[id]=value;
+    profiles.push(profile);marketBook[profile.id]=profile;
+    if(s?.economy)adopt(s,profile);
+    return profile;
+  }
+  function adopt(s,profile){
+    const economy=s.economy;
+    if(!own(economy.markets,profile.id)){
+      const saved=economy.dormant&&own(economy.dormant,profile.id)?economy.dormant[profile.id]:null;
+      if(saved){
+        economy.markets[profile.id]={day:Math.max(1,saved.day|0),stock:Object.fromEntries(Object.entries(saved.stock).filter(([id,n])=>canonical(n)&&n!=='0'))};
+        delete economy.dormant[profile.id];if(!Object.keys(economy.dormant).length)delete economy.dormant;
+      }else economy.markets[profile.id]=initialMarket(profile,s.seed);
+    }
+    if(economy.flows&&window.MarketFlows){
+      const raw=JSON.parse(JSON.stringify(economy.flows));
+      economy.flows=MarketFlows.restore(raw,raw.seed,raw.day,profiles,economy.markets)||economy.flows;
+      if(MarketFlows.audit(economy.flows,profiles,economy.markets).length)MarketFlows.rebase(economy.flows,profiles,economy.markets);
+    }
   }
   function fresh(s,market,profile,day){
     if(!s.economy.flows)return restocked(market,profile,day);
@@ -13305,7 +13375,8 @@ window.Lantern = (() => {
     const scaled=flows?Math.max(1,Math.round(native*MarketFlows.multiplier(flows,profile,item.id,stock)/1000)):native;
     const scarcity=flows?0:stock<=BigInt(Math.floor(target/3))?1:stock>=BigInt(target)?-1:0;
     const quality=item.quality===null?0:typeof item.quality==='number'?Math.max(0,Math.min(6,item.quality|0)):
-      /eccellente|pregiat|magistr|legend/i.test(item.quality||'')?2:0;
+      /eccellente|pregiat|magistr|legend/i.test(item.quality||'')?2:
+      /perfett/i.test(item.quality||'')?3:/ottim/i.test(item.quality||'')?2:/buon/i.test(item.quality||'')?1:0; // Living World 2.0 (LW-ECO-04)
     const winter=c.seasonId==='winter'||c.seasonIndex===3;
     const season=winter&&['food','ingredients','materials'].includes(item.category)?1:0;
     const favor=window.Reputation?.discount(s,profile.region)||0;
@@ -13351,6 +13422,7 @@ window.Lantern = (() => {
   function use(s,id){
     const market=own(marketBook,id)?marketBook[id]:null;
     if(!market||!shopNear(s,market))return fail('Avvicinati al mercato.');
+    if(clock(s).shopOpen)window.Careers?.note(s,market.id);
     return {ok:true,panel:'economy'};
   }
   function bank(s,data){
@@ -13372,16 +13444,38 @@ window.Lantern = (() => {
     s.economy.balance=String(balance-count);
     return done('Prelevato · '+wallet(count).label);
   }
+  /* LW-ECO-01 (Living World 2.0): ogni unità di un lotto costa o rende il prezzo della scorta in quel momento, come se si
+     scambiasse una unità alla volta. Prima l'intero lotto usava il prezzo della scorta di partenza, e vendere un lotto per
+     ricomprarlo subito rendeva Scintille a ogni ciclo. Oltre il doppio della scorta obiettivo il prezzo non cambia più
+     (indice di scarsità al minimo): quel tratto si calcola in un solo passo, così anche quantità enormi costano O(obiettivo). */
+  function lotPrice(s,profile,where,item,c,stock,quantity,buying){
+    const key=buying?'buy':'sell',target=BigInt(own(profile.goods,item.id)?profile.goods[item.id][0]:6),flat=target*2n+1n;
+    const at=n=>price(s,profile,{day:where.day,stock:{[item.id]:String(n)}},item,c)[key];
+    let total=0n,left=quantity,level=stock,first=null,last=null;
+    while(left>0n){
+      // Ogni unità si paga alla scorta prima dello scambio; nel tratto piatto il prezzo è lo stesso per tutte.
+      const run=buying?(level>flat?minBig(left,level-flat):0n):(level>=flat?left:0n);
+      const n=run>0n?run:1n,unit=at(level);
+      total+=BigInt(unit)*n;first??=unit;last=unit;
+      left-=n;level=buying?level-n:level+n;
+    }
+    return {total,first,last};
+  }
   function trade(s,profile,c,data){
     const id=data.id==='potions'?'potion':data.id;
     const quantity=amountOf(data.amount??1),item=Inventory.definition(s,id),carried=amountOf(s.player.gold);
     if(!item||item.quest)return fail('Oggetto non commerciabile.');
     if(quantity===null||quantity===0n||carried===null)return fail('Inserisci una quantità intera positiva.');
     const where=fresh(s,s.economy.markets[profile.id],profile,c.day),stock=stockAt(where,id);
-    const {buy,sell}=price(s,profile,where,item,c);
-    const buying=data.op==='buy',priceTotal=BigInt(buying?buy:sell)*quantity;
+    const buying=data.op==='buy';
+    if(!buying){
+      // LW-ECO-02: come Economy.deliver, il mercato accoglie merce solo fino alla capacità del magazzino.
+      const room=capacityFor(profile,id,s.economy.flows)-stock;
+      if(quantity>room)return fail(room>0n?'Il mercato può accogliere ancora '+format.format(room)+' unità di '+item.name+'.':'Il magazzino del mercato è pieno per '+item.name+'.');
+    }
+    if(buying&&stock<quantity)return fail('Scorte insufficienti.');
+    const lot=lotPrice(s,profile,where,item,c,stock,quantity,buying),priceTotal=lot.total;
     if(buying){
-      if(stock<quantity)return fail('Scorte insufficienti.');
       if(carried<priceTotal)return fail('Fondi insufficienti nel borsello.');
       if(!Inventory.add(s,id,quantity))return fail('Non è stato possibile aggiungere l’oggetto.');
       s.player.gold=Number(carried-priceTotal);
@@ -13395,7 +13489,9 @@ window.Lantern = (() => {
     }
     s.economy.markets[profile.id]=where;
     if(s.economy.flows)MarketFlows.external(s.economy.flows,profile.id,id,buying?-quantity:quantity);
-    return done(item.name+' ×'+format.format(quantity)+' · '+(buying?'Pagato ':'Ricevuto ')+wallet(priceTotal).label,
+    window.Careers?.note(s,profile.id);
+    return done(item.name+' ×'+format.format(quantity)+' · '+(buying?'Pagato ':'Ricevuto ')+wallet(priceTotal).label+
+      (lot.first!==lot.last?' (da '+lot.first+' a '+lot.last+' per unità)':''),
       {event:{id:'trade',amount:1,meta:{market:profile.id,item:id,direction:data.op,quantity:String(quantity)}}});
   }
   function command(s,data){
@@ -13406,6 +13502,7 @@ window.Lantern = (() => {
     if(!c.shopOpen)return fail(profile.name+' è chiuso. Orario '+normalHours+'.');
     switch(data.op){
       case 'buy':case 'sell':return trade(s,profile,c,data);
+      case 'armoryOrder':case 'cargoContract':return window.Careers?Careers.command(s,profile.id,data):fail('Operazione non disponibile.');
       case 'bankDeposit':case 'bankWithdraw':return bank(s,data);
       case 'itemDeposit':case 'itemWithdraw':
         return Inventory.command(s,{...data,op:data.op==='itemDeposit'?'deposit':'withdraw'});
@@ -13485,7 +13582,7 @@ window.Lantern = (() => {
     return moved;
   }
 
-  window.Economy={create,restore,wallet,view,command,tick,sites,use,actors,shortage,supplyVelarisMarket,flowReport,profiles,quote,deliver,procure};
+  window.Economy={register,create,restore,wallet,view,command,tick,sites,use,actors,shortage,supplyVelarisMarket,flowReport,profiles,quote,deliver,procure,tradeAllowed};
 })();
 
 
@@ -13964,7 +14061,9 @@ window.Lantern = (() => {
     const p=s.adaptive?.memory[key(s,m)];
     if(p)p.guard=0;
   }
-  window.Adaptive={create,restore,encounter,seeHit,damageFactor,response,guard,clearGuard};
+  // Secondi di guardia rimasti, per mostrarla a schermo (RPG Evolution, incremento 4); sola lettura.
+  function guardLeft(s,m){const p=s.adaptive?.memory[key(s,m)];return p?Math.max(0,p.guard-s.time):0;}
+  window.Adaptive={create,restore,encounter,seeHit,damageFactor,response,guard,clearGuard,guardLeft};
 })();
 
 
@@ -14264,6 +14363,36 @@ window.Lantern = (() => {
   const cap=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
   const dx=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const conditionKey=k=>own(label,k);
+  /* PERF-005 fase 2: gli impulsi dei conflitti stanno su una griglia assoluta (multipli di 1,05 s di s.time) e durante un
+     salto di tempo (sonno, aggiornamento senza fotogrammi) si risolvono tutti, ciascuno al proprio istante: una notte vissuta e
+     una notte dormita producono gli stessi conflitti nelle regioni lontane. Durante un impulso s.time vale l'istante
+     dell'impulso (posizioni, orari e scadenze sono quelli di quel momento) e torna al valore reale subito dopo. */
+  const PULSE=1.05,MAX_PULSES=2400; // 2 400 impulsi = 42 minuti di s.time: più di un giorno intero di sonno (1 800 s)
+  const RESCUE=105; // secondi di soccorso per chi è in stato critico
+  /* RISK-013: regole dei conflitti ordinari (provvisorie e configurabili). Tempi in secondi di s.time (1 800 = un giorno). */
+  const RULES={
+    rest:300,                       // riposo fra uno scontro e il successivo della stessa persona
+    shelter:.75,                    // un civile senza difensori si mette al riparo invece di affrontare la creatura
+    baseWin:.55,winStep:.012,       // probabilità di respingere la creatura per turno; peso del divario fra forza e minaccia
+    baseEscape:.76,escapeStep:.008, // probabilità di ritirarsi senza altri colpi
+    glance:.8,                      // un colpo in ritirata è di striscio
+    healMin:240,healSpan:2600,      // guarigione: poche ore per un graffio, oltre un giorno per una ferita grave
+    aidBase:.42,aidHelper:.07,aidMax:.86,aidDanger:.012,aidHeal:3600, // soccorso dei vicini e convalescenza di due giorni
+    graveShare:.5                   // colpo devastante: oltre metà dei PV massimi sotto zero, solo il giocatore può intervenire
+  };
+  // Si configura solo con valori finiti, non negativi e di regole esistenti: un NaN finirebbe nelle scadenze e il salvataggio
+  // non si ricaricherebbe più. Dall'esterno si legge una copia congelata.
+  function configure(patch){
+    if(!obj(patch)||!Object.entries(patch).every(([k,v])=>own(RULES,k)&&Number.isFinite(v)&&v>=0&&v<=1e6))return false;
+    Object.assign(RULES,patch);
+    return true;
+  }
+  const TEAM_HEAL=170; // i compagni di gilda guariscono come prima (decisione del 2026-11-21 sui compagni in combattimento)
+  let fights_=0;       // scontri davvero iniziati nella regione del giocatore (per il riassunto del risveglio; non salvato)
+  const gear={Soldato:5,Fabbro:4,Avventuriero:4,'Cane da guardia':2,'Maestro itinerante':2,'Maestro di bottega':2};
+  const agility={wolf:.08,elf:.06,goblin:.05,fairy:.08,dwarf:-.04,orc:-.02,elder:-.08};
+  const fights=new Set(['Soldato','Cane da guardia','Avventuriero']);
+  const elderly=n=>n.race==='elder'||(n.provider?.age||0)>=60;
   const stamp=s=>s.time;
   const livingStatus=(record)=>record?.status!=='critical'&&record?.status!=='dead';
   const validNames=()=>Object.keys(World.regions).filter(id=>id==='valley'||World.regions[id].settlement);
@@ -14323,6 +14452,26 @@ window.Lantern = (() => {
       deadline:0,cause:'',last:0,kills:0,nearDeath:0,raised:false,witnessed:false};
   }
   const rec=(s,id)=>own(s.conflicts?.people,id)?s.conflicts.people[id]:null;
+  // Probabilità individuali contro una creatura: forza, età, esperienza, equipaggiamento del mestiere, specie e pericolosità.
+  function odds(n,p,type){
+    const power=n.attack+Math.floor(n.hp/8)+(gear[n.role]||0)+(n.evolution||0)+Math.min(8,Math.floor((p?.experience||0)/6))-(elderly(n)?4:0);
+    const threat=(harm[type]||19)+Math.round((window.Game?.codex?.[type]?.level||2)*1.5),gap=power-threat;
+    return {power,threat,win:cap(RULES.baseWin+gap*RULES.winStep,.25,.85),
+      escape:cap(RULES.baseEscape+gap*RULES.escapeStep+(agility[n.race]||0)-(elderly(n)?.04:0),.45,.97)};
+  }
+  const healTime=p=>RULES.healMin+Math.round(RULES.healSpan*(1-p.hp/p.maxHp)**1.5);
+  // Soccorso dei vicini allo scadere dello stato critico: dipende da quanti sono in salute nel luogo e dal pericolo. I compagni di
+  // gilda e chi ha subito un colpo devastante dipendono solo dal giocatore; esito deterministico (seme, persona, caduta).
+  function aided(s,id,p){
+    if(p.grave||s.guild?.team?.includes(id))return false;
+    const region=p.point.region,node=s.conflicts.regions[region];
+    if(!node)return false;
+    // Anche un vicino ferito può chiamare aiuto (peso 0,5); chi è critico, morto o in viaggio col giocatore no.
+    const helpers=roster(s,region).reduce((n,other)=>n+(other===id?0:canFight(s,other)?1:livingStatus(rec(s,other))?.5:0),0);
+    if(!helpers)return false;
+    const danger=harm[World.regions[region]?.points?.mobs?.[0]?.type]||19;
+    return roll(s.seed,id,'aid',p.nearDeath)<cap(RULES.aidBase+RULES.aidHelper*helpers-(danger-14)*RULES.aidDanger,.15,RULES.aidMax);
+  }
   function get(s,id,site,meta){
     if(!s.conflicts||!known(s,id))return null;
     const existing=rec(s,id);
@@ -14347,7 +14496,8 @@ window.Lantern = (() => {
         typeof p.cause!=='string'||p.cause.length>90||!valid(p.last,0,stamp(s)+1e-4))return null;
       if(p.raised&&(!raw.ritualUsed||++raised>1))return null;
       people[id]={status:p.status,hp:p.hp,maxHp:p.maxHp,experience:p.experience,kills:p.kills,nearDeath:p.nearDeath,
-        raised:p.raised,witnessed:p.witnessed,point:{region:p.point.region,x:p.point.x,y:p.point.y},deadline:p.deadline,cause:p.cause,last:p.last};
+        raised:p.raised,witnessed:p.witnessed,point:{region:p.point.region,x:p.point.x,y:p.point.y},deadline:p.deadline,cause:p.cause,last:p.last,
+        ...(p.grave===true&&p.status==='critical'?{grave:true}:{})};
     }
     for(const [region,node] of Object.entries(raw.regions)){
       if(!own(base.regions,region)||!obj(node)||!int(node.round,0,1e8)||!valid(node.next,0,bounds))return null;
@@ -14367,8 +14517,10 @@ window.Lantern = (() => {
     }
     if(!raw.events.every(e=>obj(e)&&own(World.regions,e.region)&&known(s,e.id)&&valid(e.at,0,stamp(s)+1e-4)&&
       typeof e.title==='string'&&e.title.length<=170))return null;
+    // Un impulso oltre il prossimo confine della griglia (salvataggio alterato) congelerebbe i conflitti: si riporta al confine.
+    const limit=stamp(s)+PULSE,pulse=Number.isFinite(limit)&&raw.pulse>limit+1e-6?limit:raw.pulse;
     return {schema:1,people,regions:{...base.regions,...regions},events:raw.events.map(e=>issue(e.title,e.region,e.id,e.at)),
-      pulse:raw.pulse,ritualUsed:raw.ritualUsed,mourning};
+      pulse,ritualUsed:raw.ritualUsed,mourning};
   }
 
   function condition(s,id){
@@ -14402,7 +14554,7 @@ window.Lantern = (() => {
   }
   function down(s,id,p,events){
     const n=identity(s,id);
-    p.status='dead';p.deadline=0;p.last=stamp(s);
+    p.status='dead';p.deadline=0;p.last=stamp(s);delete p.grave;
     const reg=p.point.region,state=s.conflicts;
     const prev=state.mourning[reg]||{deaths:0,until:0};
     state.mourning[reg]={deaths:Math.min(1e8,prev.deaths+1),until:stamp(s)+2*(window.Calendar?.secondsPerDay||1800)};
@@ -14413,23 +14565,25 @@ window.Lantern = (() => {
     if(!n||n.adult===false||!Number.isFinite(amount)||amount<=0)return {status:rec(s,id)?.status||'healthy',notices:[],hp:rec(s,id)?.hp||0};
     const p=get(s,id,site,n),out=[];
     if(!p||!livingStatus(p))return {status:p?.status||'healthy',notices:out,hp:p?.hp||0};
-    p.hp=Math.max(0,p.hp-cap(amount,1,180));
+    const blow=cap(amount,1,180),excess=blow-p.hp;
+    p.hp=Math.max(0,p.hp-blow);
     if(pointValid(site))p.point={region:site.region,x:site.x,y:site.y};
     p.last=stamp(s);
     p.cause=String(meta.cause||'Scontro con la fauna').slice(0,90);
     if(!p.hp){
-      p.status='critical';p.deadline=stamp(s)+105;p.nearDeath++;
+      p.status='critical';p.deadline=stamp(s)+RESCUE;p.nearDeath++;
+      if(excess>=p.maxHp*RULES.graveShare)p.grave=true;else delete p.grave; // nel salvataggio solo quando serve
       p.witnessed=p.point.region===s.region&&dx(p.point,s.player)<185;
       monitor(s,id,n.name+' è in stato critico. Portagli una pozione o due erbe.',p.point,out);
     }else if(p.hp<=p.maxHp*.42&&p.status==='healthy'){
-      p.status='injured';p.deadline=stamp(s)+170;
+      p.status='injured';p.deadline=stamp(s)+(s.guild?.team?.includes(id)?TEAM_HEAL:healTime(p));
       monitor(s,id,n.name+' è ferito e si ritira dal combattimento.',p.point,out);
     }
     return {status:p.status,notices:out,hp:p.hp};
   }
   function recover(s,id,p,op,notices=[]){
     const n=identity(s,id);
-    p.hp=p.maxHp;p.status='healthy';p.deadline=0;p.cause='';p.last=stamp(s);p.witnessed=false;
+    p.hp=p.maxHp;p.status='healthy';p.deadline=0;p.cause='';p.last=stamp(s);p.witnessed=false;delete p.grave;
     monitor(s,id,(n?.name||'L’abitante')+(op==='ritual'?' è tornato in vita dopo il rito.':' ha ricevuto le cure e sta meglio.'),p.point,notices);
   }
 
@@ -14534,14 +14688,18 @@ window.Lantern = (() => {
       deadline:p?.status==='critical'?Math.max(0,Math.ceil(p.deadline-stamp(s))):null,raised:!!p?.raised};
   }
 
-  function candidates(s,region,node){
-    const roster=region==='valley'?['guard-valley','hound-valley','elder','merchant','smith']:['guard:'+region];
+  function roster(s,region){
+    const list=region==='valley'?['guard-valley','hound-valley','elder','merchant','smith']:['guard:'+region];
     if(region!=='valley')for(const [id,p] of Object.entries(s.society?.people||{})){
-      if(p.region===region&&!s.guild?.team?.includes(id))roster.push(id);
+      if(p.region===region&&!s.guild?.team?.includes(id))list.push(id);
     }
-    if(!node.round&&region==='valley'&&canFight(s,roster[0]))return [roster[0]];
-    if(node.round===1&&region==='valley'&&canFight(s,roster[1]))return [roster[1]];
-    return roster.filter(id=>canFight(s,id)&&!s.guild?.team?.includes(id));
+    return list;
+  }
+  function candidates(s,region,node){
+    const list=roster(s,region);
+    if(!node.round&&region==='valley'&&canFight(s,list[0]))return [list[0]];
+    if(node.round===1&&region==='valley'&&canFight(s,list[1]))return [list[1]];
+    return list.filter(id=>canFight(s,id)&&!s.guild?.team?.includes(id));
   }
   function wild(s,region,site){
     const remote=region!==s.region;
@@ -14558,16 +14716,21 @@ window.Lantern = (() => {
     const available=candidates(s,region,node);
     node.next=stamp(s)+90+Math.floor(roll(s.seed,region,node.round,'cool')*125);
     if(!available.length)return;
-    const id=available[Math.floor(roll(s.seed,region,node.round,'who')*available.length)];
+    // Chi ha combattuto da poco riposa; prima i difensori di mestiere, poi i civili (che di solito si mettono al riparo).
+    const rested=available.filter(who=>{const p=rec(s,who);return !p||!p.last||stamp(s)-p.last>=RULES.rest;});
+    const defenders=rested.filter(who=>fights.has(identity(s,who)?.role)),pool=defenders.length?defenders:rested;
+    if(!pool.length)return;
+    const id=pool[Math.floor(roll(s.seed,region,node.round,'who')*pool.length)];
     const n=identity(s,id),home=atHome(s,id,n);
     if(!n||!home||home.region!==region)return;
+    if(!defenders.length&&roll(s.seed,region,node.round,'shelter')<RULES.shelter){node.round++;return;}
     const target=wild(s,region,home);
     if(!target)return;
     const p=get(s,id,home,n);
     if(!p||!canFight(s,id))return;
     node.active={id,mob:target.id,type:target.type,point:{region,x:home.x,y:home.y},until:stamp(s)+95,
       off:stamp(s)+9,enemyHp:target.hp,cd:.2,wind:0,windLock:1.2,swing:0,dir:'down',moving:false};
-    node.round++;
+    node.round++;if(region===s.region)fights_++;
     monitor(s,id,n.name+' è di pattuglia ai margini della zona abitata.',home,out);
   }
   function endure(s,region,node,foeOut,out){
@@ -14582,7 +14745,7 @@ window.Lantern = (() => {
       }
       p.last=stamp(s);
       if(p.hp<p.maxHp&&p.status==='healthy'){
-        p.status='injured';p.deadline=stamp(s)+126;
+        p.status='injured';p.deadline=stamp(s)+healTime(p);
       }
     }
     node.active=null;
@@ -14595,19 +14758,23 @@ window.Lantern = (() => {
     if(!p||!n||!livingStatus(p)){endure(s,region,node,false,out);return;}
     const sequence=Math.max(0,Math.floor((a.until-stamp(s))/9));
     const variance=roll(s.seed,region,node.round,sequence);
-    const strength=(harm[a.type]||19)+Math.round(variance*15);
+    const o=odds(n,p,a.type),strength=Math.max(6,(harm[a.type]||19)+Math.round(variance*15)-(gear[n.role]||0));
     if(p.status==='injured'){
-      if(variance>.84)out.push(...damageNpc(s,a.id,strength,{point:a.point,cause:'Ritirata da uno scontro lontano'}).notices);
+      // Ritirata: chi è agile, forte o esperto si sgancia; altrimenti un colpo di striscio, non uno a piena forza.
+      const full=/*RITIRATA*/false;
+      if(full?variance>.84:variance>o.escape)out.push(...damageNpc(s,a.id,full?strength:Math.max(4,Math.round(strength*RULES.glance)),{point:a.point,cause:'Ritirata da uno scontro lontano'}).notices);
       endure(s,region,node,false,out);return;
     }
-    if(variance<.55||a.enemyHp<=8){
+    if(variance<o.win||a.enemyHp<=8){
       p.experience=Math.min(1e8,p.experience+2);endure(s,region,node,true,out);return;
     }
     a.enemyHp=Math.max(1,a.enemyHp-n.attack-4);
     a.off=stamp(s)+12;
     const hit=damageNpc(s,a.id,strength,{point:a.point,cause:'Scontro lontano con la fauna'});
     out.push(...hit.notices);
-    if(!livingStatus(rec(s,a.id))||stamp(s)>=a.until)endure(s,region,node,false,out);
+    // Un civile colpito fugge subito; un difensore resiste finché può.
+    const flees=!fights.has(n.role)&&p.hp<p.maxHp;
+    if(!livingStatus(rec(s,a.id))||flees||stamp(s)>=a.until)endure(s,region,node,false,out);
   }
   function walkToward(a,goal,dt,walk,speed=51){
     const base=a.point,angle=Math.atan2(goal.y-base.y,goal.x-base.x);
@@ -14669,14 +14836,65 @@ window.Lantern = (() => {
   }
   function tick(s,delta,helpers={}){
     if(!s?.conflicts)return [];
-    const dt=cap(delta||0,0,.12),state=s.conflicts,notices=[];
-    const now=stamp(s);
+    const dt=cap(delta||0,0,.12),state=s.conflicts;
+    let notices=[];
+    const now=s.time;
     if(now>=state.pulse){
-      state.pulse=now+1.05;
+      // Senza fotogrammi (dt nullo: sonno) anche lo scontro vicino al giocatore si risolve in forma astratta.
+      const sleep=dt?null:sleepStart(s,state);
+      let k=Math.ceil(state.pulse/PULSE-1e-9),count=0;
+      try{
+        for(;k*PULSE<=now&&count<MAX_PULSES;k++,count++){
+          state.pulse=(k+1)*PULSE; // registrato prima: un errore a metà non fa ripetere un impulso già applicato
+          s.time=k*PULSE;
+          pulse(s,state,sleep,helpers,notices);
+        }
+      }finally{s.time=now;}
+      if(k*PULSE<=now)state.pulse=(Math.floor(now/PULSE)+1)*PULSE; // oltre il tetto: il resto dell'intervallo non si recupera
+      if(sleep)notices=wake(s,state,sleep,notices);
+    }
+    const current=state.regions[s.region];
+    if(dt&&current?.active&&dx(current.active.point,s.player)<=410)localTick(s,current,dt,helpers,notices);
+    return notices;
+  }
+  // Inizio di un sonno: chi è già in stato critico, lo stato di ognuno e i turni della regione del giocatore.
+  function sleepStart(s,state){
+    const status=new Map(Object.entries(state.people).map(([id,p])=>[id,p.status]));
+    return {region:s.region,status,fights:fights_};
+  }
+  // Regola prudente (PERF-005 fase 2): nella regione del giocatore chi diventa critico mentre dorme non muore durante il sonno
+  // e al risveglio ha di nuovo il tempo pieno per il soccorso; nelle regioni lontane vale l'equivalenza con il tempo vissuto.
+  const spared=(sleep,id,p)=>!!sleep&&p.point.region===sleep.region&&sleep.status.get(id)!=='critical';
+  // Fine del sonno: scadenze di soccorso dei risparmiati e un riassunto breve al posto di un avviso per ogni impulso.
+  function wake(s,state,sleep,raw){
+    const here=Object.entries(state.people).filter(([,p])=>p.point.region===sleep.region);
+    for(const [id,p] of here)if(p.status==='critical'&&spared(sleep,id,p))p.deadline=Math.max(p.deadline,s.time+RESCUE);
+    if(!raw.length)return raw;
+    const names=ids=>{
+      const list=ids.map(id=>identity(s,id)?.name||'L’abitante');
+      return list.length>3?list.slice(0,3).join(', ')+' e altri '+(list.length-3):list.join(', ');
+    };
+    const changed=(status)=>here.filter(([id,p])=>p.status===status&&sleep.status.get(id)!==status).map(([id])=>id);
+    const rounds=fights_-sleep.fights,fallen=changed('dead'),injured=changed('injured');
+    const critical=here.filter(([,p])=>p.status==='critical'&&p.deadline>s.time).map(([id])=>id),out=[];
+    if(rounds>0)out.push('Mentre riposavi: '+rounds+(rounds===1?' scontro':' scontri')+' ai margini della zona abitata.');
+    if(fallen.length)out.push('Morti durante il riposo: '+names(fallen)+(fallen.length===1?'. Resta un memoriale sul luogo.':'. Restano i memoriali.'));
+    if(critical.length)out.push('In stato critico: '+names(critical)+(critical.length===1?'. Portagli':'. Porta a ciascuno')+' una pozione o due erbe.');
+    if(injured.length)out.push('Feriti: '+names(injured)+'.');
+    return out.length?out:raw.slice(-1);
+  }
+  // Un impulso dei conflitti all'istante s.time: scadenze dello stato critico e delle ferite, nuovi scontri, scontri lontani.
+  // sleep: stato d'inizio del sonno (null durante il gioco); nel sonno anche lo scontro vicino si risolve in forma astratta.
+  function pulse(s,state,sleep,helpers,notices){
+    const now=stamp(s);
+    {
       for(const [id,p] of Object.entries(state.people)){
         if(p.status==='critical'){
           if(p.point.region===s.region&&dx(p.point,s.player)<185)p.witnessed=true;
-          if(p.deadline<=now){
+          if(p.deadline<=now&&/*SOCCORSO*/aided(s,id,p)){
+            p.status='injured';p.hp=Math.max(1,Math.round(p.maxHp*.2));p.deadline=now+RULES.aidHeal;p.last=now;p.witnessed=false;delete p.grave;
+            monitor(s,id,(identity(s,id)?.name||'L’abitante')+' è stato soccorso dai vicini e ora è convalescente.',p.point,notices);
+          }else if(p.deadline<=now&&!spared(sleep,id,p)){
             down(s,id,p,notices);
             if(p.witnessed)helpers.notify?.({id:'npc-neglect',npc:id,region:p.point.region});
           }
@@ -14688,12 +14906,9 @@ window.Lantern = (() => {
       for(const [region,node] of Object.entries(state.regions)){
         if(!node.active&&node.next<=now)newConflict(s,region,node,notices);
         const a=node.active;
-        if(a&&(region!==s.region||dx(a.point,s.player)>410))remotePulse(s,region,node,notices);
+        if(a&&(sleep||region!==s.region||dx(a.point,s.player)>410))remotePulse(s,region,node,notices);
       }
     }
-    const current=state.regions[s.region];
-    if(dt&&current?.active&&dx(current.active.point,s.player)<=410)localTick(s,current,dt,helpers,notices);
-    return notices;
   }
 
   function marker(ctx,x,y,left,p){
@@ -14740,7 +14955,7 @@ window.Lantern = (() => {
     }
     return entries;
   }
-  window.Conflicts={create,restore,condition,canInteract,canFight,point,takesOver,fighting,damageNpc,sites,use,command,faction,view,tick,actors,mend,wounded};
+  window.Conflicts={get rules(){return Object.freeze({...RULES});},configure,odds,create,restore,condition,canInteract,canFight,point,takesOver,fighting,damageNpc,sites,use,command,faction,view,tick,actors,mend,wounded};
 })();
 
 
@@ -14855,6 +15070,750 @@ window.Lantern = (() => {
   }
   const discount=(s,region)=>Math.max(-2,Math.min(2,Math.trunc((s.reputation?.standings['town:'+region]||0)/15)));
   window.Reputation={create,restore,record,view,discount};
+})();
+
+
+(() => {
+  'use strict';
+  /* Memoria del mondo (Living World 2.0, incremento 1).
+     Gli NPC ricordano episodi concreti {npc, tipo, giorno, fonte}: «diretta» se vi hanno preso parte, «testimone» se erano
+     presenti (vivi, al loro posto, entro il raggio d'ascolto). Nessuno sa ciò che non ha potuto vedere: il resto del mondo
+     ne sente parlare solo attraverso la reputazione pubblica già esistente (Reputation).
+     L'opinione non è salvata: si ricava dagli episodi con un peso per tipo, un decadimento nel tempo (metà ogni 10 giorni),
+     al massimo un episodio per tipo e giorno e al massimo i tre più recenti per tipo. Così ripetere la stessa azione non fa
+     salire l'opinione senza fine, e un torto si può recuperare con azioni coerenti nel tempo.
+     Dati in `s.memory` (schema 1). Il ripristino scarta le voci non valide e non rifiuta mai il salvataggio (LW-SAV-01).
+     Prototipo: Tessa, mercante del Borgo di Vela, e la carenza reale di erbe di rugiada del mercato di Vela. */
+  const SCHEMA=1,MAX_EPISODES=60,PER_NPC=20,HEARING=100,HALF_LIFE=10,PER_KIND=3,PROMISE_NEED=3,GIVE_MAX=3;
+  const TRUST=1.5,DISTRUST=-1.5;
+  const people={
+    merchant:{name:'Tessa',region:'valley'},
+    smith:{name:'Ivo',region:'valley'},
+    elder:{name:'Nerea',region:'valley'}
+  };
+  const kinds={
+    'shortage-help':{weight:2,text:'hai portato erbe di rugiada all’emporio durante la carenza'},
+    'promise-kept':{weight:3,text:'hai mantenuto la parola: le erbe promesse sono arrivate in tempo'},
+    'promise-broken':{weight:-5,text:'avevi promesso erbe di rugiada e non sono mai arrivate'},
+    'saw-help':{weight:1,text:'ti ha visto portare erbe a Tessa durante la carenza'},
+    // Richieste del mondo (incremento 3)
+    'request-kept':{weight:2,text:'hai portato ciò che serviva alla bottega, come promesso'},
+    'request-failed':{weight:-3,text:'hai lasciato scadere una richiesta della bottega'},
+    'saw-request':{weight:1,text:'ti ha visto aiutare la bottega di Ivo'},
+    // Voci da altri continenti (incremento 5): pesano meno di ciò che si è visto di persona.
+    'heard-praise':{weight:1,text:'ha sentito lodare le tue imprese in un altro continente'},
+    'heard-blame':{weight:-1,text:'ha sentito che altrove hai mancato a un impegno'}
+  };
+  const own=(o,k)=>!!o&&Object.hasOwn(o,k);
+  const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+  const int=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+  const today=s=>Calendar.absoluteDays(s.calendar,s.time);
+
+  function create(){return {schema:SCHEMA,episodes:[],promise:null,reserveDay:-1};}
+  function restore(raw,s){
+    const m=create();
+    if(!object(raw)||raw.schema!==SCHEMA)return m;
+    const now=s?.calendar?today(s):Infinity;
+    if(Array.isArray(raw.episodes)){
+      // Dal più recente al più vecchio, al massimo 20 per persona e 60 in tutto (rev-LW6-M3); si guardano le ultime 600 voci.
+      const count={},keep=[];
+      for(const e of raw.episodes.slice(-10*MAX_EPISODES).reverse()){
+        if(keep.length>=MAX_EPISODES)break;
+        if(object(e)&&own(people,e.npc)&&own(kinds,e.kind)&&int(e.day,0,now)&&(e.source==='self'||e.source==='witness'||e.source==='rumor')&&
+          (count[e.npc]||0)<PER_NPC&&!keep.some(x=>x.npc===e.npc&&x.kind===e.kind&&x.day===e.day)){
+          count[e.npc]=(count[e.npc]||0)+1;keep.push({npc:e.npc,kind:e.kind,day:e.day,source:e.source});
+        }
+      }
+      m.episodes=keep.reverse();
+    }
+    const p=raw.promise;
+    if(object(p)&&p.npc==='merchant'&&p.item==='herb'&&int(p.need,1,PROMISE_NEED)&&int(p.given,0,p.need)&&int(p.day,0,now)&&int(p.due,p.day,p.day+1))
+      m.promise={npc:p.npc,item:p.item,need:p.need,given:p.given,day:p.day,due:p.due};
+    if(int(raw.reserveDay,-1,now))m.reserveDay=raw.reserveDay;
+    return m;
+  }
+  const state=s=>s.memory||(s.memory=create());
+
+  // Un NPC può sapere di un episodio solo se è vivo, al suo posto (non in pattuglia, non critico) e nella regione.
+  function placeOf(s,id){
+    const who=people[id];
+    if(!who||s.region!==who.region||!window.World?.points?.[id])return null;
+    if(Conflicts.takesOver(s,id))return null;
+    return Conflicts.point(s,id,Life.npcPoint(s,id,World.points[id]));
+  }
+  const alive=(s,id)=>Conflicts.condition(s,id)?.status!=='dead';
+  // Tetto per persona (rev-LW6-M3): i ricordi di un NPC non cancellano quelli degli altri; 3 persone × 20 = 60 al massimo.
+  function trim(list,npc){
+    let n=list.filter(e=>e.npc===npc).length;
+    for(let i=0;n>PER_NPC&&i<list.length;)if(list[i].npc===npc){list.splice(i,1);n--;}else i++;
+    if(list.length>MAX_EPISODES)list.splice(0,list.length-MAX_EPISODES);
+  }
+  function remember(s,npc,kind,source,day=today(s)){
+    const m=state(s);
+    if(m.episodes.some(e=>e.npc===npc&&e.kind===kind&&e.day===day))return false;
+    m.episodes.push({npc,kind,day,source});
+    trim(m.episodes,npc);
+    return true;
+  }
+  // Testimoni: gli altri NPC conosciuti presenti entro il raggio d'ascolto dal luogo dell'episodio.
+  function witnesses(s,where,except){
+    return Object.keys(people).filter(id=>{
+      if(id===except)return false;
+      const at=placeOf(s,id);
+      return !!at&&Math.hypot(at.x-where.x,at.y-where.y)<=HEARING;
+    });
+  }
+
+  function opinion(s,id,day=today(s)){
+    const groups={};
+    for(const e of state(s).episodes)if(e.npc===id)(groups[e.kind]||(groups[e.kind]=[])).push(e);
+    let total=0;
+    for(const [kind,list] of Object.entries(groups)){
+      list.sort((a,b)=>b.day-a.day);
+      for(const e of list.slice(0,PER_KIND))total+=kinds[kind].weight*Math.pow(.5,Math.max(0,day-e.day)/HALF_LIFE);
+    }
+    return Math.round(total*10)/10;
+  }
+  const level=v=>v<=DISTRUST?'Diffida di te':v<TRUST?'Ti conosce appena':v<4?'Ti stima':'Si fida di te';
+
+  function herbsOwned(s){return Inventory.quantity(s,'herb');}
+  function marketShort(s){return Economy.shortage(s,'vela','herb');}
+  // Quante erbe si possono consegnare ora e quanto le paga l'emporio (prezzo di vendita del mercato, unità per unità).
+  function offerFor(s){
+    const q=Economy.quote(s,'vela','herb');
+    if(!q)return null;
+    const stock=BigInt(q.stock),room=BigInt(q.capacity)-stock,owned=herbsOwned(s);
+    let count=BigInt(GIVE_MAX);
+    if(owned<count)count=owned;
+    if(room<count)count=room;
+    if(count<=0n)return {count:0,pay:0,stock:q.stock,target:q.target};
+    let pay=0;
+    for(let i=0n;i<count;i++)pay+=Economy.quote(s,'vela','herb',stock+i).sell;
+    return {count:Number(count),pay,stock:q.stock,target:q.target};
+  }
+
+  function merchantView(s){
+    const m=state(s),day=today(s),short=marketShort(s),value=opinion(s,'merchant',day),offer=offerFor(s);
+    const promise=m.promise?{...m.promise,dueLabel:'entro la sera del giorno '+(m.promise.due+1)}:null;
+    const living=alive(s,'merchant');
+    const give=!living?{ok:false,why:'Non c’è più nessuno a cui portarle.'}:
+      !(short>0||promise)?{ok:false,why:'Per ora l’emporio ha erbe di rugiada a sufficienza.'}:
+      !offer||offer.count<1?{ok:false,why:herbsOwned(s)<1n?'Non hai erbe di rugiada con te.':'Il magazzino dell’emporio è pieno.'}:
+      {ok:true,count:offer.count,pay:offer.pay};
+    const canPromise=living&&!promise&&short>0&&value>DISTRUST;
+    const shopOpen=Calendar.view(s.calendar,s.time,'valley').shopOpen;
+    const reserve={open:living&&value>=TRUST,used:m.reserveDay===day,shopOpen};
+    const recent=m.episodes.filter(e=>e.npc==='merchant').slice(-3).reverse().map(e=>({day:e.day+1,text:kinds[e.kind].text,bad:kinds[e.kind].weight<0}));
+    return {short,stock:offer?.stock??'0',target:offer?.target??0,opinion:value,level:level(value),give,promise,canPromise,
+      distrust:value<=DISTRUST,reserve,recent};
+  }
+  function view(s){
+    const day=today(s);
+    return Object.entries(people).map(([id,who])=>{
+      const list=state(s).episodes.filter(e=>e.npc===id);
+      const value=opinion(s,id,day);
+      return {id,name:who.name,alive:alive(s,id),opinion:value,level:level(value),
+        episodes:list.slice(-3).reverse().map(e=>({day:e.day+1,text:kinds[e.kind].text,source:e.source,bad:kinds[e.kind].weight<0}))};
+    });
+  }
+
+  // Comandi del dialogo con Tessa. Il motore ha già controllato vicinanza e presenza di Tessa.
+  function command(s,op){
+    const m=state(s),day=today(s),v=merchantView(s);
+    if(op==='give'){
+      if(!v.give.ok)return {ok:false,text:v.give.why};
+      const count=BigInt(v.give.count);
+      if(BigInt(Math.round(s.player.gold))+BigInt(v.give.pay)>1000000000n)return {ok:false,text:'Versa parte del borsello in banca prima di questa consegna.'};
+      if(!Inventory.take(s,'herb',count))return {ok:false,text:'Non hai erbe di rugiada con te.'};
+      const moved=Economy.deliver(s,'vela','herb',count);
+      if(moved!==count){if(count>moved)Inventory.add(s,'herb',count-moved);if(moved===0n)return {ok:false,text:'Il magazzino dell’emporio è pieno.'};}
+      const pay=moved===count?v.give.pay:Math.round(v.give.pay*Number(moved)/Number(count));
+      s.player.gold+=pay;
+      const notes=[];
+      // Aiuto vero solo durante una carenza reale; altrimenti è una consegna promessa.
+      if(v.short>0&&remember(s,'merchant','shortage-help','self',day)){
+        const seen=witnesses(s,placeOf(s,'merchant')||World.points.merchant,'merchant').filter(id=>remember(s,id,'saw-help','witness',day));
+        notes.push('Tessa ricorderà il tuo aiuto'+(seen.length?' · l’hanno visto '+seen.map(id=>people[id].name).join(' e '):''));
+        window.Renown?.deed(s,{kind:'community',market:'vela',text:'Ha portato erbe all’emporio di Vela durante una carenza'});
+      }
+      if(m.promise){
+        m.promise.given=Math.min(m.promise.need,m.promise.given+Number(moved));
+        if(m.promise.given>=m.promise.need){remember(s,'merchant','promise-kept','self',day);m.promise=null;notes.push('Promessa mantenuta');}
+      }
+      return {ok:true,changed:true,sound:'coin',text:'Consegnate '+moved+' erbe di rugiada a Tessa · +'+pay+' Scintille'+(notes.length?' · '+notes.join(' · '):''),
+        trade:{quantity:moved,info:{kind:'tessa-herbs',market:'vela',item:'herb',direction:'sell',quantity:String(moved)}}};
+    }
+    if(op==='promise'){
+      if(!v.canPromise)return {ok:false,text:v.distrust?'Tessa: «Dopo l’ultima volta preferisco non contarci.»':m.promise?'Hai già dato la tua parola a Tessa.':'Ora l’emporio non ha bisogno di erbe.'};
+      m.promise={npc:'merchant',item:'herb',need:PROMISE_NEED,given:0,day,due:day+1};
+      return {ok:true,changed:true,text:'Hai promesso a Tessa '+PROMISE_NEED+' erbe di rugiada entro la sera del giorno '+(day+2)+'.'};
+    }
+    return {ok:false,text:'Azione sconosciuta.'};
+  }
+  // Riserva: con la fiducia di Tessa, a emporio chiuso, una pozione messa da parte al giorno (stesso prezzo).
+  function reserve(s){
+    const v=merchantView(s);
+    if(!v.reserve.open)return {ok:false,text:'Tessa non ti conosce ancora abbastanza per mettere da parte qualcosa.'};
+    if(v.reserve.shopOpen)return {ok:false,text:'L’emporio è aperto: acquista al banco.'};
+    if(v.reserve.used)return {ok:false,text:'Hai già ritirato la pozione messa da parte oggi.'};
+    return {ok:true};
+  }
+  function useReserve(s){state(s).reserveDay=today(s);}
+
+  /* Registra un episodio da un altro sistema (Richieste del mondo). Con `witnesses` anche gli NPC presenti entro il raggio
+     d'ascolto ricordano di averlo visto. Restituisce i nomi dei testimoni (array, vuoto se nessuno) o false se l'episodio
+     c'era già oggi. */
+  function note(s,npc,kind,options={}){
+    if(!own(people,npc)||!own(kinds,kind))return false;
+    if(!alive(s,npc))return false; // chi è morto non sente più voci né ricorda nuove imprese (rev-LW6-M1)
+    const day=Number.isInteger(options.day)&&options.day>=0&&options.day<=today(s)?options.day:today(s);
+    if(!remember(s,npc,kind,options.source==='rumor'?'rumor':'self',day))return false;
+    if(!options.witnesses)return [];
+    return witnesses(s,placeOf(s,npc)||World.points[npc],npc).filter(id=>remember(s,id,'saw-request','witness',day)).map(id=>people[id].name);
+  }
+  // Impulso a bassa frequenza: solo scadenze delle promesse.
+  function tick(s){
+    const m=state(s),p=m.promise;
+    if(!p)return [];
+    if(!alive(s,p.npc)){m.promise=null;return ['La promessa a '+people[p.npc].name+' non ha più nessuno ad attenderla.'];}
+    const day=today(s);
+    if(day<=p.due)return [];
+    m.promise=null;
+    // Se alla scadenza chi attendeva è in stato critico o impegnato altrove, la promessa si scioglie senza colpa (rev-LW6-M5).
+    if(Conflicts.takesOver(s,p.npc))return ['La promessa a '+people[p.npc].name+' è sciolta: in questi giorni non poteva riceverti.'];
+    remember(s,p.npc,'promise-broken','self',p.due+1);
+    window.Renown?.deed(s,{kind:'community',sign:-1,market:'vela',text:'Ha mancato la parola data a Tessa'});
+    return [people[p.npc].name+' ha atteso invano le erbe promesse: se ne ricorderà.'];
+  }
+
+  window.WorldMemory={create,restore,opinion,level,view,merchantView,command,reserve,useReserve,tick,note,people,kinds,
+    rules:{HEARING,HALF_LIFE,PER_KIND,TRUST,DISTRUST,PROMISE_NEED,GIVE_MAX}};
+})();
+
+
+(() => {
+  'use strict';
+  /* Mestieri con un futuro (Living World 2.0, incremento 2). Due percorsi verticali costruiti sui sistemi esistenti:
+     - Fabbro: pratica e qualità della forgia (Tradecraft, Life) → la qualità conta nel prezzo (Economy) → ordini dell'Armeria
+       del Passo al mercato dei Filoni quando le lame mancano davvero dal banco → fama di fornitore che alza le richieste e la paga.
+     - Mercante: acquisti e vendite (Economy) → taccuino dei prezzi visti di persona nei mercati visitati (nessun prezzo lontano
+       conosciuto senza esserci stati) → contratti del Registro dei Carichi di Calis sulla merce che manca → contratti più grandi.
+     Tutte le merci passano da Economy.deliver (registro esatto, tetto del magazzino): nulla nasce dal nulla. Una sola
+     consegna al giorno per percorso. Dati in `s.careers` (schema 1); il ripristino non rifiuta mai il salvataggio. */
+  const SCHEMA=1,BLADES=['blade-0','blade-1','blade-2','blade-3'],QUALITY=['scarsa','buona','ottima','perfetta'];
+  const ARMORY={market:'filoni',name:'Armeria del Passo',minLevel:4,want:2,trusted:3,pay:[1.25,1.4]};
+  const CARGO={market:'calis',name:'Registro dei Carichi',minLevel:4,size:[3,6],partner:3,pay:1.2};
+  const own=(o,k)=>!!o&&Object.hasOwn(o,k);
+  const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+  const int=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+  const today=s=>Calendar.absoluteDays(s.calendar,s.time);
+  const marketIds=()=>(window.Economy?.profiles||[]).map(p=>p.id);
+
+  function create(){return {schema:SCHEMA,smith:{orders:0,lastDay:-1},merchant:{contracts:0,lastDay:-1},seen:{}};}
+  function restore(raw,s){
+    const c=create();
+    if(!object(raw)||raw.schema!==SCHEMA)return c;
+    const now=s?.calendar?today(s):Infinity;
+    for(const [key,count] of [['smith','orders'],['merchant','contracts']]){
+      const r=raw[key];
+      if(object(r)&&int(r[count],0,1e6)&&int(r.lastDay,-1,now))c[key]={[count]:r[count],lastDay:r.lastDay};
+    }
+    if(object(raw.seen))for(const id of marketIds()){
+      const m=raw.seen[id];
+      if(!object(m)||!int(m.day,0,now)||!object(m.prices))continue;
+      const prices={};
+      for(const [good,pair] of Object.entries(m.prices).slice(0,40))
+        if(typeof good==='string'&&good.length<=40&&Array.isArray(pair)&&pair.length===2&&pair.every(n=>int(n,0,1e9)))prices[good]=[pair[0],pair[1]];
+      c.seen[id]={day:m.day,prices};
+    }
+    return c;
+  }
+  const state=s=>s.careers||(s.careers=create());
+  const stockOf=(s,market,id)=>{const q=Economy.quote(s,market,id);return q?BigInt(q.stock):0n;};
+
+  // ------------------------------------------------------------------ fabbro: ordini dell'Armeria del Passo (Filoni)
+  function armoryView(s){
+    const st=state(s).smith,level=Life.level(s,'smith'),day=today(s);
+    const tier=st.orders>=ARMORY.trusted?2:1;
+    const onBench=BLADES.reduce((n,id)=>n+stockOf(s,ARMORY.market,id),0n);
+    // Stessa regola della vendita al banco: una lama equipaggiata non si consegna (rev-LW6-E1: salvataggio non più caricabile).
+    const owned=BLADES.slice(tier).filter(id=>Inventory.quantity(s,id)>0n);
+    const blade=owned.find(id=>Economy.tradeAllowed(s,Inventory.definition(s,id)))||null;
+    const quote=blade&&Economy.quote(s,ARMORY.market,blade);
+    // Il compenso non supera il prezzo d'acquisto attuale della stessa lama meno 1 (calcolato sulla scorta di adesso, non su
+    // quella dopo l'acquisto: per un fornitore di fiducia può restare 1 Scintilla di margine, ma le lame sul banco arrivano
+    // solo dalle vendite del giocatore e il banco ne consuma una al giorno, quindi non si crea un ciclo).
+    const pay=quote?Math.max(1,Math.min(Math.round(quote.sell*ARMORY.pay[tier-1]),quote.buy-1)):0;
+    const why=level<ARMORY.minLevel?'L’armeria ordina solo a fabbri almeno Praticanti (forgia ancora qualche lama).':
+      st.lastDay===day?'Hai già consegnato l’ordine di oggi.':
+      onBench>=BigInt(ARMORY.want)?'Il banco ha lame a sufficienza ('+onBench+'): l’armeria non ordina.':
+      !blade?(owned.length?'Togli prima la lama equipaggiata: l’armeria accetta solo lame libere.':'Serve una lama di qualità almeno '+QUALITY[tier]+'.'):'';
+    return {name:ARMORY.name,market:ARMORY.market,level,orders:st.orders,tier,minQuality:QUALITY[tier],onBench:String(onBench),want:ARMORY.want,
+      blade,bladeName:blade?Inventory.definition(s,blade)?.name:null,pay,available:!why,why,
+      standing:st.orders>=ARMORY.trusted?'Fornitore di fiducia dell’armeria':st.orders?'Fabbro conosciuto ai Filoni':'Sconosciuto all’armeria',
+      next:st.orders<ARMORY.trusted?'Da '+ARMORY.trusted+' ordini l’armeria chiede lame ottime e paga ×'+ARMORY.pay[1]+' invece di ×'+ARMORY.pay[0]+'.':''};
+  }
+  // ------------------------------------------------------------------ mercante: contratti del Registro dei Carichi (Calis)
+  function cargoView(s){
+    const st=state(s).merchant,level=Life.level(s,'merchant'),day=today(s);
+    const profile=Economy.profiles.find(p=>p.id===CARGO.market);
+    let good=null,gap=0;
+    for(const id of Object.keys(profile?.goods||{})){const g=Economy.shortage(s,CARGO.market,id);if(g>gap){gap=g;good=id;}}
+    const size=st.contracts>=CARGO.partner?CARGO.size[1]:CARGO.size[0];
+    const owned=good?Inventory.quantity(s,good):0n;
+    let pay=0;
+    // Ogni unità è pagata al prezzo di vendita a quella scorta ×1,2, mai oltre il suo prezzo d'acquisto meno 1.
+    if(good){const stock=stockOf(s,CARGO.market,good);for(let i=0n;i<BigInt(size);i++){const q=Economy.quote(s,CARGO.market,good,stock+i);pay+=Math.max(1,Math.min(Math.round(q.sell*CARGO.pay),q.buy-1));}}
+    const why=level<CARGO.minLevel?'Il Registro affida contratti solo a mercanti almeno Praticanti.':
+      st.lastDay===day?'Hai già consegnato il contratto di oggi.':
+      !good?'A Calis non manca nessuna merce: oggi nessun contratto.':
+      owned<BigInt(size)?'Porta '+size+' unità di '+Inventory.definition(s,good).name+' (ne hai '+owned+').':'';
+    return {name:CARGO.name,market:CARGO.market,level,contracts:st.contracts,good,goodName:good?Inventory.definition(s,good)?.name:null,
+      gap:Math.round(gap*100),size,pay,available:!why,why,
+      standing:st.contracts>=CARGO.partner?'Socio del Registro':st.contracts?'Mercante conosciuto al porto':'Sconosciuto al Registro',
+      next:st.contracts<CARGO.partner?'Da '+CARGO.partner+' contratti il Registro affida carichi da '+CARGO.size[1]+' unità.':''};
+  }
+  // ------------------------------------------------------------------ taccuino dei prezzi visti di persona
+  function note(s,marketId){
+    const profile=Economy.profiles.find(p=>p.id===marketId);
+    if(!profile||!s.economy)return;
+    const prices={};
+    for(const id of Object.keys(profile.goods)){const q=Economy.quote(s,marketId,id);if(q)prices[id]=[q.buy,q.sell];}
+    state(s).seen[marketId]={day:today(s),prices};
+  }
+  // Per le merci del mercato corrente: il miglior prezzo di vendita annotato altrove (solo mercati già visitati).
+  function notebook(s,marketId){
+    const seen=state(s).seen,here=seen[marketId],rows=[];
+    if(!here)return rows;
+    for(const [good,[buy]] of Object.entries(here.prices)){
+      let best=null;
+      for(const [other,entry] of Object.entries(seen)){
+        if(other===marketId||!entry.prices[good])continue;
+        const sell=entry.prices[good][1];
+        if(!best||sell>best.sell)best={market:other,sell,day:entry.day};
+      }
+      if(best&&best.sell>buy){
+        const name=Economy.profiles.find(p=>p.id===best.market)?.name||best.market;
+        rows.push({good,name:Inventory.definition(s,good)?.name||good,buy,sell:best.sell,market:name,day:best.day+1,margin:best.sell-buy});
+      }
+    }
+    return rows.sort((a,b)=>b.margin-a.margin).slice(0,4);
+  }
+  function view(s,marketId){
+    if(!s?.economy)return null;
+    return {armory:marketId===ARMORY.market?armoryView(s):null,cargo:marketId===CARGO.market?cargoView(s):null,
+      notebook:notebook(s,marketId),visited:Object.keys(state(s).seen).length,smith:state(s).smith,merchant:state(s).merchant};
+  }
+
+  // Comandi dal banco del mercato (Economy.command ha già controllato vicinanza e orario).
+  function command(s,marketId,data){
+    const st=state(s),day=today(s),fail=text=>({ok:false,text});
+    if(data.op==='armoryOrder'){
+      if(marketId!==ARMORY.market)return fail('L’armeria ordina solo al mercato dei Filoni.');
+      const v=armoryView(s);
+      if(!v.available)return fail(v.why);
+      if(s.player.gold+v.pay>1e9)return fail('Versa parte del borsello in banca prima di questa consegna.');
+      if(!Inventory.take(s,v.blade,1))return fail('Serve una lama di qualità almeno '+v.minQuality+'.');
+      if(Economy.deliver(s,ARMORY.market,v.blade,1)!==1n){Inventory.add(s,v.blade,1);return fail('Il banco non può accogliere altre lame.');}
+      s.player.gold+=v.pay;st.smith.orders++;st.smith.lastDay=day;
+      window.Renown?.deed(s,{kind:'craft',market:ARMORY.market,text:'Ha rifornito l’Armeria del Passo con una lama '+QUALITY[BLADES.indexOf(v.blade)]});
+      const promoted=st.smith.orders===ARMORY.trusted;
+      return {ok:true,changed:true,text:'Ordine dell’armeria consegnato · '+v.bladeName+' · +'+v.pay+' Scintille'+(promoted?' · ora sei fornitore di fiducia: l’armeria chiederà lame ottime e pagherà di più':''),
+        event:{id:'trade',amount:1,meta:{market:ARMORY.market,item:v.blade,direction:'sell',quantity:'1',kind:'armory-order'}}};
+    }
+    if(data.op==='cargoContract'){
+      if(marketId!==CARGO.market)return fail('I contratti si firmano al Registro dei Carichi di Calis.');
+      const v=cargoView(s);
+      if(!v.available)return fail(v.why);
+      if(s.player.gold+v.pay>1e9)return fail('Versa parte del borsello in banca prima di questa consegna.');
+      const n=BigInt(v.size);
+      if(!Inventory.take(s,v.good,n))return fail(v.why||'Merce insufficiente.');
+      const moved=Economy.deliver(s,CARGO.market,v.good,n);
+      if(moved!==n){if(moved>0n)Economy.procure(s,CARGO.market,v.good,moved);Inventory.add(s,v.good,n);return fail('Il magazzino del porto non può accogliere l’intero carico.');}
+      s.player.gold+=v.pay;st.merchant.contracts++;st.merchant.lastDay=day;
+      window.Renown?.deed(s,{kind:'commerce',market:CARGO.market,text:'Ha consegnato un carico di '+v.goodName+' al Registro di Calis'});
+      const promoted=st.merchant.contracts===CARGO.partner;
+      return {ok:true,changed:true,text:'Contratto consegnato · '+v.size+' '+v.goodName+' · +'+v.pay+' Scintille'+(promoted?' · ora sei socio del Registro: i carichi saranno più grandi':''),
+        event:{id:'trade',amount:1,meta:{market:CARGO.market,item:v.good,direction:'sell',quantity:String(v.size),kind:'cargo-contract'}}};
+    }
+    return fail('Operazione non disponibile.');
+  }
+
+  window.Careers={create,restore,view,note,command,rules:{ARMORY,CARGO}};
+})();
+
+
+(() => {
+  'use strict';
+  /* Richieste del mondo (Living World 2.0, incremento 3). Un sistema leggero di eventi contestuali che affianca, senza
+     sostituirli, campagna, incarichi giornalieri, commissioni e gilda. Ogni modello ha: condizioni verificabili sulle API
+     esistenti (scorte e carenze dei mercati, stagione, mestieri, gilda, presenza dell'NPC), una fonte plausibile, un obiettivo
+     chiaro, una durata, una ricompensa entro le fasce già in uso (15–40 Scintille, niente essenze né echi), conseguenze reali
+     (merci consegnate al mercato con Economy.deliver, reputazione, memoria dell'NPC), protezione dal doppio pagamento e una
+     pausa prima di potersi ripresentare.
+     L'offerta del giorno resta valida per tutta la giornata una volta comparsa (diversamente dall'offerta di Daily, che può
+     cambiare nello stesso giorno). Dati in `s.requests` (schema 1); il ripristino scarta voci non valide e non rifiuta mai il
+     salvataggio. Le condizioni si valutano solo quando si apre il diario o un dialogo e nell'impulso a bassa frequenza. */
+  const SCHEMA=1;
+  const own=(o,k)=>!!o&&Object.hasOwn(o,k);
+  const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+  const int=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+  const today=s=>Calendar.absoluteDays(s.calendar,s.time);
+  const clampPay=n=>Math.max(15,Math.min(40,Math.round(n)));
+  const sell=(s,market,id)=>Economy.quote(s,market,id)?.sell||0;
+  // Tetto contro «compra al banco e consegna» (come l'armeria e i carichi): il compenso resta sotto il costo d'acquisto delle
+  // stesse merci al mercato della richiesta (il prezzo per unità sale mentre la scorta cala, quindi n×prezzo attuale è un minimo).
+  const underCost=(s,market,id,n,pay)=>{const q=Economy.quote(s,market,id);return q?.buy>0?Math.max(1,Math.min(pay,n*q.buy-1)):pay;};
+
+  function npcHere(s,id,range=48){
+    if(s.region!=='valley'||!World.points?.[id]||Conflicts.takesOver(s,id))return false;
+    const at=Conflicts.point(s,id,Life.npcPoint(s,id,World.points[id]));
+    return !!at&&Math.hypot(s.player.x-at.x,s.player.y-at.y)<=range;
+  }
+  const npcAlive=(s,id)=>Conflicts.condition(s,id)?.status!=='dead';
+
+  const templates=[
+    {id:'wool-cloaks',npc:'smith',name:'Lana per le mantelle d’inverno',from:'Ivo · bottega del Borgo di Vela',where:'Borgo di Vela, da Ivo',
+      need:'Porta a Ivo 2 unità di lana: le cucirà in mantelle per chi parte al freddo.',days:2,cooldown:6,
+      // Freddo in arrivo (autunno o inverno) oppure lana davvero scarsa al mercato di Vela; Ivo vivo.
+      when:s=>{
+        if(!npcAlive(s,'smith'))return 'Ivo non c’è più.';
+        const season=Calendar.view(s.calendar,s.time,'valley').seasonId,short=Economy.shortage(s,'vela','wool');
+        return season==='autumn'||season==='winter'||short>=.4?'':'Per ora la bottega ha lana a sufficienza.';
+      },
+      goal:{kind:'deliver',item:'wool',amount:2},
+      atSource:s=>npcHere(s,'smith'),sourceHint:'Avvicinati a Ivo nel Borgo di Vela.',
+      reward:s=>underCost(s,'vela','wool',2,clampPay(2*sell(s,'vela','wool')+6)),
+      // Conseguenze: la lana torna al mercato di Vela (registro esatto) e Ivo ricorda l'aiuto, con i testimoni presenti.
+      complete:(s,notes)=>{
+        const moved=Economy.deliver(s,'vela','wool',2);
+        const seen=window.WorldMemory?.note(s,'smith','request-kept',{witnesses:true})||[];
+        notes.push('Ivo ricorderà il tuo aiuto'+(seen.length?' · l’hanno visto '+seen.join(' e '):'')+(moved>0n?' · la lana torna al mercato di Vela':''));
+        window.Renown?.deed(s,{kind:'community',market:'vela',text:'Ha portato lana a Ivo per le mantelle d’inverno'});
+      },
+      fail:(s,notes)=>{if(window.WorldMemory?.note(s,'smith','request-failed'))notes.push('Ivo ha atteso invano la lana: se ne ricorderà.');
+        window.Renown?.deed(s,{kind:'community',sign:-1,market:'vela',text:'Ha lasciato Ivo senza la lana promessa'});}},
+    {id:'guild-tools',name:'Gli attrezzi della squadra',from:'Registro degli avventurieri',where:'qualunque Registro degli avventurieri',
+      need:'Ripara o tempra due volte l’equipaggiamento a una forgia, poi torna al Registro.',days:3,cooldown:5,
+      // Solo per chi è iscritto alla gilda e conosce la forgia (Praticante); una squadra ha sempre attrezzi da sistemare.
+      when:s=>!s.guild?.joined?'Serve l’iscrizione alla gilda.':Life.level(s,'smith')<4?'La gilda cerca un fabbro almeno Praticante.':'',
+      goal:{kind:'event',event:'gearWork',target:2,match:meta=>['repair','temper','ascend','enchant'].includes(meta.kind)},
+      atSource:s=>!!Guild.view?.(s)?.board,sourceHint:'Torna a un Registro degli avventurieri.',
+      reward:()=>24,
+      complete:(s,notes)=>{notes.push('La squadra parte con gli attrezzi sistemati.');
+        const market=Economy.profiles.find(p=>p.continent===World.regions?.[s.region]?.continent)?.id||'vela';
+        window.Renown?.deed(s,{kind:'craft',market,text:'Ha sistemato gli attrezzi di una squadra della gilda'});},fail:()=>{}},
+    {id:'galley-herbs',name:'Erbe per la cambusa',from:'Registro dei Carichi di Calis',where:'Porto di Calis, Registro dei Carichi',
+      need:'Porta 3 erbe di rugiada al Registro dei Carichi: finiranno nella cambusa delle navi e nelle scorte del porto.',days:2,cooldown:4,
+      // Solo con una vera carenza di erbe al mercato di Calis.
+      when:s=>Economy.shortage(s,'calis','herb')>=.4?'':'Alla cambusa di Calis le erbe non mancano.',
+      // Consegna vera (rev-LW6-E2): prima bastava una vendita di 3 erbe all'Emporio, anche di erbe appena comprate allo stesso banco.
+      goal:{kind:'deliver',item:'herb',amount:3},
+      atSource:s=>!!window.UrbanWorld?.access(s,'cargo-board'),sourceHint:'Torna al Registro dei Carichi di Calis.',
+      reward:s=>underCost(s,'calis','herb',3,16),
+      complete:(s,notes)=>{const moved=Economy.deliver(s,'calis','herb',3);notes.push('Le navi partono con la cambusa piena'+(moved>0n?' · le erbe entrano nelle scorte del porto':''));window.Renown?.deed(s,{kind:'commerce',market:'calis',text:'Ha rifornito la cambusa delle navi di Calis'});},fail:()=>{}}
+  ];
+  const lookup=Object.fromEntries(templates.map(t=>[t.id,t]));
+
+  function create(){return {schema:SCHEMA,offered:{},active:{},claimed:{},done:{}};}
+  function restore(raw,s){
+    const r=create();
+    if(!object(raw)||raw.schema!==SCHEMA)return r;
+    const now=s?.calendar?today(s):Infinity;
+    for(const key of ['offered','claimed'])if(object(raw[key]))for(const [id,day] of Object.entries(raw[key]))if(own(lookup,id)&&int(day,0,now))r[key][id]=day;
+    if(object(raw.done))for(const [id,n] of Object.entries(raw.done))if(own(lookup,id)&&int(n,0,1e6))r.done[id]=n;
+    if(object(raw.active))for(const [id,a] of Object.entries(raw.active)){
+      const t=lookup[id];
+      if(!t||!object(a)||!int(a.day,0,now)||!int(a.until,a.day,a.day+t.days)||!int(a.progress,0,t.goal.target||1))continue;
+      r.active[id]={day:a.day,until:a.until,progress:a.progress};
+    }
+    return r;
+  }
+  const state=s=>s.requests||(s.requests=create());
+
+  // Stato di un modello oggi: in corso, pronto, disponibile (offerta congelata per la giornata) o non disponibile con il motivo.
+  function status(s,t,day=today(s)){
+    const r=state(s),a=r.active[t.id];
+    if(a){
+      // Scaduta ma non ancora chiusa dall'impulso (dopo un caricamento o un salto di tempo): non si riscuote più (rev-LW6-E4).
+      if(day>a.until)return {state:'expired',until:a.until,progress:a.progress,why:'Il tempo è scaduto: si chiuderà senza compenso.'};
+      const ready=t.goal.kind==='deliver'?Inventory.quantity(s,t.goal.item)>=BigInt(t.goal.amount):a.progress>=t.goal.target;
+      return {state:ready?'ready':'active',until:a.until,progress:a.progress};
+    }
+    if(own(r.claimed,t.id)&&day-r.claimed[t.id]<t.cooldown)return {state:'rest',why:'Già completata: si ripresenterà fra qualche giorno.'};
+    if(r.offered[t.id]===day)return {state:'open'};
+    const why=t.when(s);
+    return why?{state:'closed',why}:{state:'open',fresh:true};
+  }
+  function view(s){
+    if(!s?.requests&&!s?.calendar)return [];
+    const day=today(s),r=state(s);
+    return templates.map(t=>{
+      const st=status(s,t,day);
+      if(st.fresh)r.offered[t.id]=day; // da qui l'offerta resta valida per tutto il giorno
+      const goal=t.goal.kind==='deliver'?'Consegna '+t.goal.amount+' '+(Inventory.definition(s,t.goal.item)?.name||t.goal.item)+' (ne hai '+Inventory.quantity(s,t.goal.item)+')':
+        'Avanzamento '+(st.progress||0)+'/'+t.goal.target;
+      return {id:t.id,name:t.name,from:t.from,where:t.where,need:t.need,goal,days:t.days,reward:t.reward(s),done:r.done[t.id]||0,
+        state:st.state,why:st.why||'',left:st.until!==undefined?st.until-day:null,atSource:!!t.atSource(s),sourceHint:t.sourceHint};
+    });
+  }
+
+  function command(s,data){
+    const t=object(data)&&own(lookup,data.id)?lookup[data.id]:null,fail=text=>({ok:false,text});
+    if(!t)return fail('Richiesta sconosciuta.');
+    const r=state(s),day=today(s),st=status(s,t,day);
+    if(data.op==='accept'){
+      if(st.state!=='open')return fail(st.why||'Questa richiesta non è disponibile.');
+      if(!t.atSource(s))return fail(t.sourceHint);
+      r.offered[t.id]=day;r.active[t.id]={day,until:day+t.days,progress:0};
+      return {ok:true,changed:true,text:'Richiesta accettata · '+t.name+' · entro il giorno '+(day+t.days+1)};
+    }
+    if(data.op==='claim'){
+      if(st.state!=='ready')return fail(st.state==='active'?'Completa prima la richiesta.':'Non c’è nulla da riscuotere.');
+      if(!t.atSource(s))return fail(t.sourceHint);
+      const pay=t.reward(s);
+      if(s.player.gold+pay>1e9)return fail('Versa parte del borsello in banca prima di riscuotere.');
+      if(t.goal.kind==='deliver'&&!Inventory.take(s,t.goal.item,BigInt(t.goal.amount)))return fail('Ti manca ancora qualcosa da consegnare.');
+      // Prima si chiude la richiesta, poi si paga: nessun doppio pagamento possibile.
+      delete r.active[t.id];r.claimed[t.id]=day;r.done[t.id]=(r.done[t.id]||0)+1;
+      const notes=[];t.complete(s,notes);
+      s.player.gold+=pay;
+      return {ok:true,changed:true,text:'Richiesta completata · '+t.name+' · +'+pay+' Scintille'+(notes.length?' · '+notes.join(' · '):''),xp:12};
+    }
+    return fail('Azione sconosciuta.');
+  }
+  // Avanzamento degli obiettivi a evento, dalla stessa chiamata che aggiorna gli incarichi giornalieri.
+  function log(s,event,amount,meta){
+    const r=s.requests,out=[];
+    if(!r)return out;
+    for(const [id,a] of Object.entries(r.active)){
+      const t=lookup[id];
+      if(t.goal.kind!=='event'||t.goal.event!==event||a.progress>=t.goal.target||t.goal.match&&!t.goal.match(meta||{}))continue;
+      a.progress=Math.min(t.goal.target,a.progress+1);
+      if(a.progress===t.goal.target)out.push('Richiesta pronta · '+t.name+' · '+t.sourceHint.replace(/\.$/,''));
+    }
+    return out;
+  }
+  // Impulso a bassa frequenza: solo le scadenze.
+  function tick(s){
+    const r=s.requests,out=[];
+    if(!r)return out;
+    const day=today(s);
+    for(const [id,a] of Object.entries(r.active)){
+      if(day<=a.until)continue;
+      const t=lookup[id];delete r.active[id];r.claimed[id]=day; // scaduta: pausa come dopo un completamento, senza compenso
+      // Chi aveva chiesto è morto: la richiesta si scioglie senza colpa, come le promesse a Tessa (rev-LW6-M2).
+      if(t.npc&&!npcAlive(s,t.npc)){out.push('Richiesta annullata · '+t.name+' · non c’è più nessuno ad attenderla');continue;}
+      const notes=[];t.fail(s,notes);
+      out.push('Richiesta scaduta · '+t.name+(notes.length?' · '+notes.join(' · '):''));
+    }
+    return out;
+  }
+
+  window.Requests={create,restore,view,command,log,tick,templates:templates.map(t=>t.id)};
+})();
+
+
+(() => {
+  'use strict';
+  /* Identità della stirpe (Living World 2.0, incremento 4). Nessuna regola nuova: rende visibili i vantaggi e i limiti che
+     il gioco applica già e li collega alle attività esistenti. I valori si leggono dalle stesse funzioni usate dal motore
+     (profili dei bisogni di Daily, attacco naturale di Growth.strike, maturità di Society, dono generico `passive` della
+     stirpe); i doni speciali delle nove stirpi originali sono scritti nel motore come costanti e qui sono descritti con i loro
+     numeri: tests/verifica-stirpi.cjs controlla che descrizione e comportamento coincidano.
+     Prototipo con opportunità e difficoltà dedicate: Slime di rugiada, Goblin dei rovi, Viverna di brina. */
+  const gifts={ // engine.js: pozione, uccisione, schivata, mana, danni (righe citate nei commenti della prova)
+    slime:'Una pozione ti cura il 67% della vitalità massima (le altre stirpi il 48%).',
+    goblin:'Ogni creatura vinta ti lascia 1 Scintilla in più.',
+    wolf:'La schivata si ricarica in 0,95 s invece di 1,5 s.',
+    elf:'Rigeneri 2,5 mana al secondo invece di 1,65.',
+    spirit:'Durante la schivata resti intangibile per 0,55 s invece di 0,34 s.',
+    vampire:'Ogni creatura vinta ti restituisce 5 punti vita.',
+    demon:'In mischia infliggi ×1,2 ai nemici sotto metà vita.',
+    drake:'I colpi magici ti fanno 3 danni in meno; al primo stadio il morso diventa un soffio a distanza.',
+    secret:'Ogni creatura vinta ti restituisce 4 punti mana.'
+  };
+  const statNames={hp:'vitalità massima',mp:'mana massimo',atk:'attacco',def:'difesa',speed:'velocità'};
+  const needNames={hunger:'Fame',thirst:'Sete',energy:'Stanchezza',cold:'Freddo',heat:'Caldo'};
+  const fmt=n=>String(Math.round(n*100)/100).replace('.',',');
+  const has=(s,id,n=1n)=>Inventory.quantity(s,id)>=n;
+
+  function giftText(race){
+    if(gifts[race.id])return gifts[race.id];
+    const [key,value]=race.passive||[];
+    return key?'+'+value+' '+(statNames[key]||key)+'.':'Nessun dono numerico oltre a quanto descritto.';
+  }
+  function needsProfile(race){
+    const r=Daily.racial(race);
+    return Object.entries(needNames).map(([key,label])=>{
+      const v=r[key],delta=Math.round((v-1)*100);
+      return {key,label,factor:v,text:label+' ×'+fmt(v)+(Math.abs(delta)<3?' (come la media)':delta<0?' ('+Math.abs(delta)+'% in meno)':' ('+delta+'% in più)')};
+    });
+  }
+  function attackProfile(s){
+    const race=Game.races.find(r=>r.id===s.player.race);
+    const a=Growth.strike(s.player.growth,race,s.player),ranged=a.style==='spit';
+    return {name:a.name,reach:a.reach,damage:a.damage,ranged,
+      text:a.name+' · portata '+a.reach+' px · forza ×'+fmt(a.damage)+(ranged?' · colpo a distanza':' · colpo ravvicinato'),
+      boss:ranged?'Colpisci da lontano: la guardia adattiva dei boss, che riduce del 16% i colpi ravvicinati, non riduce i tuoi.':
+        'Colpisci da vicino: quando un boss si mette in guardia i tuoi colpi ravvicinati perdono il 16%; allontanati o cambia ritmo.'};
+  }
+  // Predisposizione: pesa sul ramo d'assalto (Forza, Destrezza, Magia) o su quello di sostegno; contano anche le abitudini.
+  function branchHint(s,race,bio){
+    const side=['Forza','Destrezza','Magia'].includes(bio.aptitude)?0:1;
+    const forms=race.forms||[],name=forms[side]?.name||forms[side]?.[0]||(side?'ramo di sostegno':'ramo d’assalto');
+    return 'La predisposizione ('+bio.aptitude+') pesa verso '+name+'; contano anche scontri, magie, mestieri e tempo nel territorio affine ('+bio.affinity+').';
+  }
+
+  // Opportunità e difficoltà dedicate, con lo stato attuale del personaggio e le attività collegate.
+  function prototype(s,race){
+    const p=s.player,d=Daily.racial(race.id),list=[];
+    const offer=()=>{try{return Daily.view(s).quests.find(q=>q.category==='Evento');}catch{return null;}};
+    const request=id=>window.Requests?.view(s).find(r=>r.id===id);
+    if(race.id==='slime'){
+      const tessa=window.WorldMemory?.merchantView(s);
+      list.push({kind:'Opportunità',title:'Pozioni più efficaci',text:'Una pozione ti cura il 67% della vitalità invece del 48%. Ivo distilla due pozioni con 2 erbe e 1 minerale; Tessa le vende a '+Game.rules.potionPrice+' Scintille'+(tessa?.reserve.open?' e ne tiene una da parte per te a emporio chiuso':' e, quando si fiderà di te, ne terrà una da parte')+'.',status:'Pozioni con te: '+p.potions});
+      list.push({kind:'Opportunità',title:'Viaggi con poche provviste',text:'Fame ×'+fmt(d.hunger)+' ed energia ×'+fmt(d.energy)+': ti stanchi e ti affami più lentamente delle altre stirpi.',status:'Fame '+Math.round(s.daily?.hunger??100)+' · energia '+Math.round(s.daily?.energy??100)});
+      list.push({kind:'Difficoltà',title:'Sete e sbalzi di temperatura',text:'Sete ×'+fmt(d.thirst)+', freddo ×'+fmt(d.cold)+', caldo ×'+fmt(d.heat)+': riempi la borraccia alla fonte della locanda (fino a 3) e porta una mantella di lana per il freddo.',
+        status:'Borracce '+Inventory.quantity(s,'water')+' · mantella '+(has(s,'woolcloak')?'sì':'no')});
+    }else if(race.id==='goblin'){
+      const o=offer(),guild=s.guild?.active;
+      list.push({kind:'Opportunità',title:'Mani svelte nella caccia',text:'Ogni creatura vinta ti lascia 1 Scintilla in più: rende di più nelle cacce, come «Impronte vicino a Vela» (offerta del giorno quando i lupi si fanno vicini) e gli incarichi di caccia della gilda.',
+        status:'Creature vinte '+p.kills+' · Scintille in più ricevute '+p.kills+(o?.id==='patrol'?' · oggi c’è «Impronte vicino a Vela»':'')+(guild?.type==='hunt'?' · caccia della gilda in corso':'')});
+      list.push({kind:'Opportunità',title:'Destrezza e mestieri',text:'La predisposizione alla Destrezza rende più probabili i talenti legati alla destrezza e spinge verso il ramo d’assalto; forgia, cucito e lavori di bottega allenano la Destrezza.',
+        status:'Fabbro livello '+Life.level(s,'smith')});
+      list.push({kind:'Difficoltà',title:'Nessun vantaggio sui bisogni',text:'Fame, sete, stanchezza e clima pesano come per la media delle stirpi, e la spazzata è un colpo ravvicinato: contro un boss in guardia perde il 16%.',status:''});
+    }else if(race.id==='wyvern'){
+      const o=offer(),wool=request('wool-cloaks');
+      list.push({kind:'Opportunità',title:'Soffio a distanza contro i boss',text:'Il Soffio di nevischio colpisce da 65 px come un proiettile: la guardia adattiva dei boss non lo riduce.',status:''});
+      list.push({kind:'Opportunità',title:'A tuo agio nel caldo',text:'Caldo ×'+fmt(d.heat)+' e affinità con la Cava delle Braci: miniera e forgia senza patire il calore. Al borgo, l’offerta «Minerale per il banco» chiede proprio minerale.',
+        status:o?.id==='stone'?'Oggi c’è «Minerale per il banco»':'Offerta del giorno: '+(o?.name||'nessuna')});
+      list.push({kind:'Difficoltà',title:'Il freddo ti colpisce di più',text:'Freddo ×'+fmt(d.cold)+': sul passo di Nordharyn (−28°) cuci una mantella di lana al banco di Ivo (2 lana), che riduce il freddo del 30%. Ivo stesso, quando arriva il freddo, cerca lana per le mantelle.',
+        status:'Mantella '+(has(s,'woolcloak')?'sì':'no')+' · lana '+Inventory.quantity(s,'wool')+(wool?' · richiesta di Ivo: '+({open:'disponibile',active:'in corso',ready:'pronta',rest:'completata di recente',closed:'non ora'}[wool.state]):'')});
+    }
+    return list;
+  }
+
+  function view(s){
+    if(!s?.player)return null;
+    const race=Game.races.find(r=>r.id===s.player.race);
+    if(!race)return null;
+    const bio=Growth.biology(race.id),mature=window.Society?.mature?Society.mature(s):null;
+    return {id:race.id,name:race.name,rarity:race.rarity,chance:fmt(race.weight)+'%',
+      gift:giftText(race),numericGift:Object.hasOwn(gifts,race.id),attack:attackProfile(s),needs:needsProfile(race.id),
+      insulation:'Con una mantella di lana nello zaino il freddo pesa il 30% in meno.',
+      bio,branch:branchHint(s,race,bio),
+      courtship:mature?(mature.ready?'Puoi proporre un corteggiamento a un abitante amico.':mature.reason):'',
+      prototype:prototype(s,race)};
+  }
+  window.Lineage={view,gifts};
+})();
+
+
+(() => {
+  'use strict';
+  /* Voci e fama regionale (Living World 2.0, incremento 5). Le imprese importanti del giocatore (aiuti, parola mancata, ordini
+     dell'armeria, contratti di carico, richieste del mondo) diventano notizie che partono dal mercato del luogo e viaggiano
+     lungo le rotte commerciali già esistenti (MarketFlows: giorni di viaggio delle carovane); arrivano in ogni continente dopo
+     il percorso più breve. Nessuno sa una notizia prima che arrivi.
+     Ogni continente le pesa con regole proprie e parametrizzate (che cosa vi è stimato o mal visto); la fama decade nel tempo.
+     Quando una notizia nata altrove arriva a Vela, Tessa, Ivo o Nerea la ricordano «per sentito dire» (memoria del mondo,
+     peso minore): un'impresa lontana cambia, dopo giorni, ciò che accade al borgo.
+     Tutto si risolve al cambio di giorno (impulso a bassa frequenza), senza simulare NPC lontani. Dati in `s.renown`
+     (schema 1); il ripristino scarta voci non valide e non rifiuta mai il salvataggio. */
+  const SCHEMA=1,MAX_DEEDS=40,HALF_LIFE=20;
+  // Regole regionali: peso di ogni tipo di impresa (positiva) e della parola mancata (negativa), per continente.
+  const realms={
+    vela:{continent:'Vaelthoria',culture:'Borghi della comunità',community:2,craft:1,commerce:1,broken:3,note:'Qui conta chi aiuta il borgo nei momenti di bisogno.'},
+    filoni:{continent:'Nordharyn',culture:'Popolo dei filoni',community:1,craft:3,commerce:1,broken:2,note:'Qui si stima chi lavora bene il metallo.'},
+    velaris:{continent:'Myrathen',culture:'Città delle botteghe',community:1,craft:1,commerce:2,broken:2,note:'Qui si stimano i commerci onesti fra le botteghe.'},
+    namar:{continent:'Voryndhal',culture:'Savane dei granai',community:2,craft:1,commerce:1,broken:2,note:'Qui conta chi sostiene le comunità.'},
+    calis:{continent:'Azheryon',culture:'Porti delle Sette Vele',community:1,craft:1,commerce:3,broken:3,note:'Qui conta la parola data nei carichi e nei contratti.'}
+  };
+  const kinds=['community','craft','commerce'];
+  // Chi, al Borgo di Vela, si interessa a quale tipo di notizia lontana.
+  const listeners={commerce:'merchant',craft:'smith',community:'elder'};
+  const own=(o,k)=>!!o&&Object.hasOwn(o,k);
+  const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+  const int=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+  const today=s=>Calendar.absoluteDays(s.calendar,s.time);
+
+  function create(){return {schema:SCHEMA,seq:0,deeds:[]};}
+  function restore(raw,s){
+    const r=create();
+    if(!object(raw)||raw.schema!==SCHEMA)return r;
+    const now=s?.calendar?today(s):Infinity;
+    if(int(raw.seq,0,1e9))r.seq=raw.seq;
+    if(Array.isArray(raw.deeds))for(const d of raw.deeds.slice(-MAX_DEEDS)){
+      if(object(d)&&int(d.id,0,r.seq)&&kinds.includes(d.kind)&&(d.sign===1||d.sign===-1)&&own(realms,d.market)&&int(d.day,0,now)&&
+        typeof d.text==='string'&&d.text.length<=160&&typeof d.heard==='boolean'&&!r.deeds.some(x=>x.id===d.id))
+        r.deeds.push({id:d.id,kind:d.kind,sign:d.sign,market:d.market,day:d.day,text:d.text,heard:d.heard||d.market==='vela'}); // rev-LW6-M6
+    }
+    return r;
+  }
+  const state=s=>s.renown||(s.renown=create());
+
+  // Giorni di viaggio di una notizia fra due mercati: percorso più breve sulle rotte commerciali.
+  let cache=null;
+  function distances(){
+    if(cache)return cache;
+    const ids=Object.keys(realms),edges=MarketFlows.routesFor(Economy.profiles),out={};
+    for(const from of ids){
+      const dist=Object.fromEntries(ids.map(id=>[id,id===from?0:Infinity])),left=new Set(ids);
+      while(left.size){
+        let u=null;for(const id of left)if(u===null||dist[id]<dist[u])u=id;
+        left.delete(u);
+        for(const [a,b,days] of edges){const v=a===u?b:b===u?a:null;if(v&&dist[u]+days<dist[v])dist[v]=dist[u]+days;}
+      }
+      out[from]=dist;
+    }
+    return cache=out;
+  }
+  const arrival=(deed,market)=>deed.day+distances()[deed.market][market];
+
+  // Registra un'impresa (dagli altri moduli). Una sola per tipo, segno e luogo nello stesso giorno.
+  function deed(s,{kind,sign=1,market,text}){
+    if(!kinds.includes(kind)||!own(realms,market)||typeof text!=='string')return null;
+    const r=state(s),day=today(s);
+    if(r.deeds.some(d=>d.kind===kind&&d.sign===sign&&d.market===market&&d.day===day))return null;
+    const d={id:++r.seq,kind,sign,market,day,text:text.slice(0,160),heard:market==='vela'};
+    r.deeds.push(d);
+    if(r.deeds.length>MAX_DEEDS)r.deeds.splice(0,r.deeds.length-MAX_DEEDS);
+    return d;
+  }
+  const weightOf=(realm,d)=>d.sign<0?-realm.broken:realm[d.kind];
+
+  function view(s){
+    const r=state(s),day=today(s);
+    return Object.entries(realms).map(([market,realm])=>{
+      let score=0;const known=[],coming=[];
+      for(const d of r.deeds){
+        const at=arrival(d,market);
+        if(at<=day){score+=weightOf(realm,d)*Math.pow(.5,(day-at)/HALF_LIFE);known.push({text:d.text,day:at+1,origin:realms[d.market].continent,bad:d.sign<0});}
+        else coming.push({text:d.text,day:at+1,origin:realms[d.market].continent});
+      }
+      score=Math.round(score*10)/10;
+      const level=score<=-2?'Malvisto':score<1?'Sconosciuto':score<4?'Se ne parla':'Rinomato';
+      return {market,continent:realm.continent,culture:realm.culture,note:realm.note,score,level,
+        known:known.slice(-3).reverse(),coming:coming.sort((a,b)=>a.day-b.day).slice(0,3)};
+    });
+  }
+  // Al cambio di giorno: le notizie nate lontano che sono arrivate a Vela diventano ricordi «per sentito dire».
+  function tick(s){
+    const r=s.renown,out=[];
+    if(!r)return out;
+    const day=today(s);
+    for(const d of r.deeds){
+      if(d.heard||arrival(d,'vela')>day)continue;
+      d.heard=true;
+      const npc=listeners[d.kind],kind=d.sign<0?'heard-blame':'heard-praise';
+      if(window.WorldMemory?.note(s,npc,kind,{source:'rumor',day:arrival(d,'vela')}))
+        out.push('A Vela arriva una voce da '+realms[d.market].continent+' · '+WorldMemory.people[npc].name+' ne ha sentito parlare');
+    }
+    return out;
+  }
+
+  window.Renown={create,restore,deed,view,tick,arrival,realms};
 })();
 
 
@@ -14991,6 +15950,7 @@ window.Lantern = (() => {
   const charter='velaris-staff-guild';
   const profilesBySeed=new Map();
   const cached=new WeakMap();
+  const legStores=new WeakMap();
   const own=(o,k)=>o!=null&&Object.hasOwn(o,k);
   const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
   const finite=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;
@@ -15097,7 +16057,11 @@ window.Lantern = (() => {
     if(!ext)return null;
     const old=cached.get(key);
     if(old?.ext===ext)return old;
-    const data={ext,routes:new Map(),places:null,near:null};
+    // PERF-004: le tratte dipendono solo dalla mappa (ext), non dalla partita: si conservano per mappa, così restano valide
+    // anche dopo un caricamento nella stessa sessione. legs: tratte in forma compatta; warm: calcolo anticipato in corso.
+    let store=legStores.get(ext);
+    if(!store){store={legs:new Map(),legDay:-1,seenDay:-1,warmed:new Set()};legStores.set(ext,store);}
+    const data={ext,routes:new Map(),places:null,near:null,store,legs:store.legs,warm:null};
     cached.set(key,data);
     return data;
   }
@@ -15203,6 +16167,47 @@ window.Lantern = (() => {
     }
     return room;
   }
+  /* PERF-003: vicino più prossimo esatto su una griglia locale delle soste occupate. Prima ogni candidata misurava la distanza
+     da tutte le soste occupate vicine (circa 11,6 milioni di distanze per un giorno con 500 residenti). Restituisce lo stesso
+     valore di closestStop: la distanza minima esatta (stessa funzione distance) oppure, se esiste una sosta entro `minimum`,
+     un valore non superiore a `minimum`, che per chi chiama equivale. Le celle si visitano ad anelli crescenti e la ricerca si
+     ferma quando nessuna sosta non ancora vista può essere più vicina: dopo l'anello k ogni altra sosta dista almeno k·cella. */
+  const nearCell=16;
+  function nearGrid(busy){
+    const grid=new Map();
+    let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+    for(const p of busy){
+      const x=Math.floor(p.x/nearCell),y=Math.floor(p.y/nearCell),key=x*65536+y;
+      let list=grid.get(key);
+      if(!list){list=[];grid.set(key,list);}
+      list.push(p);
+      if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;
+    }
+    return {grid,minX,maxX,minY,maxY,size:busy.length};
+  }
+  function nearestStop(near,point,minimum){
+    if(!near.size)return Infinity;
+    const qx=Math.floor(point.x/nearCell),qy=Math.floor(point.y/nearCell);
+    const limit=Math.max(qx-near.minX,near.maxX-qx,qy-near.minY,near.maxY-qy);
+    // Gli anelli più vicini del riquadro delle celle occupate sono vuoti: si parte dal primo che può contenerne.
+    const first=Math.max(0,near.minX-qx,qx-near.maxX,near.minY-qy,qy-near.maxY);
+    let room=Infinity;
+    for(let k=first;k<=limit;k++){
+      for(let y=qy-k;y<=qy+k;y++){
+        const edge=y===qy-k||y===qy+k;
+        for(let x=qx-k;x<=qx+k;x+=edge?1:2*k){
+          const list=near.grid.get(x*65536+y);
+          if(list)for(const other of list){
+            const d=distance(other,point);
+            if(d<room){room=d;if(room<=minimum)return room;}
+          }
+          if(k===0)break;
+        }
+      }
+      if(room<=k*nearCell)return room;
+    }
+    return room;
+  }
   function assignStop(runtime,job,from,to,base,bias){
     const {cells,busy}=job;
     const cx=Math.floor(base.x/neighborRadius),cy=Math.floor(base.y/neighborRadius);
@@ -15217,8 +16222,10 @@ window.Lantern = (() => {
           if(o.from<to&&from<o.to&&distance(o.point,base)<neighborRadius)busy.push(o.point);
       }
     }
+    // Prima verifica con la scansione lineare (caso più comune: la sosta è libera); la griglia solo se servono candidate.
     let pick=base,best=closestStop(busy,base,-1);
     if(best>=gap)return pick;
+    const near=nearGrid(busy),nearest=(q,minimum)=>nearestStop(near,q,minimum);
     const q={x:0,y:0};
     // Stesso ordine dei candidati di sempre, con la distanza minore già nota per la posizione iniziale.
     for(const ring of rings){
@@ -15226,7 +16233,7 @@ window.Lantern = (() => {
       for(let i=0;i<ring.length;i++){
         const o=ring[(start+i)%ring.length];
         q.x=base.x+o.x;q.y=base.y+o.y;
-        const room=closestStop(busy,q,best);
+        const room=nearest(q,best);
         if(room<=best||!checkPathPoint(runtime,q.x,q.y)||!straight(runtime,base,q))continue;
         best=room;pick={...base,x:q.x,y:q.y};
         if(room>=gap)return pick;
@@ -15234,7 +16241,7 @@ window.Lantern = (() => {
     }
     for(const q of runtime.places.nodes){
       if(distance(q,base)>130)continue;
-      const room=closestStop(busy,q,best);
+      const room=nearest(q,best);
       if(room<=best||!route(runtime,base,q))continue;
       best=room;pick={...base,x:q.x,y:q.y};
       if(room>=gap)break;
@@ -15265,7 +16272,8 @@ window.Lantern = (() => {
       job.index++;job.stop=0;job.plan=null;
     }
   }
-  const prewarmMinute=22*60,stopsPerFrame=8,prewarmMs=2;
+  // PERF-002: al massimo 8 soste e circa 2 ms per fotogramma. Dal PERF-003 la preparazione non aspetta più le 22:00 (vedi backgroundWork).
+  const stopsPerFrame=8,prewarmMs=2;
   function prepareNextDay(s,runtime,stamp){
     const d=Math.floor(stamp/1440)+1;
     if(runtime.nextPlans?.day===d)return;
@@ -15317,10 +16325,36 @@ window.Lantern = (() => {
     for(let i=0;i<=steps;i++)if(!checkPathPoint(runtime,a.x+(b.x-a.x)*i/steps,a.y+(b.y-a.y)*i/steps))return false;
     return true;
   }
+  const legKey=(a,b)=>[a.x,a.y,b.x,b.y].join('/');
+  // PERF-004: una tratta calcolata si conserva come coppie x,y a doppia precisione (stessi numeri, quindi stesso risultato).
+  // Invariante: le tappe dei piani hanno coordinate intere (porte, punti del tracciato, sidestep arrotondato), quindi la
+  // memoria interna di ext.path, a chiavi arrotondate, non rende il risultato dipendente dall'ordine delle chiamate.
+  function pack(result){
+    if(!result)return null;
+    const pts=new Float64Array(result.points.length*2);
+    result.points.forEach((q,i)=>{pts[2*i]=q.x;pts[2*i+1]=q.y;});
+    return pts;
+  }
+  function unpack(pts){
+    if(!pts)return null;
+    const points=[],lengths=[0];
+    for(let i=0;i<pts.length;i+=2)points.push({x:pts[i],y:pts[i+1]});
+    for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+distance(points[i-1],points[i]));
+    return {points,lengths,sum:lengths.at(-1)};
+  }
   function route(runtime,a,b){
     if(distance(a,b)<1)return {points:[a],sum:0,lengths:[0]};
-    const key=[a.x,a.y,b.x,b.y].join('/');
+    const key=legKey(a,b);
     if(runtime.routes.has(key))return runtime.routes.get(key);
+    const kept=runtime.legs.get(key);
+    const result=kept?unpack(kept.pts):findRoute(runtime,a,b);
+    if(!kept)runtime.legs.set(key,{day:Math.max(runtime.store.legDay,runtime.store.seenDay),pts:pack(result)});
+    runtime.routes.set(key,result);
+    if(runtime.routes.size>380)runtime.routes.delete(runtime.routes.keys().next().value);
+    return result;
+  }
+  // Ricerca vera e propria (invariata): percorso della mappa, controllo di ogni tratto, lunghezze cumulative.
+  function findRoute(runtime,a,b){
     const out=runtime.ext.path?.(a,b,5);
     const given=Array.isArray(out)?out:out?.points;
     let points=given?.map(rawPoint).filter(Boolean)||[];
@@ -15332,10 +16366,58 @@ window.Lantern = (() => {
     }
     const lengths=[0];
     for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+distance(points[i-1],points[i]));
-    const result=points.length?{points,lengths,sum:lengths.at(-1)}:null;
-    runtime.routes.set(key,result);
-    if(runtime.routes.size>380)runtime.routes.delete(runtime.routes.keys().next().value);
-    return result;
+    return points.length?{points,lengths,sum:lengths.at(-1)}:null;
+  }
+  /* PERF-004: dopo un salto di tempo (sonno, uscita da un edificio, ore che passano in città) ogni residente in cammino
+     chiedeva il suo percorso nello stesso fotogramma (200 percorsi con 500 residenti). Qui, nei fotogrammi tranquilli e con un
+     limite di tempo, si calcolano in anticipo le tratte dei piani già pronti: prima quelle del giorno corrente, cominciando dai
+     residenti vicini al giocatore, poi quelle del giorno dopo appena il piano di domani è pronto (vedi backgroundWork). Stessa funzione di ricerca,
+     stessi risultati: cambia solo quando vengono calcolati. I piani non vengono mai creati qui (resta compito di PERF-002/003). */
+  const warmMs=1,warmSkips=600;
+  function warmJob(runtime,d,plans){
+    const near=runtime.near?.day===d?runtime.near.possible.map(x=>x.p.id):[];
+    const ids=[...new Set([...near,...plans.keys()])];
+    return {day:d,plans,ids,index:0,stop:1};
+  }
+  // Nuovo giorno: restano solo le tratte di oggi e di domani (chiamata a ogni fotogramma dal lavoro di fondo: costo nullo
+  // se il giorno non è cambiato).
+  function pruneLegs(runtime,d){
+    const store=runtime.store;
+    if(store.legDay===d)return;
+    store.legDay=d;
+    for(const [key,leg] of runtime.legs)if(leg.day<d)runtime.legs.delete(key);
+    for(const x of store.warmed)if(x<d)store.warmed.delete(x);
+    if(runtime.warm?.day<d)runtime.warm=null;
+  }
+  function warmRoutes(s,runtime){
+    const d=day(s);
+    const warmed=runtime.store.warmed;
+    pruneLegs(runtime,d);
+    let job=runtime.warm;
+    if(!job||job.done){
+      if(job?.done)warmed.add(job.day);
+      if(!warmed.has(d)&&runtime.plansDay===d&&runtime.plans)job=warmJob(runtime,d,runtime.plans);
+      else if(!warmed.has(d+1)&&runtime.nextPlans?.day===d+1)job=warmJob(runtime,d+1,runtime.nextPlans.plans);
+      else{runtime.warm=null;return;}
+      runtime.warm=job;
+    }
+    const timer=window.performance,start=timer?.now();
+    for(let skips=0;job.index<job.ids.length;){
+      const plan=job.plans.get(job.ids[job.index]),list=plan?.schedule;
+      if(!list||job.stop>=list.length){job.index++;job.stop=1;continue;}
+      const a=list[job.stop-1].point,b=list[job.stop].point;job.stop++;
+      if(distance(a,b)<1)continue;
+      const key=legKey(a,b),kept=runtime.legs.get(key);
+      if(kept||runtime.routes.has(key)){
+        if(kept)kept.day=Math.max(kept.day,job.day);
+        else runtime.legs.set(key,{day:job.day,pts:pack(runtime.routes.get(key))});
+        if(++skips>=warmSkips)break;
+        continue;
+      }
+      runtime.legs.set(key,{day:job.day,pts:pack(findRoute(runtime,a,b))});
+      if(!timer||timer.now()-start>=warmMs)break;
+    }
+    if(job.index>=job.ids.length)job.done=true;
   }
 
   function direction(a,b){
@@ -15372,6 +16454,7 @@ window.Lantern = (() => {
     const runtime=useRuntime(s);
     if(!runtime)return [];
     const region=s.region,kind=interiorKind(region),now=clock(s),near=runtime.near,d=Math.floor(now/1440);
+    runtime.store.seenDay=Math.max(runtime.store.seenDay,d); // giorno delle tratte calcolate qui prima del primo calcolo anticipato
     const localMinute=((now%1440)+1440)%1440;
     const tag=kind||cityId;
     if(!near||near.tag!==tag||near.day!==d||Math.abs(near.at-now)>.6||distance(near,s.player)>98){
@@ -15412,6 +16495,18 @@ window.Lantern = (() => {
     s.urban.people[id]=values.slice(-8);
     return true;
   }
+  /* Mestiere del residente → categoria dei flussi economici (solo lettura da `Economy.flowReport`): ECO-003. */
+  const tradeOf={'Cuoca':'baker','Birraio':'baker','Orticoltrice':'farmer','Erborista':'herbalist','Carpentiere':'carpenter',
+    'Maestra d’acqua':'wellkeeper'};
+  function tradeLink(s,profession){
+    const job=own(tradeOf,profession)?tradeOf[profession]:null;
+    if(!job||!window.Economy?.flowReport)return null;
+    let row;
+    try{row=window.Economy.flowReport(s)?.work?.velaris?.find(r=>r.job===job);}catch(error){return null;}
+    if(!row)return null;
+    const effort=row.effort,mood=effort>=1300?'scorte scarse: lavora a pieno ritmo':effort>=1050?'scorte sotto l’obiettivo: lavora con più impegno':effort<=300?'scorte abbondanti: rallenta la produzione':'scorte nella norma';
+    return {job,group:row.name,workers:row.workers,effort,text:row.name+' di Velaris ('+row.workers+') · '+mood};
+  }
   function expose(s,o){
     const {p,plan,status,point}=o;
     const recall=memories(s,p.id);
@@ -15419,7 +16514,7 @@ window.Lantern = (() => {
       activity:status.activity,home:plan?.home.name||'Velaris',work:plan?.work.name||p.profession,
       schedule:plan?.schedule.map(x=>({at:clockLabel(x.at),label:x.label,where:x.point.name}))||[],
       memories:recall,trust:recall.reduce((sum,m)=>sum+(m.kind==='gift'?2:1),0),
-      region:point?s.region:null,point,moving:!!status.moving};
+      trade:tradeLink(s,p.profession),region:point?s.region:null,point,moving:!!status.moving};
   }
   function selectedView(s,id,local){
     const existing=local.find(x=>x.p.id===id);
@@ -15449,14 +16544,28 @@ window.Lantern = (() => {
     stock[id]-=Number(delivered);
   }
 
-  function tick(s,delta,worldAccess){
-    if(delta>0&&s?.urban&&present(s.region)){
-      const stamp=clock(s);
-      if(stamp%1440>=prewarmMinute){
-        const runtime=useRuntime(s);
-        if(runtime)prepareNextDay(s,runtime,stamp);
-      }
+  /* Lavoro di fondo, al massimo un compito per fotogramma (PERF-002, PERF-003, PERF-004). In città: il piano di oggi se manca,
+     poi le tratte di oggi, poi il piano di domani (PERF-003: appena la città è tranquilla, non più solo dalle 22:00, così il
+     sonno a qualunque ora trova il giorno pronto), poi le tratte di domani. Fuori città, solo se la città è già stata visitata
+     in questa partita (mai generare la sua mappa nel mondo aperto): il piano di oggi se il giorno è cambiato e quello di domani,
+     così rientrare non costa più il piano intero. Stessa funzione di preparazione e stesse regole: i piani sono identici. */
+  function backgroundWork(s){
+    const inside=present(s.region),runtime=inside?useRuntime(s):cached.get(s.urban);
+    if(!runtime)return;
+    const stamp=clock(s),d=Math.floor(stamp/1440),late=stamp-d*1440>=22*60,tomorrow=runtime.nextPlans?.day===d+1;
+    pruneLegs(runtime,d);
+    if(runtime.plansDay!==d){
+      if(runtime.nextPlans?.day===d){spread(s,runtime,d);return;} // piano già pronto: si adotta (è il compito del fotogramma)
+      else{prepareNextDay(s,runtime,stamp-1440);return;}
     }
+    // Dalle 22:00 il piano di domani ha la precedenza (deve essere pronto a mezzanotte, come in PERF-002).
+    if(late&&!tomorrow){prepareNextDay(s,runtime,stamp);return;}
+    if(inside&&!runtime.store.warmed.has(d)){warmRoutes(s,runtime);return;}
+    if(!tomorrow){prepareNextDay(s,runtime,stamp);return;}
+    if(inside)warmRoutes(s,runtime);
+  }
+  function tick(s,delta,worldAccess){
+    if(delta>0&&s?.urban)backgroundWork(s);
     if(!s?.urban||s.urban.pulse>s.time)return [];
     const state=s.urban,city=state.city,now=day(s);
     state.pulse=s.time+3;
@@ -15638,7 +16747,7 @@ window.Lantern = (() => {
       hp:stats[0],mp:stats[1],atk:stats[2],def:stats[3],speed:stats[4]});
   }
   lineage('slime','Slime di rugiada','Comune',30,[88,37,9,3,80],'Corpo poroso. La linfa delle pozioni ti cura più a fondo.','Custodisce un seme di luce dentro una goccia trasparente.',['Bolla di rugiada','bolt'],[['Slime delle maree','Cresta di marea','fan'],['Slime di quarzo','Pelle cristallina','ward']]);
-  lineage('goblin','Goblin dei rovi','Comune',25,[82,32,11,3,86],'Mani svelte. Ogni creatura vinta lascia una Scintilla aggiuntivo.','Gli abitanti delle siepi intrecciano spine persino nei lacci degli stivali.',['Falcetto ricurvo','cleave'],[['Hobgoblin','Falce a mezzaluna','cleave'],['Goblin Sciamano','Nodo di spine','snare']]);
+  lineage('goblin','Goblin dei rovi','Comune',25,[82,32,11,3,86],'Mani svelte. Ogni creatura vinta lascia una Scintilla aggiuntiva.','Gli abitanti delle siepi intrecciano spine persino nei lacci degli stivali.',['Falcetto ricurvo','cleave'],[['Hobgoblin','Falce a mezzaluna','cleave'],['Goblin Sciamano','Nodo di spine','snare']]);
   lineage('wolf','Lupo runico','Rara',16,[84,33,12,2,95],'Passo di vento. La tua schivata si ricarica più in fretta.','Una runa appare sul suo manto ogni volta che riconosce una nuova stella.',['Artiglio di bora','cleave'],[['Lupo della tramontana','Zanne di tramontana','fan'],['Lupo polare','Luna del branco','familiar']]);
   lineage('elf','Elfo del salice','Rara',14,[76,47,10,3,88],'Radici interiori. Rigeneri più mana nel tempo.','Le sue foglie argentate vibrano quando una promessa viene mantenuta.',['Sigillo di salice','snare'],[['Arciere del plenilunio','Pioggia lunare','fan'],['Custode di linfa','Risveglio del salice','bloom']]);
   lineage('spirit','Spirito di lume','Epica',6,[68,58,11,2,93],'Velo incorporeo. Ogni schivata protegge più a lungo.','Una luce dispersa ritrova un corpo seguendo le campane del borgo.',['Lanterna errante','familiar'],[['Fuoco delle comete','Coda di cometa','burst'],['Lanterna ancestrale','Stella compagna','familiar']]);
@@ -15736,7 +16845,7 @@ window.Lantern = (() => {
   function record(event,amount=1,info={},practice=amount){
     const context={region:s.region,...info};
     const growthEvent={fish:'harvest',forge:'craft',sow:'field',reap:'field',care:'livestock',ranch:'livestock',cook:'craft',sew:'craft'}[event]||event;
-    announce([...Growth.record(s.player.growth,growthEvent,practice,context),...Life.record(s,event,amount,context),...Daily.log(s,event,amount,context)]);
+    announce([...Growth.record(s.player.growth,growthEvent,practice,context),...Life.record(s,event,amount,context),...Daily.log(s,event,amount,context),...Requests.log(s,event,amount,context)]);
     announce(Reputation.record(s,event,context));
     const notice=Guild.record(s,event,amount,context);
     if(notice)emit('toast',notice);
@@ -15808,6 +16917,10 @@ window.Lantern = (() => {
     s.reputation=Reputation.restore(undefined,s);
     s.urban=UrbanLife.create(seed);
     s.cityWorks=UrbanServices.create();
+    s.memory=WorldMemory.create();
+    s.careers=Careers.create();
+    s.requests=Requests.create();
+    s.renown=Renown.create();
     p.hp=stats().hpMax;p.mp=stats().mpMax;
     resetTransient();save();return true;
   }
@@ -15845,7 +16958,9 @@ window.Lantern = (() => {
     if(equippedSlot>=0&&!p.slots.includes(form.skill))p.slots[equippedSlot]=form.skill;
     p.hp=stats().hpMax;p.mp=stats().mpMax;
     ring(p.x,p.y,60,'#eec482',null);spark(p.x,p.y,'#ffd5e8',32,null);fx('evolve',{x:p.x,y:p.y,race:p.race});
-    emit('sound','evolve');announce(['Evoluzione · '+form.name,...(notes||[])]);
+    // La tecnica della nuova forma viene nominata con il suo tasto (prima era appresa e assegnata in silenzio).
+    const slotNow=p.slots.indexOf(form.skill),learned='Nuova tecnica · '+skills[form.skill].name+(slotNow>=0?' · tasto '+(slotNow+1):' · assegnala con K');
+    emit('sound','evolve');announce(['Evoluzione · '+form.name,learned,...(notes||[])]);
     return true;
   }
   function npcPoint(id){
@@ -15944,7 +17059,8 @@ window.Lantern = (() => {
     const p=s.player,r=raceBook[p.race],m=s.monsters.find(m=>m.hp>0&&m.engaged&&codex[m.type].boss);
     const location=UrbanWorld.location(s)||(World.landmarks?.length?World.landmarks.reduce((a,b)=>distance(a,p)<distance(b,p)?a:b).name:'Borgo di Vela');
     const calendar=Calendar.view(s.calendar,s.time,s.region);
-    const next=detailed?evolution():null, campaignStage=s.campaign.stage;
+    // `waiting`: requisiti completi ma un boss è ingaggiato, quindi l'evoluzione avverrà a fine scontro (tryEvolution).
+    const plan=detailed?evolution():null,next=plan&&{...plan,waiting:plan.ready&&s.monsters.some(m=>m.hp>0&&m.engaged&&codex[m.type].boss)},campaignStage=s.campaign.stage;
     return {...stats(),race:r,formName:formFor(p)?.name||r.name,objective:objective(),
       region:s.region,regionName:regionInfo(s.region)?.name||'Valle di Lùmora',campaignTitle:chapterNames[campaignStage],campaignStage,
       evolution:next, growth:detailed?Growth.view(p.growth,r,calendar.ageDays*480):{innate:Growth.innate(p.growth)},
@@ -15987,6 +17103,8 @@ window.Lantern = (() => {
     if(p.race==='vampire')p.hp=Math.min(stats().hpMax,p.hp+5);
     if(p.race==='secret')p.mp=Math.min(stats().mpMax,p.mp+4);
     if(m.type==='boss'){s.bossDefeated=true;p.inventory.crown=1;shots=shots.filter(b=>!b.hostile);}
+    // Boss leggendari senza oggetto (Nadir, Nerav): i loro colpi e le aree non feriscono più dopo la vittoria, come per gli altri boss.
+    if(def.boss&&def.legendary&&!def.item){shots=shots.filter(b=>!b.hostile);hazards=[];}
     if(def.item){
       p.inventory[def.item]=1;
       if(s.campaign.stage===def.stage)s.campaign.stage++;
@@ -16093,7 +17211,7 @@ window.Lantern = (() => {
     const p=s.player, near=nearest(p,reach),current=dirVectors[p.dir];
     if(near && (distance(p,near)<21 || (near.x-p.x)*current[0]+(near.y-p.y)*current[1]>-4))p.dir=heading(near.x-p.x,near.y-p.y);
     const [vx,vy]=dirVectors[p.dir],angle=Math.atan2(vy,vx);
-    effects.push({kind:'arc',x:p.x,y:p.y-7,angle,r:reach*.86,ttl:.21,duration:.21,color,tag:fxTag});
+    effects.push({kind:'arc',x:p.x,y:p.y-7,angle,r:reach*.86,ttl:.21,duration:.21,color,tag:fxTag,reach,cone:width});
     let hits=0,boss=false;
     for(const m of s.monsters){
       if(!targetable(m)||distance(p,m)>reach+(codex[m.type].boss?9:0))continue;
@@ -16337,7 +17455,7 @@ window.Lantern = (() => {
     if(!s)return false;
     Inventory.sync(s);
     const p=s.player,inv=p.inventory;
-    const location={accept:'elder',reward:'elder',finish:'elder',buyPotion:'merchant',buyCharm:'merchant',craft:'smith',sideAccept:'smith',sideReward:'smith'}[name];
+    const location={accept:'elder',reward:'elder',finish:'elder',buyPotion:'merchant',buyCharm:'merchant',tieGive:'merchant',tiePromise:'merchant',tieReserve:'merchant',craft:'smith',sideAccept:'smith',sideReward:'smith'}[name];
     const archive=location==='elder'&&elderRecord();
     if(location){
       const nearby=nearNpc(location)||archive&&distance(p,World.points.elder)<=48;
@@ -16368,6 +17486,18 @@ window.Lantern = (() => {
         p.gold-=cost;if(potion)p.potions++;else inv.charm=1;
         record('trade',1,{kind:name});
         text=potion?'Pozione acquistata.':'Talismano acquistato. Puoi equipaggiarlo dall’inventario.';sound='coin';break;}
+      // Memoria del mondo (Living World 2.0): erbe a Tessa durante la carenza, promessa, pozione messa da parte.
+      case 'tieGive':case 'tiePromise':{
+        const r=WorldMemory.command(s,name==='tieGive'?'give':'promise');
+        if(!r.ok)return refuse(r.text);
+        if(r.trade)record('trade',1,r.trade.info);
+        text=r.text;sound=r.sound||'ui';break;}
+      case 'tieReserve':{
+        const r=WorldMemory.reserve(s);
+        if(!r.ok)return refuse(r.text);
+        if(p.gold<rules.potionPrice)return refuse('Scintille insufficienti.');
+        p.gold-=rules.potionPrice;p.potions++;WorldMemory.useReserve(s);record('trade',1,{kind:'buyPotion'});
+        text='Tessa ti porge la pozione che aveva messo da parte per te.';sound='coin';break;}
       case 'craft':
         if(inv.herb<rules.craftHerb||inv.ore<rules.craftOre)return refuse(rules.craftText);
         inv.herb-=rules.craftHerb;inv.ore-=rules.craftOre;p.potions+=2;record('craft',1,{kind:'potion'});text='Ivo ti consegna due pozioni di linfa.';sound='loot';break;
@@ -16396,6 +17526,11 @@ window.Lantern = (() => {
         return applyLife(result);
       }
       case 'economy':return applyLife(Economy.command(s,value));
+      case 'requests':{
+        const result=Requests.command(s,value);
+        if(result?.ok&&value?.op==='claim')announce(Reputation.record(s,'quest-claim'));
+        return applyLife(result);
+      }
       case 'weave':return weave(p,value);
       case 'gear':return applyLife(Gear.command(s,value));
       case 'conflict':return applyLife(Conflicts.command(s,value));
@@ -16459,20 +17594,38 @@ window.Lantern = (() => {
   const patternDistance={stomp:45,hammer:53,nova:83,'nadir-prism':118,'heir-spore':104};
   const patternWind={dash:.65,hammer:.88,slag:.84,forge:.78,shards:.65,shatter:.79,nova:1.1,sigil:.91,constellation:.93,'nadir-prism':1.18,'heir-spore':.86};
   const reactionLines={counter:'Prepara un contrattacco',sidestep:'Cerca spazio per schivare','break-line':'Cambia posizione'};
+  // Perché il nemico reagisce e come rispondere (RPG Evolution, incremento 4): prima si leggeva solo che cosa faceva.
+  const reactionCause={counter:['ha letto i tuoi colpi ravvicinati','esci dal cerchio o cambia ritmo'],sidestep:['ha letto i tuoi colpi a distanza','alterna tecniche e attacchi'],'break-line':['ha letto le tue tecniche ad area','cambia posizione o tecnica']};
   const phaseCooldown=(m,def)=>def.boss?(m.phase===3?.84:m.phase===2?.99:1.44):(def.behavior==='caster'||m.type==='moth'?2:1.25);
+  // Direzioni di ventagli e raffiche, usate sia dal lancio sia dall'avviso (RPG Evolution, incremento 4): stesse formule di prima.
+  const fanAngles=(m,count,spread,start=0)=>{const angle=Math.atan2(m.aimY,m.aimX)+start;return Array.from({length:count},(_,i)=>angle+(i/(count-1)-.5)*spread);};
+  const spreadAngles=(m,count,offset=0)=>Array.from({length:count},(_,i)=>Math.PI*2*i/count+Math.atan2(m.aimY,m.aimX)+offset);
   function fanEnemy(m,count,spread,speed,color,damage,start=0){
-    const angle=Math.atan2(m.aimY,m.aimX)+start;
-    for(let i=0;i<count;i++){
-      const a=angle+(i/(count-1)-.5)*spread;
-      launch(m.x,m.y,[Math.cos(a),Math.sin(a)],'spark',damage,color,true,speed);
-    }
+    for(const a of fanAngles(m,count,spread,start))launch(m.x,m.y,[Math.cos(a),Math.sin(a)],'spark',damage,color,true,speed);
   }
   function spreadEnemy(m,count,speed,color,damage,offset=0){
-    for(let i=0;i<count;i++){
-      const a=Math.PI*2*i/count+Math.atan2(m.aimY,m.aimX)+offset;
-      launch(m.x,m.y,[Math.cos(a),Math.sin(a)],'root',damage,color,true,speed);
-    }
+    for(const a of spreadAngles(m,count,offset))launch(m.x,m.y,[Math.cos(a),Math.sin(a)],'root',damage,color,true,speed);
   }
+  // Proiettili che partiranno a fine preavviso, per pattern (stessi numeri di burstEnemy; controllati da verifica-avvisi.cjs).
+  function volleyAngles(m){
+    switch(m.pattern){
+      case 'roots':return spreadAngles(m,m.phase===2?11:7);
+      case 'shatter':return spreadAngles(m,m.phase===2?14:9);
+      case 'constellation':return [...spreadAngles(m,m.phase===3?17:12,.17),...(m.phase>1?fanAngles(m,5,1.1,.04):[])];
+      case 'shards':return fanAngles(m,m.phase===2?7:5,1.22);
+      case 'forge':return fanAngles(m,7,Math.PI*.81);
+      case 'nadir-prism':return fanAngles(m,m.phase===3?7:5,1.22);
+      case 'shot':return m.type==='shardling'?fanAngles(m,3,.5):[Math.atan2(m.aimY,m.aimX)];
+    }
+    return null;
+  }
+  // Misure degli attacchi dei mostri usate sia dal colpo sia dal suo avviso (RPG Evolution, incremento 2): stessi valori di prima.
+  const stompRadius=(m,def)=>def.boss?(m.phase===2?55:44):m.type==='crystalguard'?36:25;
+  const hammerRadius=m=>m.phase===2?63:51;
+  const dashTime=def=>def.boss?.42:.32;
+  const dashSpeedOf=m=>m.type==='syrava'?231:m.type==='shade'?211:172;
+  const dashReach=def=>def.boss?22:15;
+  let stepDt=1/60; // ultimo passo del motore, solo per disegnare la corsia della carica (non salvato)
   function hazard(x,y,r,duration,damage,color){
     hazards.push({x,y,r,ttl:duration,damage,color,tag:fxTag});
   }
@@ -16492,16 +17645,16 @@ window.Lantern = (() => {
         if(m.type==='shardling')fanEnemy(m,3,.5,106,'#9cf3ff',damage);
         else launch(m.x,m.y,[m.aimX,m.aimY],'dust',damage,m.type==='ember'?'#ffbd7c':color,true);
         break;
-      case 'dash':m.dash=def.boss?.42:.32;break;
+      case 'dash':m.dash=dashTime(def);break;
       case 'roots':{
         spreadEnemy(m,m.phase===2?11:7,88,color,damage);
         ring(m.x,m.y,42,color);break;}
       case 'stomp':{
-        const radius=def.boss?(m.phase===2?55:44):m.type==='crystalguard'?36:25;
+        const radius=stompRadius(m,def);
         ring(m.x,m.y,radius,color);if(distance(m,p)<radius+5)hurtPlayer(damage);
         break;}
       case 'hammer':{
-        const r=m.phase===2?63:51;
+        const r=hammerRadius(m);
         ring(m.x,m.y,r,color);spark(m.x,m.y,color,21);
         if(distance(m,p)<r+4)hurtPlayer(damage+6);
         break;}
@@ -16589,12 +17742,15 @@ window.Lantern = (() => {
     m.moving=false;
     if(!unlocked(m))return;
     const homeDist=Math.hypot(p.x-m.homeX,p.y-m.homeY),leash=boss?183:150;
-    if(m.engaged && homeDist>leash+48){m.engaged=false;m.wind=0;m.dash=0;Adaptive.clearGuard(s,m);if(boss){m.hp=m.maxHp;m.phase=1;m.cycle=0;m.grace=0;}}
+    if(m.engaged && homeDist>leash+48){m.engaged=false;m.wind=0;m.dash=0;Adaptive.clearGuard(s,m);if(boss){
+      // Prima il boss tornava a vita piena senza dirlo (RPG Evolution, incremento 4).
+      if(m.hp<m.maxHp||m.phase>1)emit('toast',def.name+' torna al suo posto e recupera le forze: lo scontro ricomincia.');
+      m.hp=m.maxHp;m.phase=1;m.cycle=0;m.grace=0;}}
     if(!m.engaged && d<(boss?112:80) && homeDist<leash){m.engaged=true;Adaptive.encounter(s,m);if(boss){emit('sound','boss');emit('toast',def.name);}}
     if(m.dash>0){
-      const dashSpeed=m.type==='syrava'?231:m.type==='shade'?211:172;
+      const dashSpeed=dashSpeedOf(m);
       m.dash=Math.max(0,m.dash-dt);m.moving=move(m,m.aimX*dashSpeed*dt,m.aimY*dashSpeed*dt,boss?7:5);
-      if(distance(m,p)<(boss?22:15)){fxTag=fxOf({monster:m.type});hurtPlayer(def.damage+2);fxTag=null;}
+      if(distance(m,p)<dashReach(def)){fxTag=fxOf({monster:m.type});hurtPlayer(def.damage+2);fxTag=null;}
       return;
     }
     if(m.wind>0){m.wind=Math.max(0,m.wind-dt);if(!m.wind)burstEnemy(m);return;}
@@ -16610,7 +17766,8 @@ window.Lantern = (() => {
     m.dir=heading(x,y);
     if(m.cd<=0){
       const response=Adaptive.response(s,m,d);
-      if(response){beginWind(m,response,response==='counter'?.66:.5,x,y);label(m.x,m.y,reactionLines[response],def.color||'#f4cca0');return;}
+      if(response){beginWind(m,response,response==='counter'?.66:.5,x,y);label(m.x,m.y,reactionLines[response],def.color||'#f4cca0');
+        const [why,tip]=reactionCause[response];emit('toast',def.name+' '+why+' · '+tip+'.');return;}
     }
     if(boss){
       const patterns=bossPatterns[m.type][m.phase-1], next=patterns[m.cycle%patterns.length];
@@ -16653,7 +17810,7 @@ window.Lantern = (() => {
   }
   function step(delta,input={},elapsed=delta){
     if(!s || !Number.isFinite(delta)||delta<=0)return;
-    const dt=Math.min(.1,delta),p=s.player,epoch=worldEpoch;
+    const dt=Math.min(.1,delta),p=s.player,epoch=worldEpoch;stepDt=dt;
     s.time+=dt;Calendar.advance(s.calendar,elapsed-dt);combat=Math.max(0,combat-dt);autosave+=dt;
     for(const id of Object.keys(p.cooldowns))p.cooldowns[id]=Math.max(0,p.cooldowns[id]-dt);
     for(const f of ['invul','hit','swing','wardTime'])p[f]=Math.max(0,p[f]-dt);
@@ -16698,6 +17855,8 @@ window.Lantern = (() => {
       Economy.tick(s);
       const legendaryNews=Legendary.tick(s);
       if(legendaryNews.length){announce(legendaryNews);keep();}
+      const memoryNews=[...WorldMemory.tick(s),...Requests.tick(s),...Renown.tick(s)];
+      if(memoryNews.length){announce(memoryNews);keep();}
       if(Daily.tick(s,{moving:p.moving,combat:combat>0})){
         p.hp-=st.hpMax*.014;
         if(p.hp<=0){recover();return;}
@@ -16719,6 +17878,9 @@ window.Lantern = (() => {
     if(tickGrowth>=.35){tickGrowth=0;if(tryEvolution())keep();}
     if(autosave>=12){save();autosave=0;}
   }
+  // Marcatori fermi con effetti ridotti o prefers-reduced-motion (RPG Evolution, incremento 5).
+  let motionQuery;
+  function stillMarks(){try{motionQuery??=window.matchMedia?.('(prefers-reduced-motion: reduce)')||null;}catch{motionQuery=null;}return window.UI?.effects===false||!!motionQuery?.matches;}
   function diamond(ctx,x,y,color){
     ctx.fillStyle='#202d32';ctx.fillRect(x-2,y-3,5,7);ctx.fillRect(x-3,y-1,7,3);
     ctx.fillStyle=color;ctx.fillRect(x-1,y-2,3,5);ctx.fillRect(x-2,y-1,5,3);ctx.fillStyle='#ffeed2';ctx.fillRect(x,y-1,1,2);
@@ -16742,7 +17904,7 @@ window.Lantern = (() => {
       if(!point)continue;
       sprite(id,point,{},(ctx,x,y)=>{
         if(id==='elder'&&(s.quest===0||s.quest===3||s.campaign.stage===4)||id==='smith'&&(s.sideQuest===0||s.sideQuest===1&&p.inventory.herb>=3))
-          diamond(ctx,Math.round(x),Math.round(y-30+Math.sin(t*2)),id==='elder'?'#edbd65':'#b7e4cf');
+          diamond(ctx,Math.round(x),Math.round(y-30+(stillMarks()?0:Math.sin(t*2))),id==='elder'?'#edbd65':'#b7e4cf');
       });
     }
     for(const m of s.monsters){
@@ -16783,6 +17945,38 @@ window.Lantern = (() => {
     if(filled){ctx.fillStyle=color;ctx.fill();}
     else{ctx.strokeStyle=color;ctx.stroke();}
   }
+  function volleyLanes(ctx,m,color,progress){
+    const angles=volleyAngles(m);if(!angles)return;
+    ctx.save();ctx.strokeStyle=color;ctx.lineWidth=1;ctx.setLineDash([4,3]);
+    for(const a of angles){
+      const c=Math.cos(a),d=Math.sin(a),x0=m.x+c*14,y0=m.y-7+d*14,x1=m.x+c*(30+42*progress),y1=m.y-7+d*(30+42*progress);
+      ctx.globalAlpha=.85;ctx.strokeStyle='#1d2129';ctx.beginPath();ctx.moveTo(x0+1,y0+1);ctx.lineTo(x1+1,y1+1);ctx.stroke();
+      ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+      ctx.setLineDash([]);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x1+c*4,y1+d*4);ctx.lineTo(x1-d*2.5,y1+c*2.5);ctx.lineTo(x1+d*2.5,y1-c*2.5);ctx.closePath();ctx.fill();ctx.setLineDash([4,3]);
+    }
+    ctx.restore();
+  }
+  function moveHint(ctx,m,color,progress){
+    const sides=m.pattern==='sidestep'?[[m.aimY,-m.aimX],[-m.aimY,m.aimX]]:[[-m.aimX,-m.aimY]];
+    ctx.save();ctx.globalAlpha=.5+.4*progress;ctx.strokeStyle=color;ctx.lineWidth=2;
+    for(const [x,y] of sides){const bx=m.x+x*18,by=m.y-6+y*18;ctx.beginPath();ctx.moveTo(bx-y*5-x*4,by+x*5-y*4);ctx.lineTo(bx,by);ctx.lineTo(bx+y*5-x*4,by-x*5-y*4);ctx.stroke();}
+    ctx.restore();
+  }
+  // Guardia adattiva (colpi ravvicinati ×0,84 per 1,9 s): prima invisibile.
+  function guardHint(ctx,m,left){
+    ctx.save();ctx.globalAlpha=Math.min(1,left*2)*.85;ctx.strokeStyle='#bfe3ff';ctx.lineWidth=2;ctx.setLineDash([3,3]);
+    ctx.beginPath();ctx.ellipse(m.x,m.y-12,20,24,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#bfe3ff';ctx.fillRect(Math.round(m.x)-3,Math.round(m.y)-40,7,2);ctx.fillRect(Math.round(m.x)-3,Math.round(m.y)-40,2,6);ctx.fillRect(Math.round(m.x)+2,Math.round(m.y)-40,2,6);ctx.fillRect(Math.round(m.x)-1,Math.round(m.y)-35,3,2);
+    ctx.restore();
+  }
+  function dashLane(ctx,m,len,r,color,progress){
+    ctx.save();ctx.translate(m.x,m.y);ctx.rotate(Math.atan2(m.aimY,m.aimX));
+    // Capsula completa: il contatto è un cerchio di raggio r attorno al mostro lungo tutta la corsa, anche dietro il punto di partenza.
+    ctx.globalAlpha=.10+.12*progress;ctx.fillStyle=color;ctx.beginPath();ctx.arc(len,0,r,-Math.PI/2,Math.PI/2);ctx.arc(0,0,r,Math.PI/2,Math.PI*1.5);ctx.closePath();ctx.fill();
+    ctx.globalAlpha=.8;ctx.strokeStyle=color;ctx.beginPath();ctx.arc(len,0,r,-Math.PI/2,Math.PI/2);ctx.arc(0,0,r,Math.PI/2,Math.PI*1.5);ctx.closePath();ctx.stroke();
+    ctx.globalAlpha=.28;ctx.fillRect(0,-r,len*progress,r*2);
+    ctx.restore();
+  }
   function warnCircle(ctx,x,y,r,color,progress){
     ctx.globalAlpha=.10+.15*progress;groundCircle(ctx,x,y,r,color,true);
     ctx.globalAlpha=.8;groundCircle(ctx,x,y,r,color,false);
@@ -16804,7 +17998,7 @@ window.Lantern = (() => {
   }
   function drawFX(ctx){
     if(!s)return;
-    const art=window.CombatFX,scene=art?{t:s.time,region:s.region,player:s.player,monsters:s.monsters,hazards,codex}:null;
+    const art=window.CombatFX,scene=art?{t:s.time,region:s.region,player:s.player,monsters:s.monsters,hazards,codex,combo:{stage:combo,left:Math.max(0,comboUntil-s.time)}}:null;
     ctx.save();ctx.lineWidth=1;
     // Decorazioni del combattimento (aure, impatti, archi, anelli, scintille) sotto avvisi di pericolo, proiettili
     // e numeri: restano leggibili anche negli scontri affollati (combat-fx.js, solo disegno).
@@ -16812,8 +18006,9 @@ window.Lantern = (() => {
     for(const f of effects){if(f.kind==='label')continue;if(art&&f.tag)art.effect(ctx,f,scene);else drawEffect(ctx,f);}
     ctx.globalAlpha=1;ctx.lineWidth=1;
     for(const m of s.monsters){
+      if(m.hp>0){const left=Adaptive.guardLeft?.(s,m)||0;if(left>0)guardHint(ctx,m,left);}
       if(m.hp<=0||!m.wind)continue;
-      const pattern=m.pattern,progress=1-m.wind/m.windDuration,color=codex[m.type].color||(m.phase===2?'#ff9db9':'#ffbf75');
+      const def=codex[m.type],pattern=m.pattern,progress=1-m.wind/m.windDuration,color=def.color||(m.phase===2?'#ff9db9':'#ffbf75');
       if(pattern==='slag'){
         warnCircle(ctx,m.targetX,m.targetY,24,color,progress);
         if(m.phase===2){
@@ -16822,12 +18017,24 @@ window.Lantern = (() => {
         }
         continue;
       }
-      if(pattern==='hammer'){warnCircle(ctx,m.x,m.y,m.phase===2?63:51,color,progress);continue;}
-      if(pattern==='counter'){warnCircle(ctx,m.x,m.y,40,color,progress);continue;}
+      // L'area disegnata è quella che colpisce (prima il maglio e il contrattacco erano più piccoli di 3-4 px).
+      if(pattern==='hammer'){warnCircle(ctx,m.x,m.y,hammerRadius(m)+4,color,progress);continue;}
+      if(pattern==='counter'){warnCircle(ctx,m.x,m.y,43,color,progress);continue;}
+      // Pestone: prima un'ellisse più piccola del colpo (e per i boss diversi da Orveth il raggio dei mostri normali).
+      if(pattern==='stomp'){warnCircle(ctx,m.x,m.y,stompRadius(m,def)+5,color,progress);continue;}
+      // Carica: corsia lunga quanto la corsa reale (durata × velocità) e larga quanto il raggio del contatto.
+      // La corsa avanza a passi interi del passo reale (stepDt): dura ceil(durata/passo) passi, quindi a pochi fotogrammi
+      // al secondo va più lontano della durata nominale; la corsia segue il passo corrente.
+      if(pattern==='dash'){dashLane(ctx,m,Math.ceil(dashTime(def)/stepDt-1e-6)*stepDt*dashSpeedOf(m),dashReach(def),color,progress);continue;}
       if(pattern==='nadir-prism'){
         for(const side of [-1,1])warnCircle(ctx,m.targetX+side*m.aimY*28,m.targetY-side*m.aimX*28,m.phase===3?22:17,color,progress);
+        volleyLanes(ctx,m,color,progress);
         continue;
       }
+      // Raffiche e ventagli: una corsia per proiettile, nelle direzioni in cui partiranno (prima un anellino uguale per tutti).
+      if(volleyAngles(m)){ctx.globalAlpha=.55;circle(ctx,m.x,m.y,12,color);volleyLanes(ctx,m,color,progress);continue;}
+      // Riposizionamenti (nessun danno): frecce laterali o all'indietro.
+      if(pattern==='sidestep'||pattern==='break-line'){moveHint(ctx,m,color,progress);continue;}
       if(pattern==='heir-spore'){
         for(let i=0;i<3;i++)warnCircle(ctx,m.targetX+m.aimX*(i-1)*28,m.targetY+m.aimY*(i-1)*28,19,color,progress);
         continue;
@@ -16849,9 +18056,10 @@ window.Lantern = (() => {
         ctx.strokeRect(m.targetX-width,m.targetY-len,width*2,len*2);
         continue;
       }
-      const r=pattern==='stomp'?(m.type==='boss'?(m.phase===2?55:44):m.type==='crystalguard'?36:25):12;
+      // Altri attacchi (tiro, frantumi, forgia, radici, riposizionamenti): anellino e direzione; stomp e dash escono prima.
+      const r=12;
       ctx.globalAlpha=.55;circle(ctx,m.x,m.y,r,color);
-      if(pattern==='shot'||pattern==='dash'||pattern==='shards'||pattern==='forge'){
+      if(pattern==='shot'||pattern==='shards'||pattern==='forge'){
         const length=m.type==='syrava'?105:55;
         ctx.setLineDash([3,3]);ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(m.x,m.y-4);
         ctx.lineTo(m.x+m.aimX*length,m.y-4+m.aimY*length);ctx.stroke();ctx.setLineDash([]);
@@ -17007,6 +18215,10 @@ window.Lantern = (() => {
     d.urban=UrbanLife.restore(d.urban,d);
     d.cityWorks=UrbanServices.restore(d.cityWorks,d);
     if(!d.urban||!d.cityWorks)return null;
+    d.memory=WorldMemory.restore(d.memory,d);
+    d.careers=Careers.restore(d.careers,d);
+    d.requests=Requests.restore(d.requests,d);
+    d.renown=Renown.restore(d.renown,d);
     d.version=version;
     return d;
   }
@@ -17556,6 +18768,7 @@ window.Lantern = (() => {
       }
     }
     if (!still && scene.player) drawGhosts(ctx, scene.player, t); else ghosts = [];
+    if (scene.player) { const m0 = mask; mask = null; comboPips(ctx, scene.player, scene.combo, t); mask = m0; }
     for (const f of live) drawLive(ctx, f, t);
     ctx.restore();
   }
@@ -17567,6 +18780,7 @@ window.Lantern = (() => {
       case 'arc': {
         const k = 1 - f.ttl / f.duration, r = f.r * (.77 + .23 * k), a0 = f.angle - 1.1 + k * .7, a1 = f.angle + .8 + k * .45;
         const strong = tg.strong;
+        if (f.reach) reachSector(ctx, f, P, k);
         ctx.globalAlpha = alpha * .55; ctx.strokeStyle = P.lo; ctx.lineWidth = strong ? 4.5 : 3.5;
         ctx.beginPath(); ctx.arc(x, y, r, a0, a1); ctx.stroke();
         ctx.globalAlpha = alpha; ctx.strokeStyle = tg.el === 'physical' ? f.color : P.mid; ctx.lineWidth = 2.5;
@@ -17602,6 +18816,33 @@ window.Lantern = (() => {
       }
     }
     ctx.globalAlpha = 1; ctx.lineWidth = 1;
+  }
+
+  // Settore reale del colpo (RPG Evolution, incremento 2): la portata e il cono che il motore usa davvero
+  // (`dx*vx+dy*vy > cone`, distanza ≤ portata, sempre a segno entro 15 px), tenue e solo nel primo istante.
+  function reachSector(ctx, f, P, k) {
+    if (k > .55) return;
+    const x = Math.round(f.x), y = Math.round(f.y + 7), half = f.cone <= -1 ? Math.PI : Math.acos(Math.max(-1, Math.min(1, f.cone)));
+    const a = (1 - k / .55) * (still ? .7 : 1), path = () => {
+      ctx.beginPath();
+      if (half >= Math.PI) ctx.arc(x, y, f.reach, 0, TAU);
+      else { ctx.moveTo(x, y); ctx.arc(x, y, f.reach, f.angle - half, f.angle + half); ctx.closePath(); }
+    };
+    ctx.save();
+    if (mask) { ctx.beginPath(); ctx.rect(x - f.reach - 4, y - f.reach - 4, f.reach * 2 + 8, f.reach * 2 + 8); ctx.rect(mask.l, mask.t, mask.r - mask.l, mask.b - mask.t); ctx.clip('evenodd'); }
+    path(); ctx.globalAlpha = a * .13; ctx.fillStyle = P.mid; ctx.fill();
+    ctx.globalAlpha = a * .45; ctx.strokeStyle = P.hi; ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
+  }
+  // Tacche della combo: tre punti ai piedi del personaggio; pieni i colpi già messi a segno, il terzo pulsa quando è il colpo forte.
+  function comboPips(ctx, p, combo, t) {
+    if (!combo || combo.stage <= 0 || combo.left <= 0) return;
+    const fade = Math.min(1, combo.left / .35), x0 = Math.round(p.x) - 7, y = Math.round(p.y) + 4;
+    for (let i = 0; i < 3; i++) {
+      const on = i < combo.stage, next = i === combo.stage && combo.stage === 2, x = x0 + i * 6;
+      fill(ctx, x - 1, y - 1, 4, 4, '#1d2129', fade * .7);
+      fill(ctx, x, y, 2, 2, on ? '#ffd88d' : next ? (still || Math.sin(t * 12) > 0 ? '#fff3c4' : '#a8844a') : '#4a4236', fade);
+    }
   }
 
   // Proiettile con la forma del suo elemento. I proiettili nemici hanno un bordo scuro: restano leggibili.
@@ -18242,7 +19483,7 @@ window.Lantern = (() => {
   function bank(s,data){
     const vault=data.bank.items.items;
     const stock=window.Inventory.view(s,{location:'pack'}).items.filter(item=>item.depositable);
-    return head('Depositi e prelievi')+'<p>Il conto e gli oggetti depositati sono accessibili da tutti i cinque mercati.</p>'+
+    return head('Depositi e prelievi')+'<p>Il conto e gli oggetti depositati sono accessibili da tutti i mercati.</p>'+
       (data.bank.available?moneyForm(data)+itemForm(stock,'itemDeposit','Deposita oggetti')+itemForm(vault,'itemWithdraw','Ritira oggetti'):
         '<p class="caption">Per versare o prelevare, raggiungi un bancone durante l’orario di apertura.</p>')+
       (vault.length?'<ul class="economyStored" aria-label="Oggetti in deposito">'+vault.map(r=>
@@ -18251,13 +19492,45 @@ window.Lantern = (() => {
   }
   function marketIndex(entries){
     const continents=window.World?.continents||[];
-    return '<details class="economyWhere"><summary>Dove trovare i cinque mercati</summary><ul>'+
+    return '<details class="economyWhere"><summary>Dove trovare i '+(entries.length===5?'cinque ':'')+'mercati</summary><ul>'+
       entries.map(m=>{
         const continent=continents.find(c=>c.id===m.continent)?.name;
         const place=[m.regionName,continent].filter(Boolean).join(' · ');
         return '<li><div><strong>'+esc(m.name)+'</strong><small>'+esc(place)+' · '+esc(m.hours)+'</small></div>'+
           '<span class="economyStatus" data-open="'+Boolean(m.open)+'">'+(m.open?(m.near?'Sei qui':'Aperto'):'Chiuso')+'</span></li>';
       }).join('')+'</ul></details>';
+  }
+  /* Tendenze, merci in viaggio e ricchezza del mercato aperto (ECO-003): sola lettura da `Economy.flowReport`. */
+  function trend(view,stockPct){
+    const net=view?view.output-view.demand:0,pressure=Math.abs(net)<.05?0:net>0?1:-1;
+    if(stockPct<35&&pressure<=0)return {sign:'▼',text:'scarsa e in calo',tone:'low'};
+    if(stockPct>135&&pressure>=0)return {sign:'▲',text:'abbondante',tone:'high'};
+    if(pressure>0)return {sign:'▲',text:'in ripresa',tone:'up'};
+    if(pressure<0)return {sign:'▼',text:'in consumo',tone:'down'};
+    return {sign:'■',text:'stabile',tone:'flat'};
+  }
+  function flows(s,market){
+    const rep=window.Economy?.flowReport?.(s);
+    if(!rep)return '';
+    const mine=rep.markets.find(m=>m.id===market.id);
+    if(!mine)return '';
+    const names=Object.fromEntries(market.rows.map(r=>[r.id,r.name]));
+    const nameOf=id=>names[id]||names[id==='potion'?'potions':id]||id;
+    const view=rep.outlook[market.id]||{},coming=rep.transit[market.id]||{};
+    const goods=mine.goods.map(g=>{
+      const target=Number(g.target)||1,have=Number(g.stock)||0,pct=Math.round(100*have/target),t=trend(view[g.id],pct);
+      return '<li data-tone="'+t.tone+'"><span aria-hidden="true">'+t.sign+'</span> <b>'+esc(nameOf(g.id))+'</b> · '+esc(have)+' / '+esc(target)+
+        ' · '+esc(t.text)+(coming[g.id]?' · <em>'+esc(coming[g.id])+' in arrivo</em>':'')+'</li>';
+    }).join('');
+    const ids=Object.fromEntries(rep.markets.map(m=>[m.id,m.id]));
+    const link=rep.routes.filter(r=>r[0]===market.id||r[1]===market.id).map(r=>{
+      const other=r[0]===market.id?r[1]:r[0],to=(window.Economy.view(s).markets||[]).find(m=>m.id===other);
+      return '<li>'+esc(to?to.name:ids[other]||other)+' · '+esc(r[2])+(r[2]===1?' giorno':' giorni')+' di viaggio · fino a '+esc(r[3])+' carichi</li>';
+    }).join('');
+    return '<details class="economyMore economyFlows"><summary>Tendenze e rotte del mercato</summary>'+
+      '<p class="caption">Ricchezza locale '+esc(mine.wealth)+' · giorno '+esc(rep.day)+'. Le tendenze confrontano produzione e consumo dei residenti con le scorte.</p>'+
+      '<ul class="economyTrend" aria-label="Tendenze delle merci">'+goods+'</ul>'+
+      (link?'<h4>Rotte commerciali</h4><ul class="economyRoutes">'+link+'</ul>':'')+'</details>';
   }
   function render(s){
     const data=window.Economy?.view(s);
@@ -18274,12 +19547,41 @@ window.Lantern = (() => {
         'Le botteghe ricevono beni dai mestieri locali all’alba e dalle commissioni consegnate a Velaris. Le scorte influenzano i prezzi.':
         'Le scorte appartengono a questo mercato. I prodotti di base vengono riforniti col passare dei giorni.')+'</p>'+
       '<section aria-label="Scorte e prezzi del mercato">'+(market.rows.length?market.rows.map(r=>row(r,market.available,carried)).join(''):'<p>Le scorte sono esaurite.</p>')+'</section>'+
-      bank(s,data)+'</div>';
+      flows(s,market)+careers(s,market)+bank(s,data)+'</div>';
+  }
+  /* Mestieri (Living World 2.0): ordini dell'armeria ai Filoni, contratti del Registro a Calis, taccuino dei prezzi visti. */
+  function careerAction(label,op,possible){
+    return '<button class="btn primary" type="button" data-cmd="economy" data-value="'+esc(JSON.stringify({op}))+'"'+off(!possible)+'>'+esc(label)+'</button>';
+  }
+  function careers(s,market){
+    const v=window.Careers?.view(s,market.id);
+    if(!v)return '';
+    let out='';
+    if(v.armory){
+      const a=v.armory;
+      out+='<section class="card economyCareer" aria-label="'+esc(a.name)+'"><h3>'+esc(a.name)+'</h3>'+
+        '<p>'+esc(a.standing)+' · ordini consegnati '+esc(a.orders)+' · lame sul banco '+esc(a.onBench)+' (ordina quando sono meno di '+esc(a.want)+')</p>'+
+        '<p class="caption">'+esc(a.available?'Ordine del giorno: una lama di qualità almeno '+a.minQuality+'. Consegneresti '+a.bladeName+'.':a.why)+(a.next?' '+esc(a.next):'')+'</p>'+
+        careerAction(a.available?'Consegna la lama · +'+a.pay+' Scintille':'Consegna la lama','armoryOrder',a.available&&market.available)+'</section>';
+    }
+    if(v.cargo){
+      const c=v.cargo;
+      out+='<section class="card economyCareer" aria-label="'+esc(c.name)+'"><h3>'+esc(c.name)+'</h3>'+
+        '<p>'+esc(c.standing)+' · contratti consegnati '+esc(c.contracts)+(c.good?' · al porto manca '+c.goodName+' ('+c.gap+'% sotto la scorta)':'')+'</p>'+
+        '<p class="caption">'+esc(c.available?'Contratto del giorno: '+c.size+' '+c.goodName+'.':c.why)+(c.next?' '+esc(c.next):'')+'</p>'+
+        careerAction(c.available?'Consegna il carico · +'+c.pay+' Scintille':'Consegna il carico','cargoContract',c.available&&market.available)+'</section>';
+    }
+    out+='<section class="card economyCareer" aria-label="Taccuino del mercante"><h3>Taccuino del mercante</h3>'+
+      (v.notebook.length?'<ul class="economyNotes">'+v.notebook.map(n=>'<li>'+esc(n.name+' · qui la compri a '+n.buy+' · '+n.market+' la pagava '+n.sell+' (giorno '+n.day+')')+'</li>').join('')+'</ul>':
+        '<p class="caption">'+esc(v.visited<2?'Il taccuino annota i prezzi dei mercati in cui commerci di persona: visitane altri per confrontarli.':'Nessuna merce di qui si vendeva meglio nei mercati che hai visto.')+'</p>')+'</section>';
+    return out;
   }
   const css=[
     '.economyWallets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}',
     '.economyCoins{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;padding:0;margin:7px 0 0}',
     '.economyCoins li{min-width:0}',
+    '.economyFlows{margin:9px 0}.economyTrend,.economyRoutes{list-style:none;margin:5px 0;padding:0}.economyTrend li,.economyRoutes li{font-size:12px;border-top:1px solid var(--line);padding:4px 0}.economyTrend [data-tone=low],.economyTrend [data-tone=down]{color:#edc0a8}.economyTrend [data-tone=high],.economyTrend [data-tone=up]{color:#c6dfb5}.economyFlows h4{margin:8px 0 2px;font-size:12px;color:var(--gold)}',
+    '.economyCareer{margin-top:10px}.economyNotes{margin:6px 0 0;padding-left:18px}',
     '.economyCoins li small{font-size:11px;margin:0}',
     '.economyCoins li b,.economyListing b,.economyStored b{color:var(--gold);overflow-wrap:anywhere}',
     '.economyWhere{border:1px solid var(--line);border-radius:3px;margin:9px 0 7px;padding:7px 10px}',
@@ -18478,6 +19780,61 @@ window.Lantern = (() => {
   const esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
   const disabled=flag=>flag?' disabled':'';
   function btn(label,action,style='',value=null) {return '<button class="btn '+style+'" data-do="'+action+'"'+(value===null?'':' data-value="'+esc(value)+'"')+'>'+esc(label)+'</button>';}
+  // Memoria del mondo (Living World 2.0): che cosa ricorda Tessa e che cosa ne deriva. Testo sempre con esc().
+  function tessaMemory(p){
+    const s=Game.s;if(!window.WorldMemory||!s)return '';
+    const m=WorldMemory.merchantView(s),rules=WorldMemory.rules;
+    let out=h('Tessa ti ricorda')+'<p>'+esc(m.level)+(m.recent.length?'':' · non avete ancora storie in comune')+'</p>';
+    out+=m.recent.map(e=>row('Giorno '+e.day,(e.bad?'⚠ ':'')+e.text)).join('');
+    const need=m.short>0?'L’emporio è a corto di erbe di rugiada ('+m.stock+' su '+m.target+').':'Le erbe di rugiada non mancano.';
+    out+=row('Erbe per l’emporio',need+(m.give.ok?'':' '+m.give.why),cmd(m.give.ok?'Consegna '+m.give.count+' · +'+m.give.pay+' Scintille':'Consegna','tieGive','',!m.give.ok),icon('herb'));
+    if(m.promise)out+=row('La tua parola',m.promise.given+' su '+m.promise.need+' erbe · '+m.promise.dueLabel);
+    else if(m.short>0)out+=row('La tua parola',m.distrust?'«Dopo l’ultima volta preferisco non contarci.»':'Prometti '+rules.PROMISE_NEED+' erbe entro domani sera. Mancare la parola pesa più di un aiuto.',cmd('Prometti','tiePromise','',!m.canPromise));
+    const r=m.reserve;
+    out+=row('Pozione messa da parte',r.open?(r.shopOpen?'A emporio chiuso Tessa ti tiene una pozione al giorno, allo stesso prezzo.':r.used?'Già ritirata oggi.':'Tessa l’ha tenuta per te.'):'Quando Tessa si fiderà di te, terrà una pozione per le ore di chiusura.',
+      cmd('Ritira · '+Game.rules.potionPrice+' Scintille','tieReserve','',!r.open||r.shopOpen||r.used||p.gold<Game.rules.potionPrice),icon('potion'));
+    return out;
+  }
+  // Identità della stirpe (Living World 2.0): valori letti dalle regole del gioco, opportunità e difficoltà collegate.
+  function lineageSection(){
+    const s=Game.s,l=window.Lineage&&s?Lineage.view(s):null;
+    if(!l)return '';
+    // Rarità, probabilità e dono sono già nell'intestazione: qui solo ciò che aggiunge numeri e collegamenti.
+    let out=h('Identità della stirpe')+(l.numericGift?row('Dono in numeri',l.gift):'')+
+      row('Attacco naturale',l.attack.text+'. '+l.attack.boss)+
+      row('Bisogni della stirpe',l.needs.map(n=>n.text).join(' · ')+'. '+l.insulation)+
+      row('Corpo e indole',[l.bio.body,l.bio.strength,l.bio.weakness].filter(Boolean).join(' · '))+
+      row('Verso l’evoluzione',l.branch)+(l.courtship?row('Legami',l.courtship):'');
+    if(l.prototype.length)out+=h('Che cosa ti offre la tua stirpe')+l.prototype.map(o=>row(o.kind+' · '+o.title,o.text+(o.status?' · '+o.status:''))).join('');
+    return out;
+  }
+  // Richieste del mondo (Living World 2.0): nel diario tutte, nel dialogo di una fonte solo la sua. Testo passato da row/h.
+  function requestRows(only){
+    const s=Game.s;if(!window.Requests||!s)return '';
+    const list=Requests.view(s).filter(r=>!only||r.id===only).filter(r=>only||r.state!=='closed'||r.done);
+    if(!list.length)return '';
+    const states={open:'Disponibile oggi',active:'In corso',ready:'Pronta da riscuotere',rest:'Completata di recente',closed:'Non disponibile',expired:'Scaduta'};
+    return h('Richieste del mondo')+list.map(r=>{
+      const timing=r.left!==null?' · '+(r.left<0?'tempo scaduto':r.left>0?'scade fra '+r.left+(r.left===1?' giorno':' giorni'):'scade oggi'):' · durata '+r.days+(r.days===1?' giorno':' giorni');
+      const text=[states[r.state],r.from,r.need,r.state==='active'||r.state==='ready'?r.goal:'',r.state==='rest'?'':r.reward+' Scintille'+timing,r.why,(r.state==='open'||r.state==='ready')&&!r.atSource?r.sourceHint:''].filter(Boolean).join(' · ');
+      const control=r.state==='open'?cmd('Accetta','requests',{op:'accept',id:r.id},!r.atSource):r.state==='ready'?cmd('Riscuoti','requests',{op:'claim',id:r.id},!r.atSource,'primary'):'';
+      return row(r.name,text,control);
+    }).join('');
+  }
+  // Voci dai continenti (Living World 2.0): fama regionale e notizie ancora in viaggio lungo le rotte.
+  function renownRows(){
+    const s=Game.s;if(!window.Renown||!s)return '';
+    const list=Renown.view(s);
+    if(!list.some(r=>r.known.length||r.coming.length))return '';
+    return h('Voci dai continenti')+list.map(r=>row(r.continent+' · '+r.level,[r.culture,r.note,
+      ...r.known.map(k=>'Giorno '+k.day+': '+(k.bad?'⚠ ':'')+k.text+(k.origin!==r.continent?' (voce da '+k.origin+')':'')),
+      ...r.coming.map(c=>'In viaggio: «'+c.text+'» arriverà il giorno '+c.day)].join(' · '))).join('');
+  }
+  function npcMemory(id){
+    const s=Game.s,who=window.WorldMemory&&s?WorldMemory.view(s).find(x=>x.id===id):null;
+    if(!who||!who.episodes.length)return '';
+    return h(who.name+' ricorda')+who.episodes.map(e=>row('Giorno '+e.day,(e.bad?'⚠ ':'')+e.text+(e.source==='witness'?' (l’ha visto di persona)':e.source==='rumor'?' (per sentito dire)':''))).join('');
+  }
   function cmd(label,action,value='',off=false,style='') {return '<button class="btn '+style+'" data-cmd="'+esc(action)+'" data-value="'+esc(typeof value==='object'?JSON.stringify(value):value)+'"'+disabled(off)+'>'+esc(label)+'</button>';}
   const picture=(kind,n=64,evo=0)=>'<canvas data-art="portrait" data-kind="'+esc(kind)+'" data-evo="'+evo+'" width="'+n+'" height="'+n+'"></canvas>';
   const portrait=(kind,n=64,evo=0)=>'<div class="portraitCell">'+picture(kind,n,evo)+'</div>';
@@ -18503,7 +19860,7 @@ window.Lantern = (() => {
     $('#dialog').dataset.page=page;
     top.textContent=titles[page]||'Lùmora';kicker.textContent=playing?(v.campaignTitle||'Le radici di Lùmora'):'Reincarnation · Infinite Evolution';
     if(tabSet.some(([id])=>id===page)){
-      tabs.innerHTML=tabSet.map(([id,label])=>'<button data-do="'+id+'" class="'+(page===id?'active':'')+'">'+label+'</button>').join('');
+      tabs.innerHTML=tabSet.map(([id,label])=>'<button data-do="'+id+'" class="'+(page===id?'active':'')+'"'+(page===id?' aria-current="page"':'')+'>'+label+'</button>').join('');
     }
     switch(page){
       case 'confirmNew':html='<p>Il gioco estrarrà specie, predisposizioni e abilità innata per la nuova vita. La nuova incarnazione prenderà il posto della partita salvata su questo browser.</p>'+actions(btn('Conserva la partita','close'),btn('Nuova incarnazione','confirmNew','primary'));break;
@@ -18538,14 +19895,14 @@ window.Lantern = (() => {
           '<p class="caption"><kbd>WASD</kbd> Muoviti &nbsp; <kbd>E</kbd> Parla &nbsp; <kbd>R</kbd> Usa l’innata</p>'+actions(btn('Entra nella valle','resume','primary'),btn('Predisposizioni','character'));break;
       case 'character':
         html=feature(v.race,v.formName,UI.appearance(p))+'<div class="stats">'+stat('Livello',p.level)+stat('HP',Math.ceil(p.hp)+' / '+v.hpMax)+stat('MP',Math.ceil(p.mp)+' / '+v.mpMax)+stat('Attacco',v.attack)+stat('Difesa',v.defense)+stat('Velocità',Math.round(v.speed))+'</div>'+
-          row('Esperienza',Math.floor(p.xp)+' / '+v.xpNext+' PE per il livello successivo.')+row('Dono di specie',v.race.trait)+
+          row('Esperienza',Math.floor(p.xp)+' / '+v.xpNext+' PE per il livello successivo.')+row('Dono di specie',v.race.trait)+lineageSection()+
           growthProfile(v.growth)+innatePanel(v.growth?.innate,false)+row('Reputazione a Vela',p.rep+' punti · '+(p.rep>=3?'Alleato del borgo':'Viandante'))+h('Tratti assimilati')+
           (p.traits.length?p.traits.map(id=>row(Game.traits[id]?.name||id,Game.traits[id]?.description)).join(''):'<p>Le creature sconfitte lasciano echi. Nel pannello Abilità puoi usarli per assimilare un tratto.</p>');
         html+=h('Tecniche acquisite')+'<p>'+esc(Object.keys(p.skills).map(id=>Game.skills[id]?.name).filter(Boolean).join(' · '))+'</p>'+actions(btn('Gestisci abilità','skills'),btn('Equipaggiamento','gear'),btn('Reputazione e titoli','reputation'));break;
       case 'journal':
         html=objectives(v,p)+campaignRoad(v)+h('Incarico secondario')+row('La commissione del borgo',v.sideQuest)+
           '<div class="stats">'+stat('Creature vinte',p.kills)+stat('Reputazione',p.rep)+stat('Borsello',Economy.wallet(p.gold).label)+'</div>'+
-          (window.Lantern?h('Voci del bosco')+'<p>'+esc(Lantern.hint(s))+'</p>':'')+LifePanels.quests(s)+worldNotes(v.life)+
+          (window.Lantern?h('Voci del bosco')+'<p>'+esc(Lantern.hint(s))+'</p>':'')+LifePanels.quests(s)+requestRows()+renownRows()+worldNotes(v.life)+
           actions(btn('Apri la mappa','map'),btn('Incarichi della gilda','guild'),btn('Reputazione e titoli','reputation'),
             ...(Legendary.view(s).discovered?[btn('Registro del santuario','legendary')]:[]));break;
       case 'activities':
@@ -18693,18 +20050,19 @@ window.Lantern = (() => {
         if(s.quest===0)html+=actions(cmd('Accetta la missione','accept','',false,'primary'));
         if(s.quest===3)html+=actions(cmd('Concludi il primo capitolo','reward','',false,'primary'));
         if(stage===4)html+=actions(cmd('Concludi la campagna','finish','',false,'primary'));
-        html+=actions(btn('Torna al borgo','close'));break;}
+        html+=npcMemory('elder')+actions(btn('Torna al borgo','close'));break;}
       case 'merchant':
         html=npc('merchant','Tessa · mercante','Il ponte regge ancora. Se vai oltre la radura, porta con te un po’ di linfa.')+
           row('Emporio · 07:00–20:00',Economy.wallet(p.gold).label+(v.calendar.shopOpen?'':' · Chiuso'))+
-          row('Pozione di linfa','Una dose di linfa curativa.',cmd('Acquista · '+rules.potionPrice+' Scintille','buyPotion','',p.gold<rules.potionPrice||!v.calendar.shopOpen),icon('potion'))+
+          row('Pozione di linfa','Una dose di linfa curativa.'+(p.race==='slime'?' Per uno Slime cura il 67% della vitalità.':''),cmd('Acquista · '+rules.potionPrice+' Scintille','buyPotion','',p.gold<rules.potionPrice||!v.calendar.shopOpen),icon('potion'))+
           row('Talismano di Vela','Attacco +3 · Difesa +1',cmd(p.inventory.charm?'Acquistato':'Acquista · '+rules.charmPrice+' Scintille','buyCharm','',p.gold<rules.charmPrice||p.inventory.charm>0||!v.calendar.shopOpen),icon('ward'))+
+          tessaMemory(p)+
           actions(btn('Mercato regionale e banca','economy'));break;
       case 'smith':
-        html=npc('smith','Ivo · fabbro di Vela','Se macini il minerale fino a farne polvere, la linfa trattiene il suo calore per tutta la notte.')+row('Distilla due pozioni',rules.craftHerb+' erbe di rugiada e '+rules.craftOre+' minerale lucente.',cmd('Distilla','craft','',p.inventory.herb<rules.craftHerb||p.inventory.ore<rules.craftOre),icon('potion'))+
+        html=npc('smith','Ivo · fabbro di Vela','Se macini il minerale fino a farne polvere, la linfa trattiene il suo calore per tutta la notte.')+row('Distilla due pozioni',rules.craftHerb+' erbe di rugiada e '+rules.craftOre+' minerale lucente.'+(p.race==='slime'?' Per uno Slime ogni pozione cura il 67% della vitalità.':''),cmd('Distilla','craft','',p.inventory.herb<rules.craftHerb||p.inventory.ore<rules.craftOre),icon('potion'))+
           '<div class="stats">'+stat('Erbe',p.inventory.herb||0)+stat('Minerali',p.inventory.ore||0)+'</div>'+h('Commissione del fabbro')+'<p>'+esc(v.sideQuest)+'</p>'+
           (s.sideQuest===0?actions(cmd('Accetta incarico','sideAccept','',false,'primary')):s.sideQuest===1?actions(cmd('Consegna '+rules.sideHerb+' erbe','sideReward','',p.inventory.herb<rules.sideHerb,'primary')):'')+
-          actions(btn('Forgia al banco di Ivo','workshop','','smithing'),btn('Ripara o incanta','gear'));break;
+          requestRows('wool-cloaks')+npcMemory('smith')+actions(btn('Forgia al banco di Ivo','workshop','','smithing'),btn('Ripara o incanta','gear'));break;
       case 'victory':
         kicker.textContent='Capitolo I · compiuto';html=npc('boss','Orveth, il Cervo Cavo','Le corna si accendono un’ultima volta. Dal cavo nel suo petto cade un seme. Quando lo tocchi, sotto il borgo tornano a pulsare le radici.')+
           '<p class="lead">Dal seme partono radici nuove. Seguile verso il passo a est, che ora conduce alla Cava delle Braci.</p><div class="stats">'+stat('Livello',p.level)+stat('Creature vinte',p.kills)+stat('Reputazione',p.rep)+'</div>'+actions(btn('Continua il viaggio','resume','primary'),btn('Apri la mappa','map'));break;
@@ -18788,12 +20146,21 @@ window.Lantern = (() => {
     if(!mutation)return '';
     return row(mutation.name||'Mutazione',mutation.description||mutation.reason||'Una traccia rara maturata durante il viaggio.','<span class="gateStatus open">Mutazione</span>');
   }
+  // Soglie dell'innata (stesse di growth.js): ramo a 5 utilizzi efficaci, maestria ogni 4, risonanza dai 15 con i talenti in armonia.
+  function innateSteps(a){
+    const uses=Number(a.uses)||0,parts=[uses+' utilizzi efficaci'];
+    parts.push(a.branch?'ramo manifestato':'ramo a 5 utilizzi ('+Math.min(uses,5)+' / 5), orientato da come la usi');
+    if((a.level||1)<5)parts.push('maestria '+((a.level||1)+1)+' a '+4*(a.level||1)+' utilizzi');
+    else parts.push('maestria massima');
+    parts.push(a.resonance?'in risonanza':a.branch?'risonanza dai 15 utilizzi ('+Math.min(uses,15)+' / 15) quando i talenti sono in armonia':'risonanza dopo il ramo');
+    return parts.join(' · ')+'.';
+  }
   function innatePanel(innate,details){
     if(!innate)return '';
     const summary=[innate.description,innate.rarity,'Livello '+innate.level].filter(Boolean).join(' · ')+
       (details?' · '+innate.cost+' mana · '+Number(innate.cooldown).toLocaleString('it')+' s di ricarica'+(innate.power?' · Intensità ×'+Number(innate.power).toLocaleString('it',{maximumFractionDigits:2}):''):'');
     return h('Abilità innata')+row(innate.name,summary,'<kbd>R</kbd>',icon(innate.icon||'core'))+
-      (details?'<p class="caption">'+esc(innate.uses)+' utilizzi. La pratica orienta il ramo dell’innata.</p>':
+      (details?'<p class="caption">'+esc(innateSteps(innate))+'</p>':
         '')+(details?(innate.branches||[]).map(b=>row(b.name,[b.description,b.hint].filter(Boolean).join(' '),'<span class="gateStatus '+(b.id===innate.branch?'open':'')+'">'+(b.id===innate.branch?'Manifestata':'Possibile')+'</span>')).join(''):'');
   }
   function stationList(life,p){
@@ -18897,7 +20264,8 @@ window.Lantern = (() => {
     if(resident){
       html+=npc(resident.race,resident.name,resident.personality||resident.activity)+
         row(resident.profession,[resident.raceName,resident.activity].filter(Boolean).join(' · '))+
-        row('Abitazione e lavoro',[resident.home,resident.work].filter(it=>typeof it==='string').join(' · '));
+        row('Abitazione e lavoro',[resident.home,resident.work].filter(it=>typeof it==='string').join(' · '))+
+        (resident.trade?row('Mestiere e mercato',resident.trade.text):'');
       if(resident.schedule?.length)html+=h('Giornata')+resident.schedule.map(block=>row(block.label,[block.at,block.where].filter(Boolean).join(' · '))).join('');
       if(resident.memories?.length)html+=h('Ricordi condivisi')+resident.memories.slice(-4).reverse().map(m=>row(m.text,m.day!==undefined?'Giorno '+m.day:'')).join('');
     }else if(model.local?.length){
@@ -19001,6 +20369,22 @@ window.Lantern = (() => {
       return row(g.label||to,open?'Verso '+to+' · avvicinati e premi E.':'Verso '+to+' · avanza nella missione principale.','<span class="gateStatus '+(open?'open':'')+'">'+(open?'Aperto':'Chiuso')+'</span>');
     }).join('');
   }
+  // Avanzamento per ciascuna via della condizione (RPG Evolution, incremento 3): basta una via; le soglie sono quelle di growth.js.
+  function conditionPaths(evo){
+    const g=evo.progress;if(!g||evo.conditionReady)return '';
+    const way=(done,txt)=>'<li class="'+(done?'met':'')+'"><span aria-hidden="true">'+(done?'✓':'·')+'</span>'+esc(txt)+'</li>';
+    const n=x=>Math.floor(x);
+    const ways=evo.stage===0?[
+      way(g.fights>=3,'Scontri vinti '+Math.min(g.fights,3)+' / 3'),
+      way(g.work>=5,'Pratiche di mestiere '+Math.min(n(g.work),5)+' / 5'),
+      way(g.mix>=3&&g.levelThree,'Le due vie insieme '+Math.min(n(g.mix*10)/10,3).toLocaleString('it')+' / 3'+(g.levelThree?'':' (dal livello 3)'))
+    ]:[
+      way(g.story,'Kharun sconfitto'),
+      way(g.peak>=4,'Un mestiere al grado 4 · migliore grado '+(g.peak||0)),
+      way(g.work>=32,'Pratiche di mestiere '+Math.min(n(g.work),32)+' / 32')
+    ];
+    return '<p class="caption">Basta una di queste vie:</p><ul class="evoPaths">'+ways.join('')+'</ul>';
+  }
   function evolutionChecklist(evo,p){
     if(!evo)return '';
     if(evo.stage>=2)return '<p class="caption">Hai raggiunto la forma finale di questa stirpe.</p>';
@@ -19009,7 +20393,7 @@ window.Lantern = (() => {
       requirement(evo.levelReady??p.level>=evo.level,'Livello '+evo.level+' · attuale '+p.level)+
       requirement(evo.essenceReady??p.inventory.essence>=evo.essence,'Essenze '+p.inventory.essence+' / '+evo.essence)+
       (evo.condition?requirement(evo.conditionReady,evo.condition):'')+
-      '</ul>'+(evo.influences?.length?'<p class="caption">Influenze recenti · '+evo.influences.map(x=>esc(x.name)).join(' · ')+'</p>':'')+
+      '</ul>'+conditionPaths(evo)+(evo.waiting?'<p class="caption evoWaiting">✦ Pronta: avverrà alla fine dello scontro con il boss.</p>':'')+(evo.influences?.length?'<p class="caption">Influenze recenti · '+evo.influences.map(x=>esc(x.name)).join(' · ')+'</p>':'')+
       (evo.progress?'<p class="caption">Scontri vinti '+esc(evo.progress.fights)+' · Pratiche '+Math.floor(evo.progress.work)+(evo.progress.profession?' · '+esc(evo.progress.profession):'')+'</p>':'')+'</div>';
   }
   function evolutionHistory(g,race){
@@ -19097,7 +20481,20 @@ window.Lantern = (() => {
       else ActorArt.icon(g,c.dataset.kind,0,0,w);
     });
   }
-  function toast(txt) {if (!txt) return;const el=$('#toast');el.textContent=txt;el.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('visible'),2600);}
+  // Coda dei messaggi (RPG Evolution, incremento 3): prima un messaggio cancellava il precedente nello stesso istante
+  // (livello, talento, evoluzione e oggetti del boss si coprivano). Ora si mostrano in fila, al massimo tre in attesa,
+  // senza doppioni; quelli di progressione hanno la precedenza quando la fila è piena.
+  const toastQueue=[],toastKey=/^(Evoluzione|Nuova tecnica|Tecnica evoluta|Talento|Mutazione|Livello|Innato e talento)/;
+  let toastShown='';
+  function toast(txt) {
+    if(!txt)return;txt=String(txt);
+    if(txt===toastShown||toastQueue.includes(txt))return;
+    if(!$('#toast').classList.contains('visible')){showToast(txt);return;}
+    toastQueue.push(txt);
+    while(toastQueue.length>3){const drop=toastQueue.findIndex(x=>!toastKey.test(x));toastQueue.splice(drop<0?0:drop,1);}
+  }
+  function showToast(txt){const el=$('#toast');toastShown=txt;if(txt.startsWith('Consiglio · '))hintShown(txt);el.textContent=txt;el.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(nextToast,toastQueue.length?2000:2600);}
+  function nextToast(){const next=toastQueue.shift();if(next){showToast(next);return;}$('#toast').classList.remove('visible');toastShown='';}
   function updateAudioIcon(){
     const on=Score.enabled && Score.started;
     $$('[data-do=audio]').forEach(b=>{const i=b.querySelector('i');if(i){i.dataset.symbol=on?'sound':'mute';paintSymbols(b);}b.setAttribute('aria-label',on?'Disattiva audio':'Attiva audio');b.title=on?'Disattiva audio':'Attiva audio';});
@@ -19105,6 +20502,7 @@ window.Lantern = (() => {
   function title(){screen='title';closePanel();$('#titleScreen').hidden=false;$('#playScreen').hidden=true;prevLoc='';refreshTitle();paintSymbols();$('#playBtn').focus({preventScroll:true});}
   function refreshTitle(){const has=Game.hasSave(),b=$('#playBtn');b.dataset.do=has?'continue':'new';b.querySelector('span').textContent=has?'Continua il viaggio':'Nuova incarnazione';$('#otherPlay').hidden=!has;}
   function start(newLife) {
+    toastQueue.length=0;
     const ok=newLife?Game.newGame():Game.load();
     if(ok===false){toast(newLife?'La nuova vita non è ancora disponibile.':'Caricamento non riuscito. Puoi importare una copia dalle opzioni.');return;}
     screen='play';$('#titleScreen').hidden=true;$('#playScreen').hidden=false;prevLoc='';uiClock=0;cam.x=NaN;
@@ -19211,7 +20609,7 @@ window.Lantern = (() => {
   function command(cmd,raw){
     let value=raw;
     if(cmd==='slot'){const [slot,id]=raw.split('|');value={slot:Number(slot),id};}
-    if(['build','society','guild','workshop','daily','practice','economy','weave','gear','conflict','legendary','urban','city-service'].includes(cmd)){try{value=JSON.parse(raw);}catch{return;}}
+    if(['build','society','guild','workshop','daily','practice','economy','weave','gear','conflict','legendary','urban','city-service','requests'].includes(cmd)){try{value=JSON.parse(raw);}catch{return;}}
     const old=panel;
     const done=cmd==='drink'?Game.action('potion'):Game.command(cmd,value);
     if(done!==false && old==='confirmDemolish'){openPanel('properties');return;}
@@ -19229,7 +20627,7 @@ window.Lantern = (() => {
     const b=e.target.closest('button');if(!b || b.disabled)return;
     if(b.hasAttribute('data-do'))dispatch(b.dataset.do,b);
     else if(b.dataset.cmd){Score.wake();command(b.dataset.cmd,b.dataset.value);}
-    else if(b.dataset.action && screen==='play' && !panel){Score.wake();Game.action(b.dataset.action);}
+    else if(b.dataset.action && screen==='play' && !panel){Score.wake();act(b.dataset.action);}
   });
   $('#saveFile').addEventListener('change',async e=>{
     const f=e.target.files[0];if(!f)return;if(f.size>Game.saveMaxBytes){toast('Il file supera la dimensione di un salvataggio.');return;}
@@ -19254,11 +20652,52 @@ window.Lantern = (() => {
     if(e.target.matches('#catalogSearch,#catalogRarity'))window.GamePanels.filterCatalog();
     if(e.target.matches('[data-inventory-filter]'))LifePanels.filter($('#panelBody'),Game.s);
   });
+  // Memoria d'ingresso (RPG Evolution, incremento 2): un comando premuto negli ultimi 0,2 s di ricarica parte appena la
+  // ricarica finisce, invece di andare perso. Solo per la ricarica: mana insufficiente e altri rifiuti non vengono ripetuti.
+  // Ricariche, danni e tempi restano quelli del motore; le prove che chiamano Game.action direttamente non ne sono toccate.
+  // Consigli «prima volta» (RPG Evolution, incremento 5): ognuno compare una sola volta, solo con la Guida attiva
+  // (stessa opzione dei segnali di direzione); quelli già visti restano in `lumora-hints`, fuori dal salvataggio.
+  const HINTS={
+    interact:'Consiglio · premi E (o tocca il riquadro) per interagire con ciò che hai davanti.',
+    needs:'Consiglio · fame, sete e stanchezza riducono attacco, difesa e velocità: Vita quotidiana con N.',
+    mana:'Consiglio · il mana torna col tempo; nell’attesa usa l’attacco (J) e la schivata (Spazio).',
+    rebirth:'Consiglio · attiva le Statue della Rinascita che incontri: rinasci presso l’ultima attivata.',
+    evolve:'Consiglio · l’albero delle evoluzioni (V) mostra quanto ti manca alla nuova forma.',
+    echoes:'Consiglio · hai abbastanza echi per legare un tratto: aprili nelle Abilità (K).'
+  };
+  let hintsSeen;try{hintsSeen=new Set(JSON.parse(localStorage.getItem('lumora-hints')||'[]'));}catch{hintsSeen=new Set();}
+  // Chiamata da showToast: il consiglio conta come visto solo quando è davvero comparso.
+  function hintShown(txt){
+    const id=Object.keys(HINTS).find(k=>HINTS[k]===txt);if(!id||hintsSeen.has(id))return;
+    hintsSeen.add(id);try{localStorage.setItem('lumora-hints',JSON.stringify([...hintsSeen]));}catch{}
+  }
+  function hint(id){
+    if(!guidance||hintsSeen.has(id)||!HINTS[id])return;
+    toast(HINTS[id]);
+  }
+  let buffered=null;
+  const BUFFER=.2,bufferable=new Set(['attack','dash','skill1','skill2','skill3','innate']);
+  function cooldownLeft(name){
+    const p=Game.s?.player;if(!p)return 0;
+    const id=/^skill[1-3]$/.test(name)?p.slots[Number(name.slice(-1))-1]:name;
+    return id?Math.max(0,p.cooldowns?.[id]||0):0;
+  }
+  function act(name){
+    if(Game.action(name)){buffered=null;return true;}
+    const left=bufferable.has(name)?cooldownLeft(name):0;
+    if(left>0&&left<=BUFFER)buffered={name,until:clock+left+.05};
+    return false;
+  }
+  function releaseBuffered(){
+    if(!buffered)return;
+    if(panel||clock>buffered.until){buffered=null;return;}
+    if(cooldownLeft(buffered.name)<=0){const name=buffered.name;buffered=null;Game.action(name);}
+  }
   document.addEventListener('keydown',e=>{
     if(e.altKey||e.ctrlKey||e.metaKey)return;
     if(panel){
       if(e.code==='Escape'){e.preventDefault();closePanel();return;}
-      if(e.code==='Tab'){const items=$$('#dialog button:not(:disabled),#dialog select,#dialog input').filter(el=>el.offsetParent!==null),i=items.indexOf(document.activeElement);if(items.length && ((e.shiftKey && i<=0)||(!e.shiftKey && i===items.length-1))){e.preventDefault();items[e.shiftKey?items.length-1:0].focus();}}
+      if(e.code==='Tab'){const items=$$('#dialog button:not(:disabled),#dialog select,#dialog input,#dialog summary').filter(el=>el.offsetParent!==null),i=items.indexOf(document.activeElement);if(items.length && ((e.shiftKey && i<=0)||(!e.shiftKey && i===items.length-1))){e.preventDefault();items[e.shiftKey?items.length-1:0].focus();}}
       return;
     }
     if(screen==='title'){
@@ -19273,7 +20712,7 @@ window.Lantern = (() => {
     }
     if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Tab'].includes(e.code))e.preventDefault();
     keyState.add(e.code);if(e.repeat)return;
-    if(bindings[e.code]){e.preventDefault();Score.wake();Game.action(bindings[e.code]);}
+    if(bindings[e.code]){e.preventDefault();Score.wake();act(bindings[e.code]);}
     else if(panels[e.code])openPanel(panels[e.code]);
     else if(['Escape','KeyP','Tab'].includes(e.code)){e.preventDefault();openPanel('pause');}
   });
@@ -19283,7 +20722,7 @@ window.Lantern = (() => {
     if(e.target===field && screen==='play'&&!panel){
       e.preventDefault();field.focus();Score.wake();
       if(placement){if(e.button===0)place(e.clientX,e.clientY);return;}
-      if(e.button===0){keyState.add('Mouse');Game.action('attack');}
+      if(e.button===0){keyState.add('Mouse');act('attack');}
     }
   });
   field.addEventListener('pointermove',e=>{if(placement){placement.clientX=e.clientX;placement.clientY=e.clientY;}});
@@ -19326,6 +20765,19 @@ window.Lantern = (() => {
     $('#formName').textContent=v.formName;$('#level').textContent='LV. '+p.level;
     for(const [key,max] of [['hp',v.hpMax],['mp',v.mpMax]]){const el=$('.bar.'+key);el.firstElementChild.style.width=100*Math.max(0,Math.min(1,p[key]/max))+'%';el.lastElementChild.textContent=Math.ceil(p[key])+' / '+max;}
     $('.xp i').style.width=Math.min(100,100*p.xp/v.xpNext)+'%';
+    // Esperienza leggibile da tastiera e lettori di schermo; bisogni nell'HUD quando penalizzano (soglia 32 di daily-life.js).
+    const xpLabel='Esperienza '+Math.floor(p.xp)+' su '+v.xpNext;if($('.xp').title!==xpLabel){$('.xp').title=xpLabel;$('.xp').setAttribute('aria-label',xpLabel);}
+    const d=Game.s.daily,needs=[];
+    if(d){
+      if(d.hunger<32)needs.push(['Fame',d.hunger<=10]);if(d.thirst<32)needs.push(['Sete',d.thirst<=10]);if(d.energy<32)needs.push(['Stanchezza',d.energy<=10]);
+      if(Math.abs(d.temperature)>28)needs.push([d.temperature>0?'Caldo':'Freddo',Math.abs(d.temperature)>46]);
+    }
+    const needSig=needs.map(n=>n.join(':')).join('|');
+    if(needSig!==$('#needs').dataset.sig){$('#needs').dataset.sig=needSig;$('#needs').replaceChildren(...needs.map(([label,crit])=>{const e=document.createElement('span');e.textContent=label;e.title=label+(crit?' grave':'')+' · riduce attacco, difesa o velocità · Vita quotidiana (N)';if(crit)e.className='crit';return e;}));}
+    if(needs.length)hint('needs');
+    if(v.interact)hint('interact');
+    if(p.level>=2&&p.evolutionStage===0)hint('evolve');
+    if(Object.values(p.echoes||{}).some(n=>n>=Game.rules.assimilationEchoes)&&p.traits.length<Game.rules.traitCap)hint('echoes');
     const sig=p.race+'|'+appearance(p);if(sig!==avatarSig){const c=$('#avatar canvas'),g=c.getContext('2d');g.clearRect(0,0,56,56);ActorArt.portrait(g,p.race,0,0,56,{evolution:appearance(p)});avatarSig=sig;}
     $('#location').textContent=v.location;$('#clock').textContent=v.clock+' · '+v.calendar.dayOfSeason+' '+v.calendar.season+' · '+v.weather;
     $('#questChapter').textContent=v.campaignTitle&&v.campaignTitle!==v.objective.title?v.campaignTitle:'Missione principale';
@@ -19341,7 +20793,7 @@ window.Lantern = (() => {
     if(p.evolutionStage>observedStage)evolutionNotice=Game.s.time+5;
     observedStage=p.evolutionStage;
     $('#evoAlert').hidden=Game.s.time>evolutionNotice;
-    $('#evoAlert').textContent='Nuova forma · V';
+    $('#evoAlert').textContent='Nuova forma · '+v.formName+' · V';
     const bh=$('#bossHud');bh.hidden=!v.boss;
     if(v.boss){
       bh.querySelector('strong').textContent=v.boss.name;
@@ -19349,7 +20801,8 @@ window.Lantern = (() => {
       bh.querySelector('span').textContent='FASE '+(['','I','II','III'][v.boss.phase]||v.boss.phase)+' / '+(v.boss.maxPhase===3?'III':'II');
       bh.dataset.phase=String(v.boss.phase);
     }
-    const innate=v.growth?.innate,ms=p.slots.join('/')+':'+p.potions+':'+(innate?.name||'')+':'+p.race;
+    // La firma comprende i nomi attivi: una tecnica evoluta alla maestria 4 aggiorna subito etichetta e descrizione del tasto.
+    const innate=v.growth?.innate,ms=p.slots.join('/')+':'+p.potions+':'+(innate?.name||'')+':'+p.race+':'+p.slots.map(id=>Game.activeSkill(p,id)?.name||'').join('/');
     const skillFor=i=>i>=2&&i<=4?Game.activeSkill(p,p.slots[i-2]):hot[i][0]==='innate'?innate:null;
     if(ms!==barSig){const wrap=$('#hotbar');wrap.replaceChildren();hot.forEach(([id,key,icon,lab],i)=>{
       const def=skillFor(i),b=document.createElement('button');b.dataset.action=id;
@@ -19409,7 +20862,7 @@ window.Lantern = (() => {
     const margin=24,top=Math.min(95,c.h*.31),bottom=c.h-43;
     const sx=Math.max(margin,Math.min(c.w-margin,x)),sy=Math.max(top,Math.min(bottom,y));
     const inside=sx===x&&sy===y;
-    ctx.save();ctx.translate(Math.round(sx),Math.round(inside?sy-29+Math.sin(clock*3)*2:sy));
+    ctx.save();ctx.translate(Math.round(sx),Math.round(inside?sy-29+(renderEffects&&!reducedMotion?.matches?Math.sin(clock*3)*2:0):sy));
     if(inside){
       ctx.rotate(Math.PI*.25);ctx.fillStyle='#172b29';ctx.fillRect(-5,-5,10,10);
       ctx.strokeStyle='#ffe59a';ctx.lineWidth=1.3;ctx.strokeRect(-3.5,-3.5,7,7);
@@ -19425,8 +20878,9 @@ window.Lantern = (() => {
     if(screen!=='play'||!Game.s||document.hidden)return;dimField();
     if(placement?.region!==World.region&&placement)cancelPlacement();
     if(!panel){let x=Number(keyState.has('KeyD')||keyState.has('ArrowRight'))-Number(keyState.has('KeyA')||keyState.has('ArrowLeft')),y=Number(keyState.has('KeyS')||keyState.has('ArrowDown'))-Number(keyState.has('KeyW')||keyState.has('ArrowUp'));for(const d of taped.values()){x+=dirs[d][0];y+=dirs[d][1];}
-      const activeElapsed=running?elapsed:dt;running=true;
-      Game.step(dt,{x,y,attack:keyState.has('KeyJ')||keyState.has('Mouse')},activeElapsed);clock+=dt;
+      // BUG-012: oltre 2 s fra due fotogrammi (computer sospeso senza blur/visibilitychange) vale come una pausa, non un salto del calendario.
+      const activeElapsed=running?Math.min(elapsed,2):dt;running=true;
+      Game.step(dt,{x,y,attack:keyState.has('KeyJ')||keyState.has('Mouse')},activeElapsed);clock+=dt;releaseBuffered();
     }else if(panel==='practice'){
       PracticePanel.update($('#panelBody'),Game.practice(dt,{hold:practiceHold}));
     }
@@ -19443,7 +20897,7 @@ window.Lantern = (() => {
     uiClock-=dt;if(uiClock<=0){syncHud();uiClock=.14;}
   }
   Game.onEvent=(type,data)=>{
-    if(type==='toast')toast(data);
+    if(type==='toast'){toast(data);if(/^Mana insufficiente/.test(data))hint('mana');else if(/Rinasci presso|Riapri gli occhi|Nerea ti risveglia/.test(data))hint('rebirth');}
     else if(type==='sound')Score.play(data);
     else if(type==='panel'&&screen==='play'){
       if(data?.id==='statue'&&data.detail===trackedStatue?.id)trackedStatue=null;

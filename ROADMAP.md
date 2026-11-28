@@ -16,10 +16,14 @@
 - [x] Integrazione del lavoro di Codex (quartieri orientali, Serra delle Talee, tipi di insediamento) unita a `main` (2026-11-21, `769d231`).
 - [x] **Rifinitura di Velaris.** UX-002 (lanterne e atmosfere dei quartieri orientali) e UX-003 (soste e turni distribuiti nei Portici).
 - [x] **Economia urbana, Fase 3 (due unità)**: flussi di produzione, consumo, rotte e prezzi, registro delle merci, API per negozi futuri, profili per nuove città. Unita a `main` il 2026-11-21 (`4763426`).
-- [ ] Economia, passi successivi (da approvare): lista dinamica dei mercati in `Economy` (ECO-002), interfaccia di tendenze e merci in viaggio (ECO-003), mestieri dei residenti collegati a `MarketFlows.activity`, profondità dei mercati per dimensione (ECO-001), eventi e leggi come modificatori di `traits`/`routes` (Fase 4).
+- [ ] Economia, passi successivi (da approvare): lista dinamica dei mercati in `Economy` (ECO-002, **fatta 2026-11-24**: manca il chiamante nel generatore urbano), interfaccia di tendenze e merci in viaggio (ECO-003, **fatta 2026-11-24**), mestieri dei residenti collegati a `MarketFlows.activity`, profondità dei mercati per dimensione (ECO-001), eventi e leggi come modificatori di `traits`/`routes` (Fase 4).
 - [x] **PERF-001**: `path()` medio da 5,9 a 0,78 ms e p95 da 21 a 2 ms, percorsi identici (unito a `main` il 2026-11-21, `a1e4c54`).
 - [x] **PERF-002**: pianificazione delle soste per celle e preparazione distribuita dalle 22:00. Unito a `main` per fast-forward da `972e31c` ad `a4a7c20`. [Misure e regressioni su `main`](PROGRESS.md#perf-002-su-main).
-- [ ] **PERF-003 · Salto di calendario anticipato con popolazione elevata**: nel test con 500 residenti sintetici e 120 fotogrammi serali, il completamento sincrono porta ancora il picco CPU a 110 ms in Edge. Lavoro futuro separato dal cambio di giorno ordinario. Misurare anche il primo ingresso con il piano assente.
+- [x] **PERF-004 · Primo fotogramma dopo un salto di tempo** (unito a `main` il 2026-11-23, `78345df`): calcolo anticipato ed esatto delle tratte in `urban-life.js`; salto con 500 residenti da 25–26 a 3–4 ms, rientro in città da 14 a 4 ms, percorsi e scene identici (`tests/verifica-perf-004.cjs`). Il caso a freddo del caricamento resta a PERF-003.
+- [x] **Banco di prova della popolazione** (`tests/banco-popolazione.cjs`): costo per sistema e per fotogramma con 25–500 residenti, salto di tempo, memoria e salvataggio; da usare prima e dopo ogni intervento sulla popolazione.
+- [x] **PERF-003 · Salto di calendario anticipato con popolazione elevata** (unito a `main` il 2026-11-24, `6670691`): vicino più prossimo esatto su griglia e piano preparato in anticipo; piani identici, pianificazione con 500 residenti 3,2 volte più rapida, rientro e risveglio senza pianificazione nel fotogramma, caricamento a freddo 155–158 → 66 ms (`tests/verifica-perf-003.cjs`).
+- [ ] **PERF-005 · Simulazione del mondo a cinque livelli** (progetto in `SIMULATION_LOD.md`, branch `claude/perf-005`): fase 0 fatta (sonda di continuità, banco con 95–10 000 residenti); fase 1 orchestratore e orologio unico (nucleo `world-sim.js` pronto in ombra con 15 prove; collegamento al motore previsto dal passo C1 sulla base integrata); fase 2 continuità di borghi e conflitti fatta sul branch (approvata dall'utente; limite RISK-012 fino al collegamento della fase 1); fasi 3–5 città aggregate con caricamento progressivo, regioni, continenti; fase 6 popolazione dinamica. Residenti autonomi in ombra pronti (`world-population.js`, `RESIDENTI_AUTONOMI.md`); prima del collegamento risolvere RISK-014 e RISK-015. Economia viva in ombra pronta (`living-economy.js`, `ECONOMIA_VIVA.md`): da collegare dopo la fase 1, con parametri e convivenza con `MarketFlows` da approvare.
+- [ ] Caricamento a freddo con centinaia di residenti (66 ms con 500): eventuale pianificazione a quote mostrando i residenti man mano, da valutare con l'utente perché cambia ciò che si vede nei primi fotogrammi.
 - [x] **Generatore Procedurale Urbano 2.0 · Prototipo dei Filoni**: quartiere giocabile da 13 lotti, cinque interni e tre residenti. La build con le famiglie della Fase 4 è unita a `main` con fast-forward `f2febd1` → `24d33eb`. [Collaudo su main](PROGRESS.md#piazzale-degli-argani-su-main).
 - [x] **Secondo profilo urbano · Porto di Calis**: integrato su `main` con fast-forward autorizzato da `df21ad7` a `fff2484`. Calis e Filoni sono visitabili nella stessa build. [Collaudo con simulazione attiva](PROGRESS.md#porto-di-calis-e-filoni-su-main).
 - [x] **Scala urbana · Confluenza**. Infrastruttura integrata su `main`. Le build sperimentali da 25, 50, 100 e 250 edifici restano opzionali, con salvataggi e copie JSON distinti. [Dati di collaudo](PROGRESS.md#confluenza-su-main)
@@ -59,6 +63,29 @@
 - [x] Famiglie architettoniche per continente come catalogo separato per il Generatore Procedurale Urbano 2.0 (fase 4 D, `city-families.js`, già nei borghi continentali, stesso branch, unita a `main`).
 - [ ] Seguiti della fase D: ruoli dedicati (locanda, magazzino, tempio), porta sul fianco, componenti caratteristici in partita (colonnato, torre di guardia, serra, passerella, molo) quando il generatore assegna i lotti.
 - [ ] Collegare materiali, vegetazione e famiglie architettoniche ai profili del Generatore Procedurale Urbano 2.0.
+
+## Operazione Living World 2.0 (branch `claude/living-world-2`, piano in `LIVING_WORLD.md`)
+- [x] Incremento 0: audit, matrice, difetti verificati, architettura, benchmark di riferimento.
+- [x] Incremento 1: memoria e conseguenze (Tessa, testimoni, promessa, opportunità, persistenza).
+- [x] Incremento 2: economia e professioni (LW-ECO-01/02/03/04, ciclo forgia → mercato, fabbro e mercante).
+- [x] Incremento 3: tre eventi contestuali senza doppie ricompense.
+- [x] Incremento 4: identità di Slime, Goblin e Viverna di brina senza nuove regole.
+- [x] Incremento 5: conseguenze nel tempo e regole regionali dei cinque continenti.
+- [x] Incremento 6: revisione, prove complete, sessione lunga, benchmark, rapporto finale.
+- [x] Integrazione su `main` (avanzamento rapido a `8a868a1`, autorizzazione dell'utente).
+- [x] Confluenza integrata sulla base PERF-005, ECO-002 ed ECO-003. Il collegamento dei moduli WorldSim può ripartire da questa revisione.
+- Decisioni dell'utente: profilo termico della Viverna di brina (LW-SPC-01); canali a prezzo fisso (banco delle sementi, bottega della fattoria, residenti che comprano minerale); fama a buon mercato (rev-LW6-M4: che cosa conta come carenza).
+- Idee: voci che raggiungono gli abitanti di Society e Velaris; fama regionale che incide su prezzi o reputazione.
+- [x] Prove Edge per i contratti di Calis, la cambusa e gli attrezzi della squadra (`prova-browser-calis-lw`, `prova-browser-gilda-lw`).
+
+## Operazione RPG Evolution (branch `claude/rpg-evolution`, piano in `RPG_EVOLUTION.md`)
+- [x] Incremento 0: rapporto, matrice, rischi, benchmark di riferimento.
+- [x] Incremento 1: RISK-011 risolto (difetto della prova) e `verifica-esperienza.cjs`.
+- [x] Incremento 2: combattimento (memoria d'ingresso, settore reale del colpo, tacche della combo, avvisi coerenti).
+- [x] Incremento 3: evoluzione e abilità (coda dei messaggi, avanzamento, tecnica nuova annunciata).
+- [x] Incremento 4: boss (avvisi corretti di Orveth e Nerav, prisma di Nadir, guardia visibile, reazioni spiegate).
+- [x] Incremento 5: interfaccia ed esplorazione (bisogni nell'HUD, consigli «prima volta» disattivabili, accessibilità).
+- [x] Incremento 6: revisione incrociata, regressioni, benchmark finali.
 
 ## Priorità Media — Contenuti ★
 - [x] ★ **Primo ampliamento di Velaris** con quattro quartieri, sette interni e servizi integrati.

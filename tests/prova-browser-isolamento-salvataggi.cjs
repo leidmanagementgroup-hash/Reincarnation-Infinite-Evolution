@@ -28,9 +28,15 @@ async function importFile(page,raw,accepted,label){
   const before=await readSlots(page);
   await page.locator('#saveFile').setInputFiles({name:'partita.json',mimeType:'application/json',buffer:Buffer.from(raw)});
   await page.locator('#dialog [data-do="confirmImport"]').click();
-  await page.waitForFunction(()=>/Partita importata|salvataggio compatibile/.test(document.querySelector('#toast').textContent));
-  const message=await page.locator('#toast').innerText();
-  assert.equal(message==='Partita importata.',accepted,label+': '+message);
+  // La coda dei messaggi può mostrare l'esito precedente. Verifica prima lo stato della richiesta appena confermata.
+  assert.equal(await page.evaluate(()=>GamePanels.pendingSave===null),accepted,label);
+  const expected=accepted?'Partita importata.':'Il file non contiene un salvataggio compatibile.';
+  await page.waitForFunction(text=>document.querySelector('#toast').textContent===text,expected);
+  if(accepted){
+    const loaded=await page.evaluate(()=>[Game.s.seed,Game.s.region]);
+    const restored=JSON.parse(raw);
+    assert.deepEqual(loaded,[restored.seed,restored.region],label);
+  }
   if(!accepted){
     assert.deepEqual(await readSlots(page),before,label+': nessuna chiave deve cambiare');
     await page.locator('#xPanel').click();
