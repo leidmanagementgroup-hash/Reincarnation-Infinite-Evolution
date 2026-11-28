@@ -5,7 +5,7 @@ Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGEN
 ## [2026-11-28] Integra Filoni e Calis su main — Codex
 
 ### Documentazione
-- Integrati con avanzamento lineare autorizzato `4750564` → `77ca2e1`. Suite di integrazione superata e build campagna e laboratorio 120 identiche a quelle già collaudate (file: `CHANGELOG.md`, `PROGRESS.md`, `ROADMAP.md`, `PIANO_GRAFICO.md`).
+- Commit `4e6fab6`. Integrati con avanzamento lineare autorizzato `4750564` → `77ca2e1`. Suite di integrazione superata e build campagna e laboratorio 120 identiche a quelle già collaudate (file: `CHANGELOG.md`, `PROGRESS.md`, `ROADMAP.md`, `PIANO_GRAFICO.md`).
 
 ## [2026-11-28] Estendi Medieval Fantasy Cities a Filoni e Calis — Codex
 
