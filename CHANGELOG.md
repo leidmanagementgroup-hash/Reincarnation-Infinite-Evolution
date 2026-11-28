@@ -5,7 +5,7 @@ Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGEN
 ## [2026-11-28] Collega Confluenza · Sei Quartieri alla campagna — Codex
 
 ### Aggiunto
-- Via dell’Ambra nella Valle degli Antichi, riferimento nell’Atlante e indicazioni verso i servizi dei sei quartieri (file: `urban-confluenza.js`, `urban-districts.js`, `panels.js`, `interface.js`).
+- Commit `8703242`. Via dell’Ambra nella Valle degli Antichi, riferimento nell’Atlante e indicazioni verso i servizi dei sei quartieri (file: `urban-confluenza.js`, `urban-districts.js`, `panels.js`, `interface.js`).
 
 ### Modificato
 - Profilo e registrazione dei sei mercati condivisi fra campagna e laboratorio da 120 edifici. Il caricamento conserva i salvataggi di campagna v7 e gli slot sperimentali. I residenti prendono lati opposti durante gli spostamenti sui segmenti percorribili (file: `urban-confluenza.js`, `urban-districts.js`, `trade-economy.js`, `urban-lab-start.js`, `build.py`, `Reincarnation.html`).
