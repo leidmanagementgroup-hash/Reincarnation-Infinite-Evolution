@@ -2,6 +2,11 @@
 
 Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGENTS.md` §6. Ogni voce indica l'agente (`Claude`, `Codex`, `Umano`).
 
+## [2026-11-28] Integra Medieval Fantasy Cities su main — Codex
+
+### Documentazione
+- Registra l’avanzamento lineare autorizzato `98907a8` → `f789816` e il collaudo mirato. Suite di integrazione superata e campagna e laboratorio `120` uguali alle build già verificate in Edge per interni e salvataggi (file: `PROGRESS.md`, `CHANGELOG.md`, `ROADMAP.md`, `PIANO_GRAFICO.md`).
+
 ## [2026-11-28] Avvia Medieval Fantasy Cities a Confluenza — Codex
 
 ### Aggiunto

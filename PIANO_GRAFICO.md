@@ -6,7 +6,7 @@ Per terreni, vegetazione e architettura fuori da Velaris, consulta il [World Art
 
 ## Medieval Fantasy Cities · Pilota di Confluenza
 
-Il riferimento è `main` `98907a8`. Le scene si confrontano a pari seme, ora e camera. Il pilota si sviluppa su `codex/medieval-fantasy-cities`.
+Il riferimento è `main` `98907a8`. Le scene si confrontano a pari seme, ora e camera. Il pilota è stato sviluppato su `codex/medieval-fantasy-cities` e integrato su `main` da `f789816`.
 
 | Incremento | Cambio visibile | Banca di prova |
 |---|---|---|
@@ -14,7 +14,7 @@ Il riferimento è `main` `98907a8`. Le scene si confrontano a pari seme, ora e c
 | 2 · Materiali, luce e interni | Pavimenti di quartiere, aiuole, riflessi e ombre con i pennelli Canvas e le cache già disponibili. Finiture di funzione negli interni, con motivi riconoscibili e piante preesistenti. | Confronto diurno e notturno, configurazione a effetti ridotti, salvataggi e benchmark in movimento. |
 | 3 · Estensione | Applicare i profili visivi a porzioni di Filoni e Calis e progettare nuove piante interne per nuovi lotti. | Conservare la geometria esistente, verificare nuovi passaggi e misurare anche su un dispositivo meno potente. |
 
-I primi due incrementi sono collaudati sul branch. [Verifiche](PROGRESS.md#medieval-fantasy-cities--confluenza)
+I primi due incrementi collaudati sono disponibili su `main`. [Verifiche](PROGRESS.md#medieval-fantasy-cities--confluenza)
 
 ## Stato di approvazione (registrato 2026-11-21)
 
