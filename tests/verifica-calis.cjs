@@ -42,6 +42,8 @@ for(const seed of seeds){
     }
   }
   const map=D.create(id,seed),{buildings}=map.layout;
+  const previousCalis=previous?.UrbanDistricts.regions[id]?previous.UrbanDistricts.create(id,seed):null;
+  if(previousCalis)assert.equal(shape(map),shape(previousCalis),'Planimetria pubblicata di Calis cambiata');
   assert(buildings.length>=9&&buildings.length<=15);
   assert.equal(map.sites.filter(s=>s.to).length,4);
   assert(map.sites.some(s=>s.id==='cargo-board'));
@@ -67,6 +69,7 @@ for(const seed of seeds){
   for(const destination of destinations){
     const course=map.path(World.regions[id].spawn,destination,6);
     assert(course.length>=2,`Soglia isolata al seme ${seed}: ${destination.x},${destination.y}`);
+    if(previousCalis)assert.equal(JSON.stringify(course),JSON.stringify(previousCalis.path(previous.World.regions[id].spawn,destination,6)),`Percorso pubblicato cambiato al seme ${seed}`);
     itineraries++;
     for(let j=1;j<course.length;j++){
       const a=course[j-1],b=course[j],count=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)*2));
@@ -83,7 +86,9 @@ for(const seed of seeds){
   assert.equal(shape(D.create(id,seed)),fingerprint);
   assert.equal(map.actors({calendar:{minute:0}},0).length,0);
   for(let minute=420;minute<1290;minute+=5){
-    for(const actor of map.actors({calendar:{minute}},0)){
+    const residents=map.actors({calendar:{minute}},0);
+    if(previousCalis)assert.equal(JSON.stringify(residents),JSON.stringify(previousCalis.actors({calendar:{minute}},0)),`Routine pubblicata cambiata al seme ${seed}/${minute}`);
+    for(const actor of residents){
       assert(map.canWalk(actor.x,actor.y,6),`Residente in un ostacolo: ${seed}/${minute}`);
       npcs++;
     }

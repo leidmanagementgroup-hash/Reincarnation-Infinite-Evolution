@@ -2,6 +2,12 @@
 
 Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGENTS.md` §6. Ogni voce indica l'agente (`Claude`, `Codex`, `Umano`).
 
+## [2026-11-23] Integra la scala urbana e isola le copie di Confluenza — Codex
+
+- Fast-forward autorizzato da `7488642` con il lavoro di `b92caef` e il controllo dei salvataggi collaudato sul worktree `codex/integrazione-urban-scale`.
+- `engine.js` seleziona esplicitamente la chiave della campagna o il taglio del laboratorio. Le copie JSON di Confluenza riportano il taglio e sono ricaricabili nella build corrispondente. I vecchi slot locali restano leggibili. `build.py` assembla i moduli senza riscrivere il sorgente del motore.
+- Confermata l'identità con la ricostruzione dell'HTML. Ripetuti il collaudo dei quartieri pubblicati, le regressioni di combattimento, creature, grafica ed economia e le misure Edge in movimento. RISK-011 e PERF-003 restano aperti. [Verifiche](PROGRESS.md#confluenza-su-main)
+
 ## [2026-11-23] Prova la scala multisettore a Confluenza — Codex
 
 ### Aggiunto

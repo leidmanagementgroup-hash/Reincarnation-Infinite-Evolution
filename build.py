@@ -25,10 +25,7 @@ def build(target, urban_lab=None):
     for file in MODULES:
         if urban_lab and file == "urban-districts.js":
             scripts.extend((f"window.UrbanLabSize={urban_lab};", (ROOT / "urban-lab.js").read_text(encoding="utf-8-sig")))
-        source = (ROOT / file).read_text(encoding="utf-8-sig")
-        if urban_lab and file == "engine.js":
-            source = source.replace("reincarnation.lumora.save.", f"reincarnation.urban-lab.{urban_lab}.save.")
-        scripts.append(source)
+        scripts.append((ROOT / file).read_text(encoding="utf-8-sig"))
     if urban_lab:
         scripts.append((ROOT / "urban-lab-start.js").read_text(encoding="utf-8-sig"))
     html = html.replace("/*__STYLE__*/", styles).replace("/*__SCRIPTS__*/", "\n\n".join(scripts))

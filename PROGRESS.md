@@ -1,12 +1,12 @@
 # PROGRESS.md — Stato del progetto
 
-> Ultimo aggiornamento 2026-11-23, Codex, Fase 3 del Generatore Procedurale Urbano 2.0 sul branch `codex/urban-scale`.
+> Ultimo aggiornamento 2026-11-23, Codex, integrazione controllata della Fase 3 del Generatore Procedurale Urbano 2.0.
 
 ## In corso
-Confluenza è giocabile come laboratorio offline isolato. Il branch attende la revisione. Calis e Filoni restano visitabili su `main`.
+Confluenza è disponibile come laboratorio offline opzionale. Calis e Filoni restano visitabili nella build di campagna.
 
 ## Prossimo passo
-0. **Confluenza, Fase 3**. Base `7488642`. Riesaminare percorsi gerarchici e costi con più residenti prima di adottare il generatore in campagna. Provare una forma urbana irregolare con strozzature, strade interrotte e attraversamenti riservati. Misurare in Edge visibile anche su un dispositivo meno potente. RISK-011 e PERF-003 restano aperti. [Collaudo](#confluenza--scala-multisettore).
+0. **Prossima verifica del generatore urbano**. Collaudare una città da almeno 100 edifici con popolazione e attività effettivamente simulate. Includere reti irregolari, mestieri e scorte locali. Misurare in Edge visibile anche su un dispositivo meno potente. RISK-011 e PERF-003 restano aperti. [Collaudo di Confluenza](#confluenza-su-main).
 0. **Porto di Calis su `main`**. Fast-forward autorizzato da `df21ad7` a `fff2484`. La stessa build contiene Calis e Filoni. Prima di una futura espansione di scala misurare attraversamento dei settori, memoria e routine lontane. [Collaudo e benchmark su main](#porto-di-calis-e-filoni-su-main).
 0. **Piazzale degli Argani su `main`** (Codex, 2026-11-22, autorizzazione dell'utente, fast-forward `f2febd1` → `24d33eb`). Il Piazzale e il Porto di Calis usano il medesimo generatore urbano. [Verifiche su main](#piazzale-degli-argani-su-main).
 0. **Fase 4 del World Art Overhaul unita a `main`** (Claude, 2026-11-22, approvazione dell'utente; fast-forward `3ff458b` → `1f684e1`): merge di `claude/world-art-fase4` sopra `3ff458b` (PERF-002), nessun file di codice in comune; documenti conciliati e `Reincarnation.html` ricostruito.
@@ -63,6 +63,14 @@ La tabella elenca i sistemi disponibili. La sezione seguente indica le verifiche
 | Build a file singolo | ✅ | `build.py` |
 
 ## Test e verifiche
+
+### Confluenza su main
+
+- Fast-forward autorizzato da `7488642`. Il ramo originale `codex/urban-scale` resta al riferimento `b92caef`. La correzione dei salvataggi è stata verificata su `codex/integrazione-urban-scale`.
+- `node tests/prova-browser-isolamento-salvataggi.cjs <cartella-build>` prova le cinque build in Edge con uno stesso archivio e con risposte locali. Riproduce il difetto originale, in cui un backup della campagna poteva essere importato dal laboratorio. Ora verifica salvataggi, riapertura, export tramite interfaccia e blocco delle importazioni incrociate anche dopo il ritorno dal laboratorio alla Valle. I vecchi slot locali del laboratorio si caricano e all'esportazione acquisiscono il taglio. Un vecchio export di Confluenza privo del taglio va riesportato da una partita locale aperta nella build corrispondente.
+- La build ordinaria avvia la Valle di Vela. Regione, varco e configurazione di Confluenza compaiono soltanto nei file prodotti con `--urban-lab`. `build.py` passa la dimensione esplicitamente al motore e usa lo stesso sorgente per tutte le build.
+- Ripetuti i 55 semi per quartiere con confronto di collisioni, porte, geometrie, percorsi e routine pubblicate. Edge ha verificato le 27 visite ai nove interni di Filoni e Calis, scambi, tre commissioni senza doppia ricompensa e vecchie partite. Superate anche le prove per avvio, mondo, economia con migrazione da prima dei flussi, interni di Velaris, creature, combattimento e famiglie.
+- PERF-001 restituisce gli stessi 1.676 percorsi del riferimento. PERF-002 conferma 181 scene e 2.631 posizioni percorribili. BUG-011 ha zero blocchi su 41.040 campioni. Velaris Est ha dato 12/12 nel collaudo. RISK-011 resta aperto per la sua intermittenza storica. PERF-003 resta aperto per il salto anticipato ad alta popolazione.
 
 ### Confluenza · Scala multisettore
 

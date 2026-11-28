@@ -9,7 +9,7 @@ Apri `Reincarnation.html` in un browser moderno. Grafica, musica sintetizzata e 
 
 ### Visitare Confluenza nel laboratorio
 
-Apri la build di prova e scegli **Nuova incarnazione**. **WASD** muove il personaggio, **M** apre la mappa ed **E** apre le porte utilizzabili. Le strade collegano direttamente i rioni. I salvataggi del laboratorio sono separati per dimensione e dalla campagna.
+Apri la build di prova e scegli **Nuova incarnazione**. **WASD** muove il personaggio, **M** apre la mappa ed **E** apre le porte utilizzabili. Le strade collegano direttamente i rioni. Importa ogni copia JSON di Confluenza nella build con lo stesso numero di edifici. Per aggiornare una vecchia partita locale del laboratorio, aprila nella build del suo taglio ed esporta di nuovo.
 
 Puoi ricreare la build con `python build.py Confluenza.html --urban-lab 100`. Le altre dimensioni disponibili sono 25, 50 e 250 edifici.
 

@@ -15700,8 +15700,9 @@ window.Lantern = (() => {
     asterion:{name:'Asterion, Cuore del Varco',habitat:'Cuore del Varco',description:'Il sigillo vivente alterna segni esplosivi, costellazioni e anelli con una zona sicura. Ha tre fasi.',trait:'asterion',hp:1240,damage:32,speed:42,xp:330,gold:100,level:10,boss:true,stage:3,item:'heart',color:'#ddbcff'},
     ...Legendary.monsters
   };
-  const key='reincarnation.lumora.save.v7', version=7, saveMaxBytes=12000000;
-  const saveKeys=[key,'reincarnation.lumora.save.v6','reincarnation.lumora.save.v5','reincarnation.lumora.save.v4','reincarnation.lumora.save.v3','reincarnation.lumora.save.v2','reincarnation.lumora.save.v1'];
+  const version=7, saveMaxBytes=12000000, labSize=window.UrbanLabSize??null;
+  const savePrefix=labSize===null?'reincarnation.lumora.save.':'reincarnation.urban-lab.'+labSize+'.save.';
+  const saveKeys=Array.from({length:version},(_,i)=>savePrefix+'v'+(version-i)),key=saveKeys[0];
   const dirVectors={down:[0,1],up:[0,-1],left:[-1,0],right:[1,0]};
   const chapterNames=['Le radici di Lùmora','La forgia sotto la cenere','La Serpe di Vetro','Il Cuore del Varco','La via di casa','La valle ritrovata'];
   const campaignSteps=[
@@ -16877,7 +16878,11 @@ window.Lantern = (() => {
     }
     ctx.restore();
   }
-  function exportSave(){if(!s)return '';Inventory.sync(s);return JSON.stringify(s);}
+  function exportSave(){
+    if(!s)return '';
+    Inventory.sync(s);
+    return JSON.stringify(labSize===null?s:{...s,urbanLab:labSize});
+  }
   function save(){
     if(!s)return false;
     try{localStorage.setItem(key,exportSave());return true;}catch{return false;}
@@ -16903,11 +16908,13 @@ window.Lantern = (() => {
     }
     return true;
   }
-  function parseSave(raw){
+  function parseSave(raw,stored=false){
     if(typeof raw!=='string'||!raw.length||raw.length>saveMaxBytes)return null;
     const d=JSON.parse(raw);
     if(!obj(d)||![1,2,3,4,5,6,version].includes(d.version)||!int(d.seed,0,4294967295)||!num(d.time,0,1e10)||
       !int(d.quest,0,4)||!int(d.sideQuest,0,2)||typeof d.bossDefeated!=='boolean')return null;
+    // I vecchi slot del laboratorio sono gia distinti per taglio. Un JSON esterno deve identificarlo.
+    if(labSize===null?d.urbanLab!==undefined:d.urbanLab!==labSize&&!(stored&&d.urbanLab===undefined))return null;
     const previousVersion=d.version,legacy=previousVersion<3;
     if(!Object.hasOwn(d,'lanternFound'))d.lanternFound=false;
     if(typeof d.lanternFound!=='boolean')return null;
@@ -17011,7 +17018,7 @@ window.Lantern = (() => {
   }
   function savedCandidate(){
     for(const storageKey of saveKeys){
-      try{const candidate=parseSave(localStorage.getItem(storageKey));if(candidate)return candidate;}catch{}
+      try{const candidate=parseSave(localStorage.getItem(storageKey),true);if(candidate)return candidate;}catch{}
     }
     return null;
   }

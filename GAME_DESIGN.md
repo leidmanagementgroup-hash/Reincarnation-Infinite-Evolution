@@ -154,7 +154,9 @@ L'emporio usa il mercato `calis` già registrato in `Economy` con gli stessi pre
 
 Il percorso cerca un collegamento locale fra partenza e piazza, attraversa il grafo delle piazze contigue, poi risolve l'ultimo tratto nel rione di arrivo. Il grafo principale presuppone arterie riservate e percorribili. Per i profili litoranei o con barriere serviranno collegamenti espliciti e verifica del segmento principale. Filoni e Calis conservano il percorso e la planimetria della revisione pubblicata.
 
-`urban-lab.js` registra il profilo e cinque varianti regionali. `urban-lab-start.js` avvia il laboratorio attraverso un varco esistente nella build di prova. I due moduli si caricano soltanto con `--urban-lab`. Il formato rimane v7 e le chiavi di salvataggio locali sono isolate per taglio. Le varianti riutilizzano le piante degli interni e i servizi esistenti, con cinque residenti esterni assegnati alla prima fila di rioni. [Verifiche](PROGRESS.md#confluenza--scala-multisettore).
+`urban-lab.js` registra il profilo e cinque varianti regionali. `urban-lab-start.js` avvia il laboratorio attraverso un varco disponibile nella build di prova. Entrambi i moduli e la configurazione della dimensione si caricano soltanto con `--urban-lab`. Le varianti riutilizzano le piante degli interni e i servizi esistenti, con cinque residenti esterni assegnati alla prima fila di rioni.
+
+Il motore ricava le chiavi v1–v7 dalla configurazione. La campagna conserva `reincarnation.lumora.save.v7` e il formato v7. I salvataggi del laboratorio usano il prefisso `reincarnation.urban-lab.<dimensione>.save.` e l'esportazione JSON registra `urbanLab` con il numero di edifici. Un'importazione dal laboratorio richiede il taglio corrispondente, anche dopo un ritorno alla Valle di Vela. Le partite locali del laboratorio precedenti al campo `urbanLab` si aprono dal proprio slot e acquistano il campo alla prima esportazione o al prossimo salvataggio. [Verifiche](PROGRESS.md#confluenza-su-main).
 
 ## 4. Meccaniche
 
