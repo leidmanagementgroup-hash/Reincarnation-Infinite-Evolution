@@ -5,7 +5,7 @@ Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGEN
 ## [2026-11-28] Costruisci e collauda Confluenza · Sei Quartieri — Codex
 
 ### Aggiunto
-- Build isolata `--urban-lab 120` con sei quartieri, 120 edifici visitabili, 120 residenti e sei mercati specializzati (file: `urban-confluenza.js`, `build.py`, `urban-lab-start.js`, `trade-economy.js`).
+- Commit `63b1949`. Build isolata `--urban-lab 120` con sei quartieri, 120 edifici visitabili, 120 residenti e sei mercati specializzati (file: `urban-confluenza.js`, `build.py`, `urban-lab-start.js`, `trade-economy.js`).
 - Corsie sfalsate, raccordi espliciti, toni per quartiere e servizi in evidenza sulla carta (file: `urban-sector-layout.js`, `urban-districts.js`, `urban-world.js`, `Reincarnation.html`).
 
 ### Verificato
