@@ -5,7 +5,7 @@ Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGEN
 ## [2026-11-28] Avvia Medieval Fantasy Cities a Confluenza — Codex
 
 ### Aggiunto
-- Incremento 1 con facciate di funzione, sagome monumentali, tetti e balconi regionali. Rocca, tempio, accademia, torre e casa della gilda occupano lotti già visitabili (file: `city-families.js`, `urban-confluenza.js`, `panels.js`).
+- Commit `3a8cced`. Incremento 1 con facciate di funzione, sagome monumentali, tetti e balconi regionali. Rocca, tempio, accademia, torre e casa della gilda occupano lotti già visitabili (file: `city-families.js`, `urban-confluenza.js`, `panels.js`).
 - Incremento 2 con pavimentazioni per quartiere, aiuole, riflessi, luci locali e finiture per ruolo negli interni (file: `urban-sector-layout.js`, `urban-districts.js`, `urban-interiors.js`, `Reincarnation.html`).
 
 ### Documentazione
