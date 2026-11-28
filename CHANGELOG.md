@@ -2,6 +2,11 @@
 
 Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGENTS.md` §6. Ogni voce indica l'agente (`Claude`, `Codex`, `Umano`).
 
+## [2026-11-28] Integra Confluenza nella campagna di main — Codex
+
+### Documentazione
+- Registra il fast-forward autorizzato `7984246` → `2d2ece8`. Suite di integrazione superata, build coincidenti con quelle usate per verificare la Via dell’Ambra e i salvataggi precedenti in Edge. Verificata l’identità dei quattro moduli di Claude (file: `PROGRESS.md`, `ROADMAP.md`, `MEGA_CITY_OVERHAUL.md`, `CHANGELOG.md`).
+
 ## [2026-11-28] Collega Confluenza · Sei Quartieri alla campagna — Codex
 
 ### Aggiunto
