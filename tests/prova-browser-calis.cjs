@@ -94,13 +94,13 @@ async function heap(page){
           if(!Game.save()||!Game.load()||!Game.s.daily.quests['calis-freight'])throw Error('Registro non persistente');
           return {pierWalks,doors:UrbanWorld.sites(Game.s).filter(p=>p.to).map(p=>p.id)};
         });
-        assert(starts.pierWalks.every(w=>w.pixels>0)&&starts.doors.length===4);
+        assert(starts.pierWalks.every(w=>w.pixels>0)&&starts.doors.length===5);
         for(const id of starts.doors){
           const visit=await page.evaluate(door=>{
             const s=Game.s,entry=UrbanWorld.site(s,door);
             __filoniWalk(entry);
             if(!Game.action('interact')||Game.s.region!==entry.to)throw Error('Soglia '+door);
-            const room=Game.s.region,kind=UrbanDistricts.roomKind(room),serviceId={inn:'inn-bed',shop:'shop',store:'freight-ledger',house:'house-bed'}[kind];
+            const room=Game.s.region,kind=UrbanDistricts.roomKind(room),serviceId={inn:'inn-bed',shop:'shop',store:'freight-ledger',house:'house-bed',archive:'port-chart'}[kind];
             const walking=__filoniWalk(UrbanWorld.site(s,serviceId));
             if(!Game.action('interact'))throw Error('Servizio irraggiungibile');
             let service;
@@ -125,14 +125,14 @@ async function heap(page){
               __filoniTime(1320);
               if(!Game.command('sleep')||Calendar.view(s.calendar,s.time,s.region).minutes!==360)throw Error('Riposo fallito');
               service='Riposo fino alle 06:00';
-            }else{service='Giornale del deposito';}
+            }else{service=kind==='archive'?'Carta della rada':'Giornale del deposito';}
             if(UI.panel)UI.close();
             const x=s.player.x,y=s.player.y;
             if(!Game.save()||!Game.load()||Game.s.region!==room||Game.s.player.x!==x||Game.s.player.y!==y)
               throw Error('Salvataggio interno non ripristinato');
             return {room,kind,service,walking};
           },id);
-          if(seed===seeds[0])await picture(page,'interno-'+visit.kind,null,735,out);
+          if(seed===seeds[0])await picture(page,'interno-'+visit.kind,null,null,out);
           await page.evaluate(door=>{
             __filoniWalk(UrbanWorld.site(Game.s,'exit'));
             if(!Game.action('interact')||Game.s.region!=='city-calis')throw Error('Ritorno al porto fallito');
@@ -159,16 +159,16 @@ async function heap(page){
           __filoniFrame();
           const warmEntryMs=performance.now()-warm;
           __filoniRoute('city-filoni');
-          if(Game.s.region!=='city-filoni'||UrbanWorld.sites(Game.s).length!==5)throw Error('Filoni assenti dalla stessa build');
+          if(Game.s.region!=='city-filoni'||UrbanWorld.sites(Game.s).length!==7)throw Error('Filoni assenti dalla stessa build');
           return {seed:s.seed,claimed:true,filoni:true,warmEntryMs};
         }));
       }finally{await run.context.close();}
     }
     results.after.warmEntryMs=results.commissions[0].warmEntryMs;
     assert.deepEqual(errors,[]);
-    assert.equal(results.visits.length,12);
+    assert.equal(results.visits.length,15);
     fs.writeFileSync(path.join(out,'verifica-calis.json'),JSON.stringify(results,null,2)+'\n');
-    console.log('OK: 12 visite, servizi, due pontili, tre commissioni senza doppia ricompensa, due salvataggi precedenti e viaggio ai Filoni.');
+    console.log('OK: '+results.visits.length+' visite, servizi, due pontili, tre commissioni senza doppia ricompensa, due salvataggi precedenti e viaggio ai Filoni.');
     console.log(JSON.stringify({before:results.before,after:results.after}));
   }finally{await edge.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

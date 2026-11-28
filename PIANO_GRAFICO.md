@@ -12,9 +12,11 @@ Il riferimento è `main` `98907a8`. Le scene si confrontano a pari seme, ora e c
 |---|---|---|
 | 1 · Silhouette e facciate | I volumi indicano la funzione. Merli per la rocca, vetrate e lanterne per studio e culto, camini e balconi per locande, tende per i mercati, quadrante per la torre. I materiali delle cinque tradizioni caratterizzano sei quartieri. | Facciate prima e dopo in Edge, verifica delle soglie e degli ingombri. |
 | 2 · Materiali, luce e interni | Pavimenti di quartiere, aiuole, riflessi e ombre con i pennelli Canvas e le cache già disponibili. Finiture di funzione negli interni, con motivi riconoscibili e piante preesistenti. | Confronto diurno e notturno, configurazione a effetti ridotti, salvataggi e benchmark in movimento. |
-| 3 · Estensione | Applicare i profili visivi a porzioni di Filoni e Calis e progettare nuove piante interne per nuovi lotti. | Conservare la geometria esistente, verificare nuovi passaggi e misurare anche su un dispositivo meno potente. |
+| 3 · Filoni | Ardesia nel piazzale, pietra e giardini alla Corte dei Larici, mattoni e intelaiature al Cortile delle Botteghe. | Confronto diurno e notturno e geometria storica verificata. |
+| 4 · Calis | Cupole di calce, terrazze a mosaico, stoffe al mercato, ardesia e riflessi ai moli. | Confronto in Edge, percorribilità dei pontili e prestazioni in movimento. |
+| 5 · Piante interne | Nove varianti, dalle ali delle botteghe alla biblioteca e alla Capitaneria. | Ripresa delle partite v7, verifica delle soglie e accesso ai servizi. |
 
-I primi due incrementi collaudati sono disponibili su `main`. [Verifiche](PROGRESS.md#medieval-fantasy-cities--confluenza)
+I primi due incrementi sono disponibili su `main`. Gli incrementi 3–5 sono collaudati su `codex/medieval-filoni-calis`. Resta la prova su un dispositivo meno potente. [Pilota di Confluenza](PROGRESS.md#medieval-fantasy-cities--confluenza) · [Filoni e Calis](PROGRESS.md#medieval-fantasy-cities--filoni-e-calis)
 
 ## Stato di approvazione (registrato 2026-11-21)
 

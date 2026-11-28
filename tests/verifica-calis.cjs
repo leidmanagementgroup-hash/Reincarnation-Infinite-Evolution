@@ -24,7 +24,11 @@ const {World,UrbanDistricts:D,CityFamilies,context,canvases}=load(root);
 const previous=process.argv[2]?load(path.resolve(process.argv[2])):null;
 assert(World.regions[id],'Il Porto di Calis deve avere una regione visitabile');
 const seeds=[0,1,555,19425,4294967295,...Array.from({length:50},(_,i)=>Math.imul(i+1,2654435761)>>>0)];
-const shape=m=>JSON.stringify({lots:m.layout.buildings.map(b=>[b.id,b.box,b.door,b.room]),props:m.layout.props,sites:m.sites});
+const addedDoors=new Set(['miners-hall','twin-lodge','custom-house']);
+const shape=(m,published=false)=>JSON.stringify({
+  lots:m.layout.buildings.map(b=>[b.id,b.box,b.door,published&&addedDoors.has(b.id)?null:b.room]),
+  props:m.layout.props,roads:m.layout.roads,sites:m.sites.filter(s=>!published||!s.id.startsWith('door-')||!addedDoors.has(s.id.slice(5)))
+});
 const intersect=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
 let itineraries=0,samples=0,npcs=0;
 const shapes=new Set();
@@ -43,9 +47,12 @@ for(const seed of seeds){
   }
   const map=D.create(id,seed),{buildings}=map.layout;
   const previousCalis=previous?.UrbanDistricts.regions[id]?previous.UrbanDistricts.create(id,seed):null;
-  if(previousCalis)assert.equal(shape(map),shape(previousCalis),'Planimetria pubblicata di Calis cambiata');
+  if(previousCalis)assert.equal(shape(map,true),shape(previousCalis,true),'Planimetria pubblicata di Calis cambiata');
   assert(buildings.length>=9&&buildings.length<=15);
-  assert.equal(map.sites.filter(s=>s.to).length,4);
+  assert(buildings.every(b=>b.facade.spec.role));
+  assert.equal(new Set(buildings.map(b=>b.facade.spec.style)).size,3);
+  assert.equal(map.sites.filter(s=>s.to).length,5);
+  assert(map.sites.some(s=>s.id==='door-custom-house'));
   assert(map.sites.some(s=>s.id==='cargo-board'));
   assert(!map.canWalk(590,530,6),'La baia fuori dai pontili non è percorribile');
   assert(!map.canWalk(571,510,6),'Il bordo del pontile deve bloccare il passaggio in mare');
@@ -81,7 +88,7 @@ for(const seed of seeds){
   }
   const fingerprint=shape(map);shapes.add(fingerprint);
   D.create(D.id,seed);
-  if(previous)assert.equal(shape(D.create(D.id,seed)),shape(previous.UrbanDistricts.create(D.id,seed)));
+  if(previous)assert.equal(shape(D.create(D.id,seed),true),shape(previous.UrbanDistricts.create(D.id,seed),true));
   for(let n=0;n<6;n++)D.create(id,(seed+n+1)>>>0);
   assert.equal(shape(D.create(id,seed)),fingerprint);
   assert.equal(map.actors({calendar:{minute:0}},0).length,0);

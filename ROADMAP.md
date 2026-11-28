@@ -30,7 +30,7 @@
 - [x] **Prova di una città abitata prima di una capitale**. Confluenza · Sei Quartieri è integrata su `main` da `b2d10d5` con 120 edifici, 120 residenti, raccordi irregolari e sei mercati funzionanti. [Dati di collaudo](PROGRESS.md#confluenza--sei-quartieri).
 - [x] **Confluenza nella campagna**. Via dell’Ambra, Atlante, servizi, sei mercati, separazione dei residenti e salvataggi compatibili integrati su `main` da `2d2ece8`. [Dati di collaudo](PROGRESS.md#confluenza-nella-campagna).
 - [x] **Medieval Fantasy Cities · Confluenza pilota**. Facciate, monumenti, materiali, luce e finiture interne verificate nei due incrementi integrati su `main` da `f789816`. [Collaudo](PROGRESS.md#medieval-fantasy-cities--confluenza).
-- [ ] Estendere il catalogo visivo a Filoni e Calis e progettare piante interne per nuovi lotti dopo la revisione del pilota.
+- [x] **Medieval Fantasy Cities · Filoni e Calis**. Tre ambienti per città e nove varianti interne, collaudati su `codex/medieval-filoni-calis`. L’integrazione su `main` attende autorizzazione. [Collaudo](PROGRESS.md#medieval-fantasy-cities--filoni-e-calis).
 - [ ] Ripetere il collaudo di Confluenza su dispositivi meno potenti prima di aumentare la scala.
 - [x] BUG-011: risolto e unito a `main` (2026-11-21).
 - [ ] Verificare in partita il bilanciamento dei danni ai compagni (quanto spesso scendono in stato critico).

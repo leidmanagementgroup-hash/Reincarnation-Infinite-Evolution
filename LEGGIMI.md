@@ -21,13 +21,13 @@ Per visitare **Confluenza · Sei Quartieri**, genera `python build.py Confluenza
 
 ### Visitare il Porto di Calis
 
-In **Azheryon**, raggiungi la **Costa delle Sette Vele**. Dal mercato esistente, segui la strada verso est fino al cartello della **Baia del Carico** e premi **E**. La mappa **M** mostra le Terrazze delle Carte, il Mercato delle Sette Vele e la Banchina dei Carichi. Puoi usare i due pontili e visitare la locanda, l'emporio, il Deposito delle Cime e la Casa delle Carte.
+In **Azheryon**, raggiungi la **Costa delle Sette Vele**. Dal mercato esistente, segui la strada verso est fino al cartello della **Baia del Carico** e premi **E**. La mappa **M** mostra le Terrazze delle Carte, il Mercato delle Sette Vele e la Banchina dei Carichi. Puoi usare i due pontili e visitare la veranda della Locanda della Vela di Zafferano, l'emporio, il Deposito delle Cime, la Casa delle Carte e la Loggia della Capitaneria. Nella Loggia trovi le carte del porto e i registri di approdo.
 
 Alla banchina leggi il **Registro dei Carichi** con **E** e accetta **Cime per la prossima marea**. Vendi almeno tre **Travi di legno** in un’unica operazione all’Emporio delle Sette Vele, aperto dalle 07:00 alle 20:00, e torna al Registro per riscuotere **16 Scintille** oltre al ricavo della vendita. L’emporio condivide le scorte dello scalo di Calis. Alla locanda puoi riposare e bere alla fonte.
 
 ### Visitare il Borgo dei Filoni
 
-Raggiungi il **Passo dei Larici** nella regione settentrionale di Nordharyn. Dal mercato del Borgo dei Filoni segui la strada verso est fino al cartello e premi **E** per entrare nel **Piazzale degli Argani**. Apri **M** per orientarti fra la piazza, la Corte dei Larici e il Cortile delle Botteghe. Con **E** puoi entrare nella locanda, nelle due botteghe, nella forgia e nella Casa della Cresta.
+Raggiungi il **Passo dei Larici** nella regione settentrionale di Nordharyn. Dal mercato del Borgo dei Filoni segui la strada verso est fino al cartello e premi **E** per entrare nel **Piazzale degli Argani**. Apri **M** per orientarti fra la piazza, la Corte dei Larici e il Cortile delle Botteghe. Con **E** puoi entrare nella locanda, nelle due botteghe, nella forgia e nella Casa della Cresta. La Biblioteca dei Due Comignoli raccoglie carte e cronache dei passi. Nella Cooperativa della Vena Chiara puoi leggere i turni dei minatori.
 
 Alla locanda puoi riposare fino al mattino. Le botteghe condividono il mercato dei Filoni e i suoi orari. Alla forgia trovi il banco di lavoro e la prova di forgiatura. Uscendo da un interno torni alla porta che hai usato per entrare.
 

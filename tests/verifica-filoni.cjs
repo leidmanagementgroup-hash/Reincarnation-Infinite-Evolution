@@ -31,20 +31,27 @@ assert(D,'Il registro dei quartieri procedurali deve essere caricato nella build
 const seeds=[0,1,555,19425,4294967295,...Array.from({length:50},(_,i)=>Math.imul(i+1,2654435761)>>>0)];
 const overlap=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
 let routes=0,steps=0,residents=0;
-const fingerprint=m=>JSON.stringify({lots:m.layout.buildings.map(b=>[b.id,b.box,b.door,b.room]),props:m.layout.props,sites:m.sites});
+const addedDoors=new Set(['miners-hall','twin-lodge','custom-house']);
+const fingerprint=(m,published=false)=>JSON.stringify({
+  lots:m.layout.buildings.map(b=>[b.id,b.box,b.door,published&&addedDoors.has(b.id)?null:b.room]),
+  props:m.layout.props,roads:m.layout.roads,sites:m.sites.filter(s=>!published||!addedDoors.has(s.id.slice(5)))
+});
 let varied=false;
 let previous;
 for(const seed of seeds){
   const map=D.create(D.id,seed),before=fingerprint(map);
   const old=reference?.create(reference.id,seed);
-  if(old)assert.equal(before,fingerprint(old),`${seed}: geometria o accessi cambiati rispetto a 56886ab`);
+  if(old)assert.equal(fingerprint(map,true),fingerprint(old,true),`${seed}: geometria o accessi pubblicati cambiati`);
   if(previous&&before!==previous)varied=true;
   previous=before;
   const {buildings}=map.layout;
   const ids=buildings.map(b=>b.id).join(',');
   assert.equal(ids,D.create(D.id,19425).layout.buildings.map(b=>b.id).join(','),'chiavi dei lotti stabili');
   assert.equal(buildings.length,13);
-  assert.equal(map.sites.length,5);
+  assert(buildings.every(b=>b.facade.spec.role),'Ogni edificio deve avere una funzione visiva');
+  assert.equal(new Set(buildings.map(b=>b.facade.spec.style)).size,3);
+  assert.equal(map.sites.length,7);
+  for(const id of ['miners-hall','twin-lodge'])assert(map.sites.some(s=>s.id==='door-'+id));
   assert(new Set(buildings.map(b=>b.id)).size===buildings.length);
   for(const [i,b] of buildings.entries()){
     assert(!map.canWalk(b.x,b.y-8,6),`${seed}: edificio attraversabile ${b.id}`);
@@ -112,4 +119,4 @@ const [dx,dy,w,h]=CityFamilies.render('nordharyn','filoni','lamp').flame;
 const lamps=wide.layout.props.filter(p=>p.kind==='lamp');
 assert.equal(lights.length,lamps.length);
 assert(lamps.every(p=>lights.some(l=>l.core[0]===p.x+dx&&l.core[1]===p.y+dy&&l.core[2]===w&&l.core[3]===h)));
-console.log(`OK: ${seeds.length} semi, ${routes} itinerari, ${steps} punti di collisione, ${residents} posizioni NPC, ${windows.length} vetri e ${lights.length} lampioni. ${reference?'Geometria, porte, percorsi e routine equivalenti a 56886ab.':''}`);
+console.log(`OK: ${seeds.length} semi, ${routes} itinerari, ${steps} punti di collisione, ${residents} posizioni NPC, ${windows.length} vetri e ${lights.length} lampioni. ${reference?'Geometria, porte pubblicate, percorsi e routine equivalenti al riferimento.':''}`);

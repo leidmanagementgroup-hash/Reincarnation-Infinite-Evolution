@@ -123,7 +123,7 @@ async function picture(page, name, spot, time=735, directory=output) {
   await page.evaluate(([point,time]) => {
     if(UI.panel)UI.close();
     if(point)Object.assign(Game.s.player,point);
-    __filoniTime(time);
+    if(time!==null)__filoniTime(time);
     __filoniFrame(24);
   },[spot,time]);
   await page.screenshot({path:path.join(directory,name+'.png')});
@@ -220,13 +220,13 @@ if(require.main===module)(async () => {
           await picture(page,'dopo-cortile-delle-botteghe',{x:433,y:548});
         }
         const doors=await page.evaluate(()=>UrbanWorld.sites(Game.s).map(site=>site.id));
-        assert.equal(doors.length,5);
+        assert.equal(doors.length,7);
         for(const door of doors){
           const record=await page.evaluate(id=>{
             const s=Game.s,entry=UrbanWorld.sites(s).find(site=>site.id===id);
             const outdoor=__filoniWalk(entry);
             if(!Game.action('interact')||s.region!==entry.to)throw Error('Porta non funzionante '+id);
-            const room=s.region,kind=UrbanDistricts.roomKind(room),services={inn:'inn-bed',shop:'shop',forge:'forge',house:'house-bed'};
+            const room=s.region,kind=UrbanDistricts.roomKind(room),services={inn:'inn-bed',shop:'shop',forge:'forge',house:'house-bed',guild:'argani-register',archive:'larch-atlas'};
             const service=UrbanWorld.site(s,services[kind]);
             const indoor=__filoniWalk(service);
             if(!Game.action('interact'))throw Error('Servizio inattivo '+services[kind]);
@@ -249,11 +249,11 @@ if(require.main===module)(async () => {
             if(!Game.save()||!Game.load()||Game.s.region!==room||Game.s.player.x!==x||Game.s.player.y!==y||!Game.importSave(save))throw Error('Salvataggio interno non ripristinato');
             return {room,kind,outdoor,indoor};
           },door);
-          if(seed===19425)await picture(page,'interno-'+door.slice(5));
+          if(seed===19425)await picture(page,'interno-'+door.slice(5),null,null);
           const returned=await page.evaluate(id=>{
             const room=Game.s.region,back=UrbanWorld.site(Game.s,'exit');
             __filoniWalk(back);
-            if(!Game.action('interact')||Game.s.region!=='city-filoni')throw Error('Uscita errata '+room);
+            if(!Game.action('interact')||Game.s.region!=='city-filoni')throw Error('Uscita errata '+room+' · '+Game.s.region);
             const original=UrbanWorld.sites(Game.s).find(site=>site.id===id);
             return Math.hypot(Game.s.player.x-original.x,Game.s.player.y-original.y)<=1;
           },door);
@@ -274,7 +274,7 @@ if(require.main===module)(async () => {
     }
     assert.deepEqual(errors,[],'Errori JavaScript o risorse online');
     if(output)fs.writeFileSync(path.join(output,'verifica-build.json'),JSON.stringify(results,null,2));
-    console.log('OK: 15 visite, riposo, commercio, forgiatura, salvataggi e collegamento al Passo.');
+    console.log('OK: '+results.walks.length+' visite, riposo, commercio, forgiatura, salvataggi e collegamento al Passo.');
     console.log(JSON.stringify({before:results.before,after:results.after}));
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -2,6 +2,12 @@
 (() => {
   'use strict';
   const at=(x,y)=>({x,y});
+  const roleByRoom={inn:'inn',shop:'market',forge:'forge',store:'warehouse',house:'house'};
+  function finish(lots,surfaces,roles){
+    return lots.map(lot=>({...lot,appearance:{
+      role:roles[lot.id]||roleByRoom[lot.room]||'house',style:surfaces.find(s=>lot.y<s.until).style
+    }}));
+  }
 
   function filoni(){
     const spawn=at(92,400),entry=at(529,398),exit=at(55,405);
@@ -12,8 +18,13 @@
       upperW:at(225,244),upperIn:at(300,227),upperMid:at(419,228),upperE:at(571,245),upperEnd:at(749,262),eastBend:at(792,390),
       lowerW:at(188,521),lowerIn:at(260,534),lowerMid:at(365,549),lowerE:at(510,552),lowerEnd:at(641,531),lowerLink:at(697,508)
     };
+    const surfaces=[
+      {until:284,style:'highland',court:'garden',pavers:['#404b44','#647467','#829182','#aab3a0'],water:['#28494a','#557d79','#a9c6b3']},
+      {until:462,style:'workmen',court:'slate',pavers:['#343739','#575956','#73786c','#b2aa86'],water:['#2c4850','#4c7983','#b1c9bd']},
+      {until:672,style:'timber',court:'brick',pavers:['#403835','#6d594c','#92735e','#b39977'],water:['#314c4d','#5d817c','#b4cfba']}
+    ];
     const profile={
-      revision:1,street,
+      revision:1,street,surfaces,
       trails:[
         {width:34,main:true,stops:['gate','west','fork','inn','squareW','square','squareE','shops','smith','east']},
         {width:16,stops:['squareW','hallW','hallFront']},
@@ -22,21 +33,23 @@
       ],
       lots:[
         // Larghezze fisiche della revisione 1 pubblicata, nello stesso ordine delle varianti di seme.
-        {id:'larch-inn',name:'Locanda del Larice Rosso',x:290,y:365,node:'inn',widths:[83],depth:36,component:'house',stories:3,room:'inn',sign:'bed'},
-        {id:'miners-hall',name:'Cooperativa della Vena Chiara',x:462,y:326,node:'hallFront',widths:[90],depth:36,component:'hall',snow:0,sign:'pick'},
-        {id:'ore-shop',name:'Emporio della Vena Chiara',x:593,y:366,node:'shops',widths:[67],depth:32,component:'workshop',room:'shop',sign:'crate'},
+        {id:'larch-inn',name:'Locanda del Larice Rosso',x:290,y:365,node:'inn',widths:[83],depth:36,component:'house',stories:3,room:'inn',interior:'larch-lodge',sign:'bed'},
+        {id:'miners-hall',name:'Cooperativa della Vena Chiara',x:462,y:326,node:'hallFront',widths:[90],depth:36,component:'hall',snow:0,room:'guild',interior:'larch-guild',entranceWidth:11,sign:'pick'},
+        {id:'ore-shop',name:'Emporio della Vena Chiara',x:593,y:366,node:'shops',widths:[67],depth:32,component:'workshop',room:'shop',interior:'ore-shop',sign:'crate'},
         {id:'coal-forge',name:'Forgia del Carbone Blu',x:707,y:376,node:'smith',widths:[74],depth:34,component:'workshop',room:'forge',sign:'anvil'},
         {id:'larch-cottage',name:'Casa sotto il Larice',x:166,y:194,node:'upperW',widths:[47,48],depth:25,component:'house',stories:1},
         {id:'ridge-house',name:'Casa della Cresta',x:304,y:190,node:'upperIn',widths:[53,54],depth:26,component:'house',stories:2,snow:0,room:'house'},
-        {id:'twin-lodge',name:'Dimora dei Due Comignoli',x:411,y:190,node:'upperMid',widths:[63,61],depth:28,component:'house',stories:3,snow:1,sign:'wood'},
+        {id:'twin-lodge',name:'Biblioteca dei Due Comignoli',x:411,y:190,node:'upperMid',widths:[63,61],depth:28,component:'house',stories:3,snow:1,room:'archive',interior:'larch-library',entranceWidth:11,sign:'wood'},
         {id:'scree-house',name:'Casa della Pietra Fredda',x:575,y:199,node:'upperE',widths:[57,59],depth:27,component:'house',stories:2,snow:0},
         {id:'hunter-cabin',name:'Rifugio dei Battipista',x:742,y:219,node:'upperEnd',widths:[40,41],depth:23,component:'house',stories:1},
-        {id:'wool-shop',name:'Bottega delle Lane',x:259,y:483,node:'lowerIn',widths:[66,69],depth:31,component:'house',stories:2,snow:0,room:'shop',sign:'wool'},
+        {id:'wool-shop',name:'Bottega delle Lane',x:259,y:483,node:'lowerIn',widths:[66,69],depth:31,component:'house',stories:2,snow:0,room:'shop',interior:'wool-shop',sign:'wool'},
         {id:'carpenter-shop',name:'Segheria del Disgelo',x:365,y:490,node:'lowerMid',widths:[71,70],depth:28,component:'house',stories:1,sign:'saw'},
         {id:'storehouse',name:'Magazzino degli Argani',x:505,y:501,node:'lowerE',widths:[62],depth:26,component:'house',stories:1,sign:'crate'},
         {id:'way-house',name:'Casa dei Turni',x:631,y:483,node:'lowerEnd',widths:[48,47],depth:29,component:'house',stories:2,snow:1}
       ]
     };
+    profile.lots=finish(profile.lots,surfaces,{'miners-hall':'guildhall','twin-lodge':'library',
+      'carpenter-shop':'forge','storehouse':'warehouse'});
     const landmarks=[plaza,{...at(380,229),name:'Corte dei larici'},{...at(435,549),name:'Cortile delle botteghe'},
       ...profile.lots.filter(lot=>lot.room).map(lot=>({x:lot.x,y:lot.y+12,name:lot.name}))];
     const workers=[
@@ -75,12 +88,17 @@
       quayWest:at(258,441),loading:at(418,445),jettyA:at(552,445),jettyB:at(673,446),
       quayEast:at(759,440),pierWest:at(552,548),pierEast:at(673,522)
     };
+    const surfaces=[
+      {until:291,style:'terraces',court:'mosaic',pavers:['#89765f','#bba987','#d3c09c','#e7d6ad'],water:['#264e54','#55858c','#b5d5c3']},
+      {until:415,style:'trade',court:'sandstone',pavers:['#735f51','#b08d64','#caad7e','#e1c9a4'],water:['#2c5358','#468888','#aed7c9']},
+      {until:600,style:'quays',court:'slate',pavers:['#485557','#73807a','#a1a394','#c3bdae'],water:['#294b60','#407f94','#b1dbe0']}
+    ];
     const lots=[
-      {id:'saffron-inn',name:'Locanda della Vela di Zafferano',x:297,y:325,node:'marketWest',widths:[89],depth:39,component:'hall',sub:'deserto',room:'inn',sign:'bed'},
-      {id:'tide-market',name:'Emporio delle Sette Vele',x:452,y:327,node:'market',widths:[81],depth:33,component:'workshop',room:'shop',sign:'cargo'},
+      {id:'saffron-inn',name:'Locanda della Vela di Zafferano',x:297,y:325,node:'marketWest',widths:[89],depth:39,component:'hall',sub:'deserto',room:'inn',interior:'port-tavern',sign:'bed'},
+      {id:'tide-market',name:'Emporio delle Sette Vele',x:452,y:327,node:'market',widths:[81],depth:33,component:'workshop',room:'shop',interior:'port-shop',sign:'cargo'},
       {id:'warehouse-west',name:'Magazzino del Maestrale',x:338,y:421,node:'loading',widths:[72],depth:31,component:'workshop',sub:'deserto',sign:'crate'},
-      {id:'warehouse-east',name:'Deposito delle Cime',x:600,y:419,node:'jettyA',widths:[72],depth:32,component:'workshop',room:'store',sign:'crate'},
-      {id:'custom-house',name:'Loggia della Capitaneria',x:735,y:355,node:'eastEnd',widths:[83],depth:35,component:'hall',sign:'anchor'},
+      {id:'warehouse-east',name:'Deposito delle Cime',x:600,y:419,node:'jettyA',widths:[72],depth:32,component:'workshop',room:'store',interior:'port-store',sign:'crate'},
+      {id:'custom-house',name:'Loggia della Capitaneria',x:735,y:355,node:'eastEnd',widths:[83],depth:35,component:'hall',room:'archive',interior:'port-customs',entranceWidth:11,sign:'anchor'},
       {id:'cistern-home',name:'Casa della Cisterna',x:213,y:266,node:'cistern',widths:[47,51],depth:25,component:'house',stories:1},
       {id:'courier-home',name:'Casa dei Dispacci',x:194,y:175,node:'ramp',widths:[48,50],depth:25,component:'house',stories:2},
       {id:'potter-home',name:'Casa delle Anfore',x:302,y:180,node:'terrace',widths:[48,54],depth:30,component:'house',sub:'deserto',stories:2},
@@ -98,7 +116,8 @@
     return {id:'city-calis',origin:'dune-port',market:'calis',palette:'shore',revision:1,
       name:'Porto di Calis · Baia del Carico',
       description:'Portici di calce, cupole turchesi e magazzini affacciati sulle acque della Costa delle Sette Vele.',
-      width:864,height:600,spawn:at(144,182),entry,exit,plaza,street,lots,
+      width:864,height:600,spawn:at(144,182),entry,exit,plaza,street,surfaces,
+      lots:finish(lots,surfaces,{'custom-house':'tower','warehouse-west':'warehouse'}),
       entrance:{id:'gate-calis-quay',label:'Entra nel Porto di Calis',mark:'Via per la Baia del Carico'},
       departure:{id:'gate-calis-coast',label:'Torna alla Costa delle Sette Vele'},roomExit:'Torna alle vie del porto',
       trails:[
@@ -122,6 +141,7 @@
       ],
       art:{terrain,assets:{}},dryAbove:228,
       coast:{offset:at(430,200),decks:[{x:533,y:448,w:38,h:116},{x:657,y:449,w:33,h:88}],
+        reflections:[[509,478],[516,499],[523,536],[585,488],[599,512],[618,554],[646,485],[648,521],[702,484],[711,510],[727,543]],
         water:['#245e70','#286d7a','#31808a','#4a9292'],foam:['#82b0a6','#afc7af'],quay:{west:360,north:413,reach:26}},
       furniture:{stall0:['stall',1],stall1:['stall',1,'deserto'],well:['well',1],arcade:['portico',1,'costa',{w:68}],
         pierHead:['pier',.72,'costa',{w:38}],lamp:['lamp',1]},

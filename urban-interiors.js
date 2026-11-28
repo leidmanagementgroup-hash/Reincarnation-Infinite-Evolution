@@ -134,8 +134,55 @@
       marks:[['Vasche delle talee',198,205],['Cisterna',384,195],['Aiuola comune',384,326],['Uscita',384,493]]
     }
   };
+  // Le ali dei locali pubblicati aggiungono pavimento e arredi fuori dalle vecchie superfici.
+  // Per le porte appena aperte si può adottare una pianta indipendente.
+  const variants={
+    'larch-lodge':{kind:'inn',rooms:[[5,1,22,1],[9,2,1,5],[15,2,2,5],[22,2,2,5]],
+      furniture:[['lamp',216,79],['lamp',384,80],['lamp',540,79]],
+      carpets:[[147,26,475,15,2]],marks:[['Galleria delle camere',384,36]]},
+    'port-tavern':{kind:'inn',rooms:[[1,8,2,11],[30,8,1,11],[25,21,5,1]],
+      furniture:[['lamp',36,263],['lamp',732,274],['lamp',732,365]],
+      carpets:[[26,230,19,193,3],[722,223,20,196,3],[612,508,99,15,1]],
+      marks:[['Veranda del porto',732,354],['Loggia della cambusa',660,516]]},
+    'ore-shop':{kind:'shop',rooms:[[11,2,10,3]],
+      furniture:[['ore',303,78],['rack',451,78],['lamp',384,72]],
+      carpets:[[280,96,206,21,0]],marks:[['Deposito dei campioni',384,96]]},
+    'wool-shop':{kind:'shop',rooms:[[8,2,6,3],[17,2,6,3]],
+      furniture:[['shelf',252,78,1],['shelf',468,78,1],['lamp',291,85],['lamp',494,85]],
+      carpets:[[199,93,129,24,3],[414,93,129,24,2]],marks:[['Roccagli e lane',265,101],['Stoffe tinte',470,101]]},
+    'port-shop':{kind:'shop',rooms:[[8,2,7,3],[16,2,7,3]],
+      furniture:[['crate',229,79],['barrel',324,82],['shelf',465,78,1],['lamp',282,72],['lamp',526,78]],
+      carpets:[[206,93,145,22,2],[396,93,149,22,3]],marks:[['Ala delle spezie',276,102],['Ala delle vele',474,104]]},
+    'port-store':{kind:'shop',rooms:[[10,2,12,3]],
+      furniture:[['crate',263,80],['shelf',380,74,1],['crate',494,81],['lamp',334,77]],
+      marks:[['Riserva delle gomene',389,100]]},
+    'larch-guild':{kind:'guild',independent:true,rooms:[[4,3,10,5],[18,3,10,5],[4,8,24,8],[12,16,8,5]],
+      furniture:[['window',179,76],['window',542,77],['crest',384,196],['board',384,210],
+        ['rack',177,122],['bench',260,146],['chest',551,134],['hearth',139,266],['table',596,277,2],
+        ['lamp',314,224],['lamp',449,226],['lamp',609,341]],
+      carpets:[[324,210,120,145,0],[134,107,161,58,1],[463,239,192,90,2]],
+      services:[['argani-register',384,247,'Leggi la tavola dei turni','La tavola assegna gli argani all’alba e il turno di manutenzione al tramonto.'],
+        ['argani-ledger',554,328,'Consulta la cassa comune','Il registro riporta le scorte di legna e i lavori pagati dalla cooperativa.']],
+      npcs:[['foreperson','Capoturno','dwarf',446,200]],marks:[['Sala dei turni',384,247],['Tavolo dei soci',554,328]]},
+    'larch-library':{kind:'archive',independent:true,rooms:[[3,3,8,5],[21,3,8,5],[6,8,20,4],[10,12,12,5],[11,17,10,4]],
+      furniture:[['window',165,75],['window',600,76],['shelf',169,107],['shelf',595,108],['lamp',232,130],['lamp',533,130],
+        ['shelf',202,223],['shelf',570,220],['lectern',384,223],['table',300,326,1],['table',468,327,1],
+        ['lamp',346,277],['lamp',424,277]],
+      carpets:[[320,202,129,174,3],[83,94,165,69,1],[521,94,165,69,2]],
+      services:[['larch-atlas',384,255,'Consulta le mappe del Disgelo','Le carte segnano le gole che restano percorribili anche con la prima neve.'],
+        ['larch-reading',430,364,'Leggi i racconti dei battipista','Le cronache ricordano i primi ripari costruiti lungo il Passo dei Larici.']],
+      npcs:[['librarian','Bibliotecaria','elf',437,246]],marks:[['Leggio delle mappe',384,255],['Sala di lettura',430,364]]},
+    'port-customs':{kind:'archive',independent:true,rooms:[[2,6,5,10],[25,6,5,10],[7,5,18,11],[10,2,12,3],[10,16,12,5]],
+      furniture:[['window',288,53],['window',477,54],['shelf',299,82],['shelf',470,83],['lectern',384,219],
+        ['table',119,236,2],['table',650,230,1],['crest',385,169],['crate',87,321],['chest',679,334],
+        ['lamp',304,209],['lamp',466,213],['lamp',300,338],['lamp',457,338]],
+      carpets:[[313,167,142,190,2],[59,182,94,115,3],[612,183,100,108,1]],
+      services:[['port-chart',384,255,'Esamina la carta della rada','La carta distingue i due pontili e il fondale basso a est della Baia del Carico.'],
+        ['port-manifest',628,298,'Leggi il registro degli approdi','Il registro elenca vele di ricambio, cordami e orci di acqua dolce.']],
+      npcs:[['clerk','Custode degli approdi','human',443,244]],marks:[['Sala delle carte',384,255],['Ufficio degli approdi',628,298]]}
+  };
   const point=(x,y)=>({x,y});
-  const sitesFor=spec=>[...spec.services.map(([id,x,y,text])=>({id,x,y,text,range:28})),exit]
+  const sitesFor=spec=>[...spec.services.map(([id,x,y,text,message])=>({id,x,y,text,range:28,...(message?{message}:{})})),exit]
     .map(site=>({...site,kind:'urban-interior',point:point(site.x,site.y)}));
   const byKind=Object.fromEntries(Object.entries(plans).map(([kind,spec])=>{
     const sites=sitesFor(spec);
@@ -147,7 +194,23 @@
   }));
   const cache=new Map();
   const asKind=id=>typeof id==='string'?id.replace(/^city-velaris-/,''):'';
-  const get=kind=>Object.hasOwn(byKind,asKind(kind))?byKind[asKind(kind)]:null;
+  const variantPlans=Object.fromEntries(Object.entries(variants).map(([id,variant])=>{
+    const base=plans[variant.kind],region=byKind[variant.kind];
+    const merge=key=>variant.independent?(variant[key]||[]):base[key].concat(variant[key]||[]);
+    const spec={...base,rooms:merge('rooms'),furniture:merge('furniture'),carpets:merge('carpets'),
+      services:variant.services||base.services,marks:merge('marks')};
+    const extra={...region,sites:sitesFor(spec),landmarks:spec.marks.map(([name,x,y])=>({name,x,y}))};
+    if(variant.npcs)extra.npcLocations=variant.npcs.map(([id,name,race,x,y])=>({id,name,race,x,y,point:point(x,y),dir:'down'}));
+    return [id,{spec,region:extra}];
+  }));
+  function layoutFor(kind,id){
+    const option=Object.hasOwn(variantPlans,id)?variantPlans[id]:null;
+    return option?.region.kind===kind?option:null;
+  }
+  function get(kind,variant){
+    kind=asKind(kind);
+    return layoutFor(kind,variant)?.region||(Object.hasOwn(byKind,kind)?byKind[kind]:null);
+  }
 
   const feet={
     bed:[34,18],chest:[25,13],wardrobe:[28,16],table:[63,34],bench:[49,12],
@@ -343,7 +406,11 @@
     garden:['#182a28','#394b3e','#53654c','#737652','#a2a275','#30473c','#d8cd93','#728c59'],
     scholars:['#202332','#474963','#616385','#736482','#9f8dae','#37394e','#cfb8e6','#518d99'],
     trade:['#2b2326','#675a53','#8a7865','#ac886e','#d3ad89','#5c4845','#efcd92','#427e90'],
-    commons:['#25222d','#554454','#71556a','#906d76','#b98d8a','#4e3849','#ddc19e','#a0576b']
+    commons:['#25222d','#554454','#71556a','#906d76','#b98d8a','#4e3849','#ddc19e','#a0576b'],
+    highland:['#20292d','#424e4d','#687370','#807768','#b3a88c','#383f42','#e1c08e','#527961'],
+    timber:['#262426','#544640','#765f51','#966f54','#bb9671','#473832','#e6c189','#975a48'],
+    terraces:['#302a32','#78675e','#a28773','#b5937d','#d7bb99','#5b4f50','#f2dfa4','#497c8a'],
+    quays:['#243035','#53615d','#768078','#8d8371','#b7a184','#444d46','#dfc69b','#437b8e']
   };
   const floorEmblems={castle:'shield',temple:'sun',academy:'star',library:'book',guildhall:'shield',tower:'compass',
     inn:'rug',market:'lanes',forge:'iron',warehouse:'lanes',house:'rug'};
@@ -729,16 +796,17 @@
     if(Number.isFinite(seed))return seed>>>0;
     return 0;
   }
-  function create(kind,seed=0,finish=null){
-    const region=get(kind);
+  function create(kind,seed=0,finish=null,variant=null){
+    const region=get(kind,variant);
     if(!region)return null;
     seed=normalizeSeed(seed);
     const palette=finish&&urbanFinishes[finish.style];
-    const key=region.id+'/'+seed+(palette?'/'+finish.style+'/'+finish.role:'');
+    const key=region.id+'/'+seed+'/'+(variant||'')+(palette?'/'+finish.style+'/'+finish.role:'');
     if(cache.has(key)){
       const old=cache.get(key);cache.delete(key);cache.set(key,old);return old;
     }
-    const kindId=region.kind,base=plans[kindId],spec=palette?{...base,colors:palette}:base,floor=floorMask(spec);
+    const kindId=region.kind,base=layoutFor(kindId,variant)?.spec||plans[kindId];
+    const spec=palette?{...base,colors:palette}:base,floor=floorMask(spec);
     const artKind=finish?.role==='academy'?'academy':
       ['castle','temple','guildhall'].includes(finish?.role)?'guild':kindId;
     const ground=groundOf(spec,floor,seed,kindId,palette?finish:null),furniture=sprites(spec,seed,artKind);

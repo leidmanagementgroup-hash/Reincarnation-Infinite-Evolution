@@ -888,10 +888,11 @@
       role==='market'||role==='warehouse'||role==='forge'?21:16+(s.stories-1)*9;
     const mainWidth=role==='tower'?Math.ceil(s.w*.65/2)*2:s.w;
     const edge=mainWidth/2,trim=P.stone[3],lit=P.stone[4],dark=P.stone[0];
-    const [texture,pitch,inset]=historicRoofs[fid],roofHeight=pitch+(s.v%3-1)*2;
+    const [texture,pitch,inset]=historicRoofs[fid],roofHeight=pitch+(s.v%3-1)*2+(style==='highland'?4:0);
     const accented=role==='library'||role==='academy'||role==='temple'||style==='scholars';
     const side=role==='market'||role==='forge'?Math.round(edge*.45):0;
-    const accent=style==='trade'?P.shutter[1]:style==='scholars'?(P.pane||P.roof)[2]:P.cloth[0];
+    const accent=style==='trade'||style==='terraces'?P.shutter[1]:
+      style==='scholars'?(P.pane||P.roof)[2]:style==='quays'?P.roof[3]:P.cloth[0];
     const top=-height;
 
     // Pochi piani di colore separano il fronte in luce, il fianco e la base.
@@ -904,7 +905,7 @@
     if(!masonry&&height>23){
       const fill=height-15;
       if(garden)bark(k,-edge,top,mainWidth,fill,P.root||P.wood,rnd);
-      else if(fid==='vaelthoria')frame(k,-edge,top,mainWidth,fill,P,rnd);
+      else if(fid==='vaelthoria'||style==='timber')frame(k,-edge,top,mainWidth,fill,P,rnd);
       else if(fid==='azheryon')lime(k,-edge,top,mainWidth,fill,P,rnd);
       else planks(k,-edge,top,mainWidth,fill,P.wood,rnd,true,4);
     }
@@ -924,7 +925,7 @@
     const roof=(x0,x1,eave,rise=roofHeight)=>{
       if(fid==='azheryon'&&role!=='warehouse'){
         k.px(dark,x0-2,eave-3,x1-x0+4,5);k.px(lit,x0-2,eave-3,x1-x0+4,1);
-        const terrace=role==='house'&&x1-x0===mainWidth&&s.v%3===0;
+        const terrace=role==='house'&&x1-x0===mainWidth&&(style==='terraces'||s.v%3===0);
         const cx=Math.round((x0+x1)/2)+(terrace?Math.floor((x1-x0)/6):0);
         dome(k,cx,eave-4,Math.max(4,Math.round((x1-x0)*(terrace?.27:.37))),rise,P.roof,3);
         if(terrace){
@@ -1007,7 +1008,18 @@
       wins.push({x:-4,y:-height+3,w:8,h:8});
     }
     if(garden&&role!=='temple')vines(k,-edge+2,-2,Math.min(21,height-3),P,rnd);
-    if(garden||noble||role==='inn')planter(k,edge-9,P,7);
+    if(garden||noble||role==='inn'||style==='terraces')planter(k,edge-9,P,7);
+    if(style==='highland'&&role==='house'){
+      const x=-edge+2;
+      for(let i=0;i<4;i++){
+        k.px(INK,x+i*3,-4,4,4);k.px(P.wood[2],x+i*3,-4,3,1);
+      }
+    }
+    if(style==='quays'&&role==='warehouse'){
+      for(const x of [-edge+5,edge-8]){
+        k.px(dark,x,-10,2,10);k.px(P.wood[2],x,-10,1,7);
+      }
+    }
     door(k,side,role==='warehouse'?14:masonry?11:9,role==='warehouse'?14:masonry?15:12,
       role==='warehouse'||role==='castle'?'iron':garden?'round':accented?'arch':'double',P);
     k.px(lit,side-6,1,13,1);k.px(P.stone[1],side-7,2,15,1);

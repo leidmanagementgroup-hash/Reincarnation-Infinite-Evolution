@@ -2601,10 +2601,11 @@ html,body,#console{width:100%;height:100%;margin:0;overflow:hidden;background:#0
       role==='market'||role==='warehouse'||role==='forge'?21:16+(s.stories-1)*9;
     const mainWidth=role==='tower'?Math.ceil(s.w*.65/2)*2:s.w;
     const edge=mainWidth/2,trim=P.stone[3],lit=P.stone[4],dark=P.stone[0];
-    const [texture,pitch,inset]=historicRoofs[fid],roofHeight=pitch+(s.v%3-1)*2;
+    const [texture,pitch,inset]=historicRoofs[fid],roofHeight=pitch+(s.v%3-1)*2+(style==='highland'?4:0);
     const accented=role==='library'||role==='academy'||role==='temple'||style==='scholars';
     const side=role==='market'||role==='forge'?Math.round(edge*.45):0;
-    const accent=style==='trade'?P.shutter[1]:style==='scholars'?(P.pane||P.roof)[2]:P.cloth[0];
+    const accent=style==='trade'||style==='terraces'?P.shutter[1]:
+      style==='scholars'?(P.pane||P.roof)[2]:style==='quays'?P.roof[3]:P.cloth[0];
     const top=-height;
 
     // Pochi piani di colore separano il fronte in luce, il fianco e la base.
@@ -2617,7 +2618,7 @@ html,body,#console{width:100%;height:100%;margin:0;overflow:hidden;background:#0
     if(!masonry&&height>23){
       const fill=height-15;
       if(garden)bark(k,-edge,top,mainWidth,fill,P.root||P.wood,rnd);
-      else if(fid==='vaelthoria')frame(k,-edge,top,mainWidth,fill,P,rnd);
+      else if(fid==='vaelthoria'||style==='timber')frame(k,-edge,top,mainWidth,fill,P,rnd);
       else if(fid==='azheryon')lime(k,-edge,top,mainWidth,fill,P,rnd);
       else planks(k,-edge,top,mainWidth,fill,P.wood,rnd,true,4);
     }
@@ -2637,7 +2638,7 @@ html,body,#console{width:100%;height:100%;margin:0;overflow:hidden;background:#0
     const roof=(x0,x1,eave,rise=roofHeight)=>{
       if(fid==='azheryon'&&role!=='warehouse'){
         k.px(dark,x0-2,eave-3,x1-x0+4,5);k.px(lit,x0-2,eave-3,x1-x0+4,1);
-        const terrace=role==='house'&&x1-x0===mainWidth&&s.v%3===0;
+        const terrace=role==='house'&&x1-x0===mainWidth&&(style==='terraces'||s.v%3===0);
         const cx=Math.round((x0+x1)/2)+(terrace?Math.floor((x1-x0)/6):0);
         dome(k,cx,eave-4,Math.max(4,Math.round((x1-x0)*(terrace?.27:.37))),rise,P.roof,3);
         if(terrace){
@@ -2720,7 +2721,18 @@ html,body,#console{width:100%;height:100%;margin:0;overflow:hidden;background:#0
       wins.push({x:-4,y:-height+3,w:8,h:8});
     }
     if(garden&&role!=='temple')vines(k,-edge+2,-2,Math.min(21,height-3),P,rnd);
-    if(garden||noble||role==='inn')planter(k,edge-9,P,7);
+    if(garden||noble||role==='inn'||style==='terraces')planter(k,edge-9,P,7);
+    if(style==='highland'&&role==='house'){
+      const x=-edge+2;
+      for(let i=0;i<4;i++){
+        k.px(INK,x+i*3,-4,4,4);k.px(P.wood[2],x+i*3,-4,3,1);
+      }
+    }
+    if(style==='quays'&&role==='warehouse'){
+      for(const x of [-edge+5,edge-8]){
+        k.px(dark,x,-10,2,10);k.px(P.wood[2],x,-10,1,7);
+      }
+    }
     door(k,side,role==='warehouse'?14:masonry?11:9,role==='warehouse'?14:masonry?15:12,
       role==='warehouse'||role==='castle'?'iron':garden?'round':accented?'arch':'double',P);
     k.px(lit,side-6,1,13,1);k.px(P.stone[1],side-7,2,15,1);
@@ -8050,8 +8062,55 @@ window.ActorArt = (() => {
       marks:[['Vasche delle talee',198,205],['Cisterna',384,195],['Aiuola comune',384,326],['Uscita',384,493]]
     }
   };
+  // Le ali dei locali pubblicati aggiungono pavimento e arredi fuori dalle vecchie superfici.
+  // Per le porte appena aperte si può adottare una pianta indipendente.
+  const variants={
+    'larch-lodge':{kind:'inn',rooms:[[5,1,22,1],[9,2,1,5],[15,2,2,5],[22,2,2,5]],
+      furniture:[['lamp',216,79],['lamp',384,80],['lamp',540,79]],
+      carpets:[[147,26,475,15,2]],marks:[['Galleria delle camere',384,36]]},
+    'port-tavern':{kind:'inn',rooms:[[1,8,2,11],[30,8,1,11],[25,21,5,1]],
+      furniture:[['lamp',36,263],['lamp',732,274],['lamp',732,365]],
+      carpets:[[26,230,19,193,3],[722,223,20,196,3],[612,508,99,15,1]],
+      marks:[['Veranda del porto',732,354],['Loggia della cambusa',660,516]]},
+    'ore-shop':{kind:'shop',rooms:[[11,2,10,3]],
+      furniture:[['ore',303,78],['rack',451,78],['lamp',384,72]],
+      carpets:[[280,96,206,21,0]],marks:[['Deposito dei campioni',384,96]]},
+    'wool-shop':{kind:'shop',rooms:[[8,2,6,3],[17,2,6,3]],
+      furniture:[['shelf',252,78,1],['shelf',468,78,1],['lamp',291,85],['lamp',494,85]],
+      carpets:[[199,93,129,24,3],[414,93,129,24,2]],marks:[['Roccagli e lane',265,101],['Stoffe tinte',470,101]]},
+    'port-shop':{kind:'shop',rooms:[[8,2,7,3],[16,2,7,3]],
+      furniture:[['crate',229,79],['barrel',324,82],['shelf',465,78,1],['lamp',282,72],['lamp',526,78]],
+      carpets:[[206,93,145,22,2],[396,93,149,22,3]],marks:[['Ala delle spezie',276,102],['Ala delle vele',474,104]]},
+    'port-store':{kind:'shop',rooms:[[10,2,12,3]],
+      furniture:[['crate',263,80],['shelf',380,74,1],['crate',494,81],['lamp',334,77]],
+      marks:[['Riserva delle gomene',389,100]]},
+    'larch-guild':{kind:'guild',independent:true,rooms:[[4,3,10,5],[18,3,10,5],[4,8,24,8],[12,16,8,5]],
+      furniture:[['window',179,76],['window',542,77],['crest',384,196],['board',384,210],
+        ['rack',177,122],['bench',260,146],['chest',551,134],['hearth',139,266],['table',596,277,2],
+        ['lamp',314,224],['lamp',449,226],['lamp',609,341]],
+      carpets:[[324,210,120,145,0],[134,107,161,58,1],[463,239,192,90,2]],
+      services:[['argani-register',384,247,'Leggi la tavola dei turni','La tavola assegna gli argani all’alba e il turno di manutenzione al tramonto.'],
+        ['argani-ledger',554,328,'Consulta la cassa comune','Il registro riporta le scorte di legna e i lavori pagati dalla cooperativa.']],
+      npcs:[['foreperson','Capoturno','dwarf',446,200]],marks:[['Sala dei turni',384,247],['Tavolo dei soci',554,328]]},
+    'larch-library':{kind:'archive',independent:true,rooms:[[3,3,8,5],[21,3,8,5],[6,8,20,4],[10,12,12,5],[11,17,10,4]],
+      furniture:[['window',165,75],['window',600,76],['shelf',169,107],['shelf',595,108],['lamp',232,130],['lamp',533,130],
+        ['shelf',202,223],['shelf',570,220],['lectern',384,223],['table',300,326,1],['table',468,327,1],
+        ['lamp',346,277],['lamp',424,277]],
+      carpets:[[320,202,129,174,3],[83,94,165,69,1],[521,94,165,69,2]],
+      services:[['larch-atlas',384,255,'Consulta le mappe del Disgelo','Le carte segnano le gole che restano percorribili anche con la prima neve.'],
+        ['larch-reading',430,364,'Leggi i racconti dei battipista','Le cronache ricordano i primi ripari costruiti lungo il Passo dei Larici.']],
+      npcs:[['librarian','Bibliotecaria','elf',437,246]],marks:[['Leggio delle mappe',384,255],['Sala di lettura',430,364]]},
+    'port-customs':{kind:'archive',independent:true,rooms:[[2,6,5,10],[25,6,5,10],[7,5,18,11],[10,2,12,3],[10,16,12,5]],
+      furniture:[['window',288,53],['window',477,54],['shelf',299,82],['shelf',470,83],['lectern',384,219],
+        ['table',119,236,2],['table',650,230,1],['crest',385,169],['crate',87,321],['chest',679,334],
+        ['lamp',304,209],['lamp',466,213],['lamp',300,338],['lamp',457,338]],
+      carpets:[[313,167,142,190,2],[59,182,94,115,3],[612,183,100,108,1]],
+      services:[['port-chart',384,255,'Esamina la carta della rada','La carta distingue i due pontili e il fondale basso a est della Baia del Carico.'],
+        ['port-manifest',628,298,'Leggi il registro degli approdi','Il registro elenca vele di ricambio, cordami e orci di acqua dolce.']],
+      npcs:[['clerk','Custode degli approdi','human',443,244]],marks:[['Sala delle carte',384,255],['Ufficio degli approdi',628,298]]}
+  };
   const point=(x,y)=>({x,y});
-  const sitesFor=spec=>[...spec.services.map(([id,x,y,text])=>({id,x,y,text,range:28})),exit]
+  const sitesFor=spec=>[...spec.services.map(([id,x,y,text,message])=>({id,x,y,text,range:28,...(message?{message}:{})})),exit]
     .map(site=>({...site,kind:'urban-interior',point:point(site.x,site.y)}));
   const byKind=Object.fromEntries(Object.entries(plans).map(([kind,spec])=>{
     const sites=sitesFor(spec);
@@ -8063,7 +8122,23 @@ window.ActorArt = (() => {
   }));
   const cache=new Map();
   const asKind=id=>typeof id==='string'?id.replace(/^city-velaris-/,''):'';
-  const get=kind=>Object.hasOwn(byKind,asKind(kind))?byKind[asKind(kind)]:null;
+  const variantPlans=Object.fromEntries(Object.entries(variants).map(([id,variant])=>{
+    const base=plans[variant.kind],region=byKind[variant.kind];
+    const merge=key=>variant.independent?(variant[key]||[]):base[key].concat(variant[key]||[]);
+    const spec={...base,rooms:merge('rooms'),furniture:merge('furniture'),carpets:merge('carpets'),
+      services:variant.services||base.services,marks:merge('marks')};
+    const extra={...region,sites:sitesFor(spec),landmarks:spec.marks.map(([name,x,y])=>({name,x,y}))};
+    if(variant.npcs)extra.npcLocations=variant.npcs.map(([id,name,race,x,y])=>({id,name,race,x,y,point:point(x,y),dir:'down'}));
+    return [id,{spec,region:extra}];
+  }));
+  function layoutFor(kind,id){
+    const option=Object.hasOwn(variantPlans,id)?variantPlans[id]:null;
+    return option?.region.kind===kind?option:null;
+  }
+  function get(kind,variant){
+    kind=asKind(kind);
+    return layoutFor(kind,variant)?.region||(Object.hasOwn(byKind,kind)?byKind[kind]:null);
+  }
 
   const feet={
     bed:[34,18],chest:[25,13],wardrobe:[28,16],table:[63,34],bench:[49,12],
@@ -8259,7 +8334,11 @@ window.ActorArt = (() => {
     garden:['#182a28','#394b3e','#53654c','#737652','#a2a275','#30473c','#d8cd93','#728c59'],
     scholars:['#202332','#474963','#616385','#736482','#9f8dae','#37394e','#cfb8e6','#518d99'],
     trade:['#2b2326','#675a53','#8a7865','#ac886e','#d3ad89','#5c4845','#efcd92','#427e90'],
-    commons:['#25222d','#554454','#71556a','#906d76','#b98d8a','#4e3849','#ddc19e','#a0576b']
+    commons:['#25222d','#554454','#71556a','#906d76','#b98d8a','#4e3849','#ddc19e','#a0576b'],
+    highland:['#20292d','#424e4d','#687370','#807768','#b3a88c','#383f42','#e1c08e','#527961'],
+    timber:['#262426','#544640','#765f51','#966f54','#bb9671','#473832','#e6c189','#975a48'],
+    terraces:['#302a32','#78675e','#a28773','#b5937d','#d7bb99','#5b4f50','#f2dfa4','#497c8a'],
+    quays:['#243035','#53615d','#768078','#8d8371','#b7a184','#444d46','#dfc69b','#437b8e']
   };
   const floorEmblems={castle:'shield',temple:'sun',academy:'star',library:'book',guildhall:'shield',tower:'compass',
     inn:'rug',market:'lanes',forge:'iron',warehouse:'lanes',house:'rug'};
@@ -8645,16 +8724,17 @@ window.ActorArt = (() => {
     if(Number.isFinite(seed))return seed>>>0;
     return 0;
   }
-  function create(kind,seed=0,finish=null){
-    const region=get(kind);
+  function create(kind,seed=0,finish=null,variant=null){
+    const region=get(kind,variant);
     if(!region)return null;
     seed=normalizeSeed(seed);
     const palette=finish&&urbanFinishes[finish.style];
-    const key=region.id+'/'+seed+(palette?'/'+finish.style+'/'+finish.role:'');
+    const key=region.id+'/'+seed+'/'+(variant||'')+(palette?'/'+finish.style+'/'+finish.role:'');
     if(cache.has(key)){
       const old=cache.get(key);cache.delete(key);cache.set(key,old);return old;
     }
-    const kindId=region.kind,base=plans[kindId],spec=palette?{...base,colors:palette}:base,floor=floorMask(spec);
+    const kindId=region.kind,base=layoutFor(kindId,variant)?.spec||plans[kindId];
+    const spec=palette?{...base,colors:palette}:base,floor=floorMask(spec);
     const artKind=finish?.role==='academy'?'academy':
       ['castle','temple','guildhall'].includes(finish?.role)?'guild':kindId;
     const ground=groundOf(spec,floor,seed,kindId,palette?finish:null),furniture=sprites(spec,seed,artKind);
@@ -8763,6 +8843,12 @@ window.ActorArt = (() => {
 (() => {
   'use strict';
   const at=(x,y)=>({x,y});
+  const roleByRoom={inn:'inn',shop:'market',forge:'forge',store:'warehouse',house:'house'};
+  function finish(lots,surfaces,roles){
+    return lots.map(lot=>({...lot,appearance:{
+      role:roles[lot.id]||roleByRoom[lot.room]||'house',style:surfaces.find(s=>lot.y<s.until).style
+    }}));
+  }
 
   function filoni(){
     const spawn=at(92,400),entry=at(529,398),exit=at(55,405);
@@ -8773,8 +8859,13 @@ window.ActorArt = (() => {
       upperW:at(225,244),upperIn:at(300,227),upperMid:at(419,228),upperE:at(571,245),upperEnd:at(749,262),eastBend:at(792,390),
       lowerW:at(188,521),lowerIn:at(260,534),lowerMid:at(365,549),lowerE:at(510,552),lowerEnd:at(641,531),lowerLink:at(697,508)
     };
+    const surfaces=[
+      {until:284,style:'highland',court:'garden',pavers:['#404b44','#647467','#829182','#aab3a0'],water:['#28494a','#557d79','#a9c6b3']},
+      {until:462,style:'workmen',court:'slate',pavers:['#343739','#575956','#73786c','#b2aa86'],water:['#2c4850','#4c7983','#b1c9bd']},
+      {until:672,style:'timber',court:'brick',pavers:['#403835','#6d594c','#92735e','#b39977'],water:['#314c4d','#5d817c','#b4cfba']}
+    ];
     const profile={
-      revision:1,street,
+      revision:1,street,surfaces,
       trails:[
         {width:34,main:true,stops:['gate','west','fork','inn','squareW','square','squareE','shops','smith','east']},
         {width:16,stops:['squareW','hallW','hallFront']},
@@ -8783,21 +8874,23 @@ window.ActorArt = (() => {
       ],
       lots:[
         // Larghezze fisiche della revisione 1 pubblicata, nello stesso ordine delle varianti di seme.
-        {id:'larch-inn',name:'Locanda del Larice Rosso',x:290,y:365,node:'inn',widths:[83],depth:36,component:'house',stories:3,room:'inn',sign:'bed'},
-        {id:'miners-hall',name:'Cooperativa della Vena Chiara',x:462,y:326,node:'hallFront',widths:[90],depth:36,component:'hall',snow:0,sign:'pick'},
-        {id:'ore-shop',name:'Emporio della Vena Chiara',x:593,y:366,node:'shops',widths:[67],depth:32,component:'workshop',room:'shop',sign:'crate'},
+        {id:'larch-inn',name:'Locanda del Larice Rosso',x:290,y:365,node:'inn',widths:[83],depth:36,component:'house',stories:3,room:'inn',interior:'larch-lodge',sign:'bed'},
+        {id:'miners-hall',name:'Cooperativa della Vena Chiara',x:462,y:326,node:'hallFront',widths:[90],depth:36,component:'hall',snow:0,room:'guild',interior:'larch-guild',entranceWidth:11,sign:'pick'},
+        {id:'ore-shop',name:'Emporio della Vena Chiara',x:593,y:366,node:'shops',widths:[67],depth:32,component:'workshop',room:'shop',interior:'ore-shop',sign:'crate'},
         {id:'coal-forge',name:'Forgia del Carbone Blu',x:707,y:376,node:'smith',widths:[74],depth:34,component:'workshop',room:'forge',sign:'anvil'},
         {id:'larch-cottage',name:'Casa sotto il Larice',x:166,y:194,node:'upperW',widths:[47,48],depth:25,component:'house',stories:1},
         {id:'ridge-house',name:'Casa della Cresta',x:304,y:190,node:'upperIn',widths:[53,54],depth:26,component:'house',stories:2,snow:0,room:'house'},
-        {id:'twin-lodge',name:'Dimora dei Due Comignoli',x:411,y:190,node:'upperMid',widths:[63,61],depth:28,component:'house',stories:3,snow:1,sign:'wood'},
+        {id:'twin-lodge',name:'Biblioteca dei Due Comignoli',x:411,y:190,node:'upperMid',widths:[63,61],depth:28,component:'house',stories:3,snow:1,room:'archive',interior:'larch-library',entranceWidth:11,sign:'wood'},
         {id:'scree-house',name:'Casa della Pietra Fredda',x:575,y:199,node:'upperE',widths:[57,59],depth:27,component:'house',stories:2,snow:0},
         {id:'hunter-cabin',name:'Rifugio dei Battipista',x:742,y:219,node:'upperEnd',widths:[40,41],depth:23,component:'house',stories:1},
-        {id:'wool-shop',name:'Bottega delle Lane',x:259,y:483,node:'lowerIn',widths:[66,69],depth:31,component:'house',stories:2,snow:0,room:'shop',sign:'wool'},
+        {id:'wool-shop',name:'Bottega delle Lane',x:259,y:483,node:'lowerIn',widths:[66,69],depth:31,component:'house',stories:2,snow:0,room:'shop',interior:'wool-shop',sign:'wool'},
         {id:'carpenter-shop',name:'Segheria del Disgelo',x:365,y:490,node:'lowerMid',widths:[71,70],depth:28,component:'house',stories:1,sign:'saw'},
         {id:'storehouse',name:'Magazzino degli Argani',x:505,y:501,node:'lowerE',widths:[62],depth:26,component:'house',stories:1,sign:'crate'},
         {id:'way-house',name:'Casa dei Turni',x:631,y:483,node:'lowerEnd',widths:[48,47],depth:29,component:'house',stories:2,snow:1}
       ]
     };
+    profile.lots=finish(profile.lots,surfaces,{'miners-hall':'guildhall','twin-lodge':'library',
+      'carpenter-shop':'forge','storehouse':'warehouse'});
     const landmarks=[plaza,{...at(380,229),name:'Corte dei larici'},{...at(435,549),name:'Cortile delle botteghe'},
       ...profile.lots.filter(lot=>lot.room).map(lot=>({x:lot.x,y:lot.y+12,name:lot.name}))];
     const workers=[
@@ -8836,12 +8929,17 @@ window.ActorArt = (() => {
       quayWest:at(258,441),loading:at(418,445),jettyA:at(552,445),jettyB:at(673,446),
       quayEast:at(759,440),pierWest:at(552,548),pierEast:at(673,522)
     };
+    const surfaces=[
+      {until:291,style:'terraces',court:'mosaic',pavers:['#89765f','#bba987','#d3c09c','#e7d6ad'],water:['#264e54','#55858c','#b5d5c3']},
+      {until:415,style:'trade',court:'sandstone',pavers:['#735f51','#b08d64','#caad7e','#e1c9a4'],water:['#2c5358','#468888','#aed7c9']},
+      {until:600,style:'quays',court:'slate',pavers:['#485557','#73807a','#a1a394','#c3bdae'],water:['#294b60','#407f94','#b1dbe0']}
+    ];
     const lots=[
-      {id:'saffron-inn',name:'Locanda della Vela di Zafferano',x:297,y:325,node:'marketWest',widths:[89],depth:39,component:'hall',sub:'deserto',room:'inn',sign:'bed'},
-      {id:'tide-market',name:'Emporio delle Sette Vele',x:452,y:327,node:'market',widths:[81],depth:33,component:'workshop',room:'shop',sign:'cargo'},
+      {id:'saffron-inn',name:'Locanda della Vela di Zafferano',x:297,y:325,node:'marketWest',widths:[89],depth:39,component:'hall',sub:'deserto',room:'inn',interior:'port-tavern',sign:'bed'},
+      {id:'tide-market',name:'Emporio delle Sette Vele',x:452,y:327,node:'market',widths:[81],depth:33,component:'workshop',room:'shop',interior:'port-shop',sign:'cargo'},
       {id:'warehouse-west',name:'Magazzino del Maestrale',x:338,y:421,node:'loading',widths:[72],depth:31,component:'workshop',sub:'deserto',sign:'crate'},
-      {id:'warehouse-east',name:'Deposito delle Cime',x:600,y:419,node:'jettyA',widths:[72],depth:32,component:'workshop',room:'store',sign:'crate'},
-      {id:'custom-house',name:'Loggia della Capitaneria',x:735,y:355,node:'eastEnd',widths:[83],depth:35,component:'hall',sign:'anchor'},
+      {id:'warehouse-east',name:'Deposito delle Cime',x:600,y:419,node:'jettyA',widths:[72],depth:32,component:'workshop',room:'store',interior:'port-store',sign:'crate'},
+      {id:'custom-house',name:'Loggia della Capitaneria',x:735,y:355,node:'eastEnd',widths:[83],depth:35,component:'hall',room:'archive',interior:'port-customs',entranceWidth:11,sign:'anchor'},
       {id:'cistern-home',name:'Casa della Cisterna',x:213,y:266,node:'cistern',widths:[47,51],depth:25,component:'house',stories:1},
       {id:'courier-home',name:'Casa dei Dispacci',x:194,y:175,node:'ramp',widths:[48,50],depth:25,component:'house',stories:2},
       {id:'potter-home',name:'Casa delle Anfore',x:302,y:180,node:'terrace',widths:[48,54],depth:30,component:'house',sub:'deserto',stories:2},
@@ -8859,7 +8957,8 @@ window.ActorArt = (() => {
     return {id:'city-calis',origin:'dune-port',market:'calis',palette:'shore',revision:1,
       name:'Porto di Calis · Baia del Carico',
       description:'Portici di calce, cupole turchesi e magazzini affacciati sulle acque della Costa delle Sette Vele.',
-      width:864,height:600,spawn:at(144,182),entry,exit,plaza,street,lots,
+      width:864,height:600,spawn:at(144,182),entry,exit,plaza,street,surfaces,
+      lots:finish(lots,surfaces,{'custom-house':'tower','warehouse-west':'warehouse'}),
       entrance:{id:'gate-calis-quay',label:'Entra nel Porto di Calis',mark:'Via per la Baia del Carico'},
       departure:{id:'gate-calis-coast',label:'Torna alla Costa delle Sette Vele'},roomExit:'Torna alle vie del porto',
       trails:[
@@ -8883,6 +8982,7 @@ window.ActorArt = (() => {
       ],
       art:{terrain,assets:{}},dryAbove:228,
       coast:{offset:at(430,200),decks:[{x:533,y:448,w:38,h:116},{x:657,y:449,w:33,h:88}],
+        reflections:[[509,478],[516,499],[523,536],[585,488],[599,512],[618,554],[646,485],[648,521],[702,484],[711,510],[727,543]],
         water:['#245e70','#286d7a','#31808a','#4a9292'],foam:['#82b0a6','#afc7af'],quay:{west:360,north:413,reach:26}},
       furniture:{stall0:['stall',1],stall1:['stall',1,'deserto'],well:['well',1],arcade:['portico',1,'costa',{w:68}],
         pierHead:['pier',.72,'costa',{w:38}],lamp:['lamp',1]},
@@ -9305,7 +9405,7 @@ window.ActorArt = (() => {
         settlementType:profile.neighborhoods?'town':'hamlet',...(profile.hidden?{hidden:true}:{}),landmarks,points:{...blank,gates:[leave]}}
     };
     for(const [key,lot] of Object.entries(rooms)){
-      const template=UrbanInteriors.get(lot.room==='store'?'shop':lot.room);
+      const template=UrbanInteriors.get(lot.room==='store'?'shop':lot.room,lot.interior);
       regions[key]={...template,id:key,name:lot.name,description:'Interno · '+lot.name,continent,hidden:true,palette,points:{...blank}};
     }
 
@@ -9313,6 +9413,8 @@ window.ActorArt = (() => {
     for(const key of ['soil','dry','track','verge','paving'])terrain[key+'Rgb']??=terrain[key].map(rgb);
     const [familyId,familySub]=family.familyOf(palette);
     const materials=family.families[familyId].materials;
+    const surfaceAt=y=>profile.surfaces?.find(surface=>y<surface.until);
+    const preparedSurfaces=profile.surfaces?.map(s=>({...surfaceColors(s),until:s.until}));
     const ellipses=coast?ContinentalCoast(origin).map(([x,y,rx,ry])=>[x-coast.offset.x,y-coast.offset.y,rx,ry]):[];
     const decks=coast?.decks||[];
     const sea=(x,y,r=0)=>ellipses.some(([cx,cy,rx,ry])=>((x-cx)/(rx+r))**2+((y-cy)/(ry+r))**2<=1);
@@ -9371,7 +9473,7 @@ window.ActorArt = (() => {
         const building=placeLot(lot,seed),{x,y,box,door}=building;
         buildings.push(building);solid(box);
         sectors.get(sectorKey(Math.floor(x/sectorSize),Math.floor(y/sectorSize))).buildings.push(building);
-        nodes.set(lot.id,door);links.set(lot.id,[]);link(lot.node,lot.id,lot.room?15:11);
+        nodes.set(lot.id,door);links.set(lot.id,[]);link(lot.node,lot.id,lot.entranceWidth||(lot.room?15:11));
       }
       function prop(kind,x,y,r=0){
         const o={kind,x,y};props.push(o);
@@ -9486,6 +9588,12 @@ window.ActorArt = (() => {
       if(y%10<2&&xPhase>7&&xPhase<26)return water[2];
       return water[Math.floor(y/28)%3===0?0:1];
     }
+    function surfaceColors(appearance){
+      if(!appearance)return null;
+      const {court}=appearance,stone=appearance.pavers.map(rgb);
+      const tiles=court==='slate'?[18,8]:court==='brick'?[10,5]:court==='garden'?[15,11]:[13,8];
+      return {court,stone,tiles};
+    }
     function drawTerrain(sector,seed){
       const w=Math.min(sectorSize,width-sector.x),h=Math.min(sectorSize,height-sector.y);
       const image=canvas(w,h),g=image.getContext('2d');
@@ -9496,8 +9604,7 @@ window.ActorArt = (() => {
       }:null;
       const soil=colorize?terrain.soilRgb.map(colorize):terrain.soilRgb;
       const paving=colorize?terrain.pavingRgb.map(colorize):terrain.pavingRgb;
-      const court=sector.appearance?.court,stone=sector.appearance?.pavers.map(rgb);
-      const tiles=court==='slate'?[18,8]:court==='brick'?[10,5]:court==='garden'?[15,11]:[13,8];
+      const surface=surfaceColors(sector.appearance);
       const bitmap=g.createImageData(w,h),data=bitmap.data,cols=Math.ceil(w/2);
       const distances=new Float32Array(cols*Math.ceil(h/2));distances.fill(Infinity);
       const mainRoad=new Uint8Array(distances.length);
@@ -9520,45 +9627,49 @@ window.ActorArt = (() => {
         const i=(x+y*w)*4;
         data[i]=color>>>16;data[i+1]=(color>>>8)&255;data[i+2]=color&255;data[i+3]=255;
       }
-      for(let oy=0;oy<h;oy+=2)for(let ox=0;ox<w;ox+=2){
-        const x=sector.x+ox,y=sector.y+oy,n=hash(x,y,seed),i=(oy/2)*cols+ox/2;
-        const gx=Math.floor(x/72),gy=Math.floor(y/72),u=x/72-gx,v=y/72-gy,xx=gx-gx0,yy=gy-gy0;
-        const b=(noise[yy][xx]*(1-u)+noise[yy][xx+1]*u)*(1-v)+(noise[yy+1][xx]*(1-u)+noise[yy+1][xx+1]*u)*v;
-        let ground=soil[clamp(Math.floor(b*6)+(n%4===0?1:0),0,6)];
-        if(b>.71&&y<profile.dryAbove)ground=terrain.dryRgb[(n>>>8)%4];
-        const near=distances[i];
-        const square=nearPlaza(x,y,sector.plaza),rough=(n%8-3)*.65;
-        if(near<rough)ground=terrain.trackRgb[1+mainRoad[i]+(n>>>5)%3];
-        else if(near<rough+5)ground=terrain.vergeRgb[(n>>>6)%3];
-        if(square<1.04&&!stone){
-          const row=Math.floor(y/8),s=(x+(row%2)*6)%12;
-          ground=square>.91||y%8<2||s<2?joint:paving[1+(hash(Math.floor((x+(row%2)*6)/12),row,seed)+(sector.plaza?.tone||0))%3];
-        }
-        if(stone&&(square<1.03||near<rough+6)){
-          const [tw,th]=tiles,row=Math.floor(y/th),shift=row%2*Math.floor(tw/2);
-          const u=(x+shift)%tw,v=y%th,mortar=u<2||v<2;
-          const tile=1+(hash(Math.floor((x+shift)/tw),row,seed)%3);
-          if(square<1.03){
-            const border=square>.84;
-            const emblem=court==='mosaic'&&(Math.abs(x-sector.plaza.x)+Math.abs(y-sector.plaza.y)<18)||
-              court==='diamond'&&(x+y)%18<3&&(x-y+width*2)%18<3;
-            const planted=court==='garden'&&square>.32&&square<.77&&
-              Math.abs(x-sector.plaza.x)>17&&Math.abs(y-sector.plaza.y)>13;
-            ground=planted?(n%11===0?flowers[n%flowers.length]:tufts[tile-1]):
-              border?(square>.96?stone[0]:stone[3]):emblem?stone[3]:mortar?stone[0]:stone[tile];
-          }else if(near<rough){
-            const worn=b>.63&&n%7===0;
-            if(mainRoad[i]||court!=='garden'){
-              ground=near>-1?stone[0]:mortar||worn?stone[1]:stone[tile===3?2:tile];
-            }
-          }else if(near<rough+6&&n%8===0)ground=stone[1];
-        }
-        if(coast)ground=shoreColor(x,y,n,ground);
-        for(let y=oy;y<oy+2;y++)for(let x=ox;x<ox+2;x++)pixel(x,y,ground);
-        if(n%42===0&&square>1.05&&!sea(x,y,9)&&!deck(x,y)){
-          const fleck=near<0?pebbles[(n>>>9)%2]:tufts[(n>>>8)%3];
-          pixel(ox,oy,fleck);pixel(ox+1,oy,fleck);
-          if(n%5===0&&near>4)pixel(ox+1,oy+1,flowers[(n>>>12)%3]);
+      for(let oy=0;oy<h;oy+=2){
+        const y=sector.y+oy,style=surface||preparedSurfaces?.find(s=>y<s.until);
+        const stone=style?.stone,court=style?.court;
+        for(let ox=0;ox<w;ox+=2){
+          const x=sector.x+ox,n=hash(x,y,seed),i=(oy/2)*cols+ox/2;
+          const gx=Math.floor(x/72),gy=Math.floor(y/72),u=x/72-gx,v=y/72-gy,xx=gx-gx0,yy=gy-gy0;
+          const b=(noise[yy][xx]*(1-u)+noise[yy][xx+1]*u)*(1-v)+(noise[yy+1][xx]*(1-u)+noise[yy+1][xx+1]*u)*v;
+          let ground=soil[clamp(Math.floor(b*6)+(n%4===0?1:0),0,6)];
+          if(b>.71&&y<profile.dryAbove)ground=terrain.dryRgb[(n>>>8)%4];
+          const near=distances[i];
+          const square=nearPlaza(x,y,sector.plaza),rough=(n%8-3)*.65;
+          if(near<rough)ground=terrain.trackRgb[1+mainRoad[i]+(n>>>5)%3];
+          else if(near<rough+5)ground=terrain.vergeRgb[(n>>>6)%3];
+          if(square<1.04&&!stone){
+            const row=Math.floor(y/8),s=(x+(row%2)*6)%12;
+            ground=square>.91||y%8<2||s<2?joint:paving[1+(hash(Math.floor((x+(row%2)*6)/12),row,seed)+(sector.plaza?.tone||0))%3];
+          }
+          if(stone&&(square<1.03||near<rough+6)){
+            const [tw,th]=style.tiles,row=Math.floor(y/th),shift=row%2*Math.floor(tw/2);
+            const u=(x+shift)%tw,v=y%th,mortar=u<2||v<2;
+            const tile=1+(hash(Math.floor((x+shift)/tw),row,seed)%3);
+            if(square<1.03){
+              const border=square>.84;
+              const emblem=court==='mosaic'&&(Math.abs(x-sector.plaza.x)+Math.abs(y-sector.plaza.y)<18)||
+                court==='diamond'&&(x+y)%18<3&&(x-y+width*2)%18<3;
+              const planted=court==='garden'&&square>.32&&square<.77&&
+                Math.abs(x-sector.plaza.x)>17&&Math.abs(y-sector.plaza.y)>13;
+              ground=planted?(n%11===0?flowers[n%flowers.length]:tufts[tile-1]):
+                border?(square>.96?stone[0]:stone[3]):emblem?stone[3]:mortar?stone[0]:stone[tile];
+            }else if(near<rough){
+              const worn=b>.63&&n%7===0;
+              if(mainRoad[i]||court!=='garden'){
+                ground=near>-1?stone[0]:mortar||worn?stone[1]:stone[tile===3?2:tile];
+              }
+            }else if(near<rough+6&&n%8===0)ground=stone[1];
+          }
+          if(coast)ground=shoreColor(x,y,n,ground);
+          for(let y=oy;y<oy+2;y++)for(let x=ox;x<ox+2;x++)pixel(x,y,ground);
+          if(n%42===0&&square>1.05&&!sea(x,y,9)&&!deck(x,y)){
+            const fleck=near<0?pebbles[(n>>>9)%2]:tufts[(n>>>8)%3];
+            pixel(ox,oy,fleck);pixel(ox+1,oy,fleck);
+            if(n%5===0&&near>4)pixel(ox+1,oy+1,flowers[(n>>>12)%3]);
+          }
         }
       }
       g.putImageData(bitmap,0,0);
@@ -9588,8 +9699,8 @@ window.ActorArt = (() => {
         fill(timber,dx,dy,13,5);fill(materials.wood[3],dx+1,dy,10,2);fill(materials.cloth[1],dx+9,dy+1,4,3);
       }
     }
-    function basin(c,o,t,still){
-      const {x,y}=o,[deep,water,shine]=o.appearance.water;
+    function basin(c,o,appearance,t,still){
+      const {x,y}=o,[deep,water,shine]=appearance.water;
       box(c,'#1a242d55',x-10,y+1,21,4);
       box(c,'#1f2d32',x-9,y-6,19,12);box(c,'#1f2d32',x-6,y-9,13,18);
       box(c,'#8d9380',x-8,y-5,17,10);box(c,'#adb29a',x-6,y-8,13,16);
@@ -9734,7 +9845,8 @@ window.ActorArt = (() => {
         const sprite=family.render(fid,sub,kind,spec);
         furnitureFrames.set(key,sprite);return sprite;
       }
-      function drawGround(c,cam){
+      const reflections=coast?.reflections?.filter(([x,y])=>flooded(x,y,0));
+      function drawGround(c,cam,t=0){
         c.imageSmoothingEnabled=false;
         let visible=0;
         visitVisible(layout,cam,0,(s,key)=>{
@@ -9747,17 +9859,27 @@ window.ActorArt = (() => {
         // Mai espellere un settore ancora inquadrato, anche quando lo zoom ne mostra più di otto.
         const budget=Math.max(8,visible+2);
         while(ground.size>budget)ground.delete(ground.keys().next().value);
+        if(reflections){
+          const still=quietEffects();
+          for(const [x,y] of reflections){
+            if(x<cam.x-8||x>cam.x+cam.w+8||y<cam.y-3||y>cam.y+cam.h+3)continue;
+            const drift=still?0:(Math.floor(t*5+x)%5)-2;
+            box(c,'#b8e4d947',x+drift,y,6+Math.abs(drift),1);
+            box(c,'#98cfc348',x+2-drift,y+2,3,1);
+          }
+        }
       }
       function drawFront(c,cam,t,actors=[]){
-        const objects=[...actors],player=actors[0],still=profile.neighborhoods&&quietEffects();
+        const objects=[...actors],player=actors[0],still=(profile.neighborhoods||profile.surfaces)&&quietEffects();
         visitVisible(layout,cam,100,sector=>objects.push(...sector.buildings,...sector.props));
         const nearby=o=>o.x>=cam.x-94&&o.x<=cam.x+cam.w+94&&o.y>=cam.y-34&&o.y<=cam.y+cam.h+105;
         for(const o of objects.filter(nearby).sort((a,b)=>a.y-b.y)){
           if(o.draw){o.draw(c);continue;}
           const fade=player&&o.kind?.startsWith('pine')&&Math.abs(player.x-o.x)<22&&player.y<o.y&&player.y>o.y-47;
           if(fade){c.save();c.globalAlpha=.52;}
+          const appearance=o.appearance||(o.kind==='well'?surfaceAt(o.y):null);
           if(o.facade)renderBuilding(c,o,buildingFrame);
-          else if(o.kind==='well'&&o.appearance)basin(c,o,t,still);
+          else if(o.kind==='well'&&appearance)basin(c,o,appearance,t,still);
           else furniture(c,o,furnitureFrame);
           if(o.appearance?.style==='garden'&&o.kind?.startsWith('pine')&&hash(o.x,o.y,layout.seed)%4===0){
             const drift=still?0:Math.floor(t*3+o.x)%12;
@@ -9801,7 +9923,7 @@ window.ActorArt = (() => {
         const layout=profile.neighborhoods?UrbanSectorLayout.create(profile,seed,lot=>placeLot(lot,seed),sectorSize):generate(seed);
         return exterior(layout);
       }
-      const original=UrbanInteriors.create(room.room==='store'?'shop':room.room,hash(lotKey(room.id),profile.revision,seed),room.appearance);
+      const original=UrbanInteriors.create(room.room==='store'?'shop':room.room,hash(lotKey(room.id),profile.revision,seed),room.appearance,room.interior);
       const sites=room.room==='store'?original.sites.map(site=>site.id==='shop'?
         {...site,id:'freight-ledger',text:'Leggi il giornale di magazzino'}:site):original.sites;
       return {...original,region:regions[region],sites:sites.map(site=>({...site,name:room.name}))};
@@ -9828,6 +9950,7 @@ window.ActorArt = (() => {
         return {ok:true,transition:{region:id,...dest.arrival}};
       }
       if(site.panel)return {ok:true,panel:site.panel};
+      if(site.message)return {ok:true,text:site.message};
       if(profile.hidden&&roomKind(s.region)==='archive')return {ok:true,text:'L’archivio custodisce le piante dei rioni di Confluenza.'};
       if(site.id==='freight-ledger')return {ok:true,text:'Il giornale elenca cordame, legna e merci in attesa della prossima marea.'};
       if(site.id==='shop')return {ok:true,panel:'economy'};

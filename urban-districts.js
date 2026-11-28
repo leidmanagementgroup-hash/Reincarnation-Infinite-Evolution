@@ -23,7 +23,7 @@
         settlementType:profile.neighborhoods?'town':'hamlet',...(profile.hidden?{hidden:true}:{}),landmarks,points:{...blank,gates:[leave]}}
     };
     for(const [key,lot] of Object.entries(rooms)){
-      const template=UrbanInteriors.get(lot.room==='store'?'shop':lot.room);
+      const template=UrbanInteriors.get(lot.room==='store'?'shop':lot.room,lot.interior);
       regions[key]={...template,id:key,name:lot.name,description:'Interno · '+lot.name,continent,hidden:true,palette,points:{...blank}};
     }
 
@@ -31,6 +31,8 @@
     for(const key of ['soil','dry','track','verge','paving'])terrain[key+'Rgb']??=terrain[key].map(rgb);
     const [familyId,familySub]=family.familyOf(palette);
     const materials=family.families[familyId].materials;
+    const surfaceAt=y=>profile.surfaces?.find(surface=>y<surface.until);
+    const preparedSurfaces=profile.surfaces?.map(s=>({...surfaceColors(s),until:s.until}));
     const ellipses=coast?ContinentalCoast(origin).map(([x,y,rx,ry])=>[x-coast.offset.x,y-coast.offset.y,rx,ry]):[];
     const decks=coast?.decks||[];
     const sea=(x,y,r=0)=>ellipses.some(([cx,cy,rx,ry])=>((x-cx)/(rx+r))**2+((y-cy)/(ry+r))**2<=1);
@@ -89,7 +91,7 @@
         const building=placeLot(lot,seed),{x,y,box,door}=building;
         buildings.push(building);solid(box);
         sectors.get(sectorKey(Math.floor(x/sectorSize),Math.floor(y/sectorSize))).buildings.push(building);
-        nodes.set(lot.id,door);links.set(lot.id,[]);link(lot.node,lot.id,lot.room?15:11);
+        nodes.set(lot.id,door);links.set(lot.id,[]);link(lot.node,lot.id,lot.entranceWidth||(lot.room?15:11));
       }
       function prop(kind,x,y,r=0){
         const o={kind,x,y};props.push(o);
@@ -204,6 +206,12 @@
       if(y%10<2&&xPhase>7&&xPhase<26)return water[2];
       return water[Math.floor(y/28)%3===0?0:1];
     }
+    function surfaceColors(appearance){
+      if(!appearance)return null;
+      const {court}=appearance,stone=appearance.pavers.map(rgb);
+      const tiles=court==='slate'?[18,8]:court==='brick'?[10,5]:court==='garden'?[15,11]:[13,8];
+      return {court,stone,tiles};
+    }
     function drawTerrain(sector,seed){
       const w=Math.min(sectorSize,width-sector.x),h=Math.min(sectorSize,height-sector.y);
       const image=canvas(w,h),g=image.getContext('2d');
@@ -214,8 +222,7 @@
       }:null;
       const soil=colorize?terrain.soilRgb.map(colorize):terrain.soilRgb;
       const paving=colorize?terrain.pavingRgb.map(colorize):terrain.pavingRgb;
-      const court=sector.appearance?.court,stone=sector.appearance?.pavers.map(rgb);
-      const tiles=court==='slate'?[18,8]:court==='brick'?[10,5]:court==='garden'?[15,11]:[13,8];
+      const surface=surfaceColors(sector.appearance);
       const bitmap=g.createImageData(w,h),data=bitmap.data,cols=Math.ceil(w/2);
       const distances=new Float32Array(cols*Math.ceil(h/2));distances.fill(Infinity);
       const mainRoad=new Uint8Array(distances.length);
@@ -238,45 +245,49 @@
         const i=(x+y*w)*4;
         data[i]=color>>>16;data[i+1]=(color>>>8)&255;data[i+2]=color&255;data[i+3]=255;
       }
-      for(let oy=0;oy<h;oy+=2)for(let ox=0;ox<w;ox+=2){
-        const x=sector.x+ox,y=sector.y+oy,n=hash(x,y,seed),i=(oy/2)*cols+ox/2;
-        const gx=Math.floor(x/72),gy=Math.floor(y/72),u=x/72-gx,v=y/72-gy,xx=gx-gx0,yy=gy-gy0;
-        const b=(noise[yy][xx]*(1-u)+noise[yy][xx+1]*u)*(1-v)+(noise[yy+1][xx]*(1-u)+noise[yy+1][xx+1]*u)*v;
-        let ground=soil[clamp(Math.floor(b*6)+(n%4===0?1:0),0,6)];
-        if(b>.71&&y<profile.dryAbove)ground=terrain.dryRgb[(n>>>8)%4];
-        const near=distances[i];
-        const square=nearPlaza(x,y,sector.plaza),rough=(n%8-3)*.65;
-        if(near<rough)ground=terrain.trackRgb[1+mainRoad[i]+(n>>>5)%3];
-        else if(near<rough+5)ground=terrain.vergeRgb[(n>>>6)%3];
-        if(square<1.04&&!stone){
-          const row=Math.floor(y/8),s=(x+(row%2)*6)%12;
-          ground=square>.91||y%8<2||s<2?joint:paving[1+(hash(Math.floor((x+(row%2)*6)/12),row,seed)+(sector.plaza?.tone||0))%3];
-        }
-        if(stone&&(square<1.03||near<rough+6)){
-          const [tw,th]=tiles,row=Math.floor(y/th),shift=row%2*Math.floor(tw/2);
-          const u=(x+shift)%tw,v=y%th,mortar=u<2||v<2;
-          const tile=1+(hash(Math.floor((x+shift)/tw),row,seed)%3);
-          if(square<1.03){
-            const border=square>.84;
-            const emblem=court==='mosaic'&&(Math.abs(x-sector.plaza.x)+Math.abs(y-sector.plaza.y)<18)||
-              court==='diamond'&&(x+y)%18<3&&(x-y+width*2)%18<3;
-            const planted=court==='garden'&&square>.32&&square<.77&&
-              Math.abs(x-sector.plaza.x)>17&&Math.abs(y-sector.plaza.y)>13;
-            ground=planted?(n%11===0?flowers[n%flowers.length]:tufts[tile-1]):
-              border?(square>.96?stone[0]:stone[3]):emblem?stone[3]:mortar?stone[0]:stone[tile];
-          }else if(near<rough){
-            const worn=b>.63&&n%7===0;
-            if(mainRoad[i]||court!=='garden'){
-              ground=near>-1?stone[0]:mortar||worn?stone[1]:stone[tile===3?2:tile];
-            }
-          }else if(near<rough+6&&n%8===0)ground=stone[1];
-        }
-        if(coast)ground=shoreColor(x,y,n,ground);
-        for(let y=oy;y<oy+2;y++)for(let x=ox;x<ox+2;x++)pixel(x,y,ground);
-        if(n%42===0&&square>1.05&&!sea(x,y,9)&&!deck(x,y)){
-          const fleck=near<0?pebbles[(n>>>9)%2]:tufts[(n>>>8)%3];
-          pixel(ox,oy,fleck);pixel(ox+1,oy,fleck);
-          if(n%5===0&&near>4)pixel(ox+1,oy+1,flowers[(n>>>12)%3]);
+      for(let oy=0;oy<h;oy+=2){
+        const y=sector.y+oy,style=surface||preparedSurfaces?.find(s=>y<s.until);
+        const stone=style?.stone,court=style?.court;
+        for(let ox=0;ox<w;ox+=2){
+          const x=sector.x+ox,n=hash(x,y,seed),i=(oy/2)*cols+ox/2;
+          const gx=Math.floor(x/72),gy=Math.floor(y/72),u=x/72-gx,v=y/72-gy,xx=gx-gx0,yy=gy-gy0;
+          const b=(noise[yy][xx]*(1-u)+noise[yy][xx+1]*u)*(1-v)+(noise[yy+1][xx]*(1-u)+noise[yy+1][xx+1]*u)*v;
+          let ground=soil[clamp(Math.floor(b*6)+(n%4===0?1:0),0,6)];
+          if(b>.71&&y<profile.dryAbove)ground=terrain.dryRgb[(n>>>8)%4];
+          const near=distances[i];
+          const square=nearPlaza(x,y,sector.plaza),rough=(n%8-3)*.65;
+          if(near<rough)ground=terrain.trackRgb[1+mainRoad[i]+(n>>>5)%3];
+          else if(near<rough+5)ground=terrain.vergeRgb[(n>>>6)%3];
+          if(square<1.04&&!stone){
+            const row=Math.floor(y/8),s=(x+(row%2)*6)%12;
+            ground=square>.91||y%8<2||s<2?joint:paving[1+(hash(Math.floor((x+(row%2)*6)/12),row,seed)+(sector.plaza?.tone||0))%3];
+          }
+          if(stone&&(square<1.03||near<rough+6)){
+            const [tw,th]=style.tiles,row=Math.floor(y/th),shift=row%2*Math.floor(tw/2);
+            const u=(x+shift)%tw,v=y%th,mortar=u<2||v<2;
+            const tile=1+(hash(Math.floor((x+shift)/tw),row,seed)%3);
+            if(square<1.03){
+              const border=square>.84;
+              const emblem=court==='mosaic'&&(Math.abs(x-sector.plaza.x)+Math.abs(y-sector.plaza.y)<18)||
+                court==='diamond'&&(x+y)%18<3&&(x-y+width*2)%18<3;
+              const planted=court==='garden'&&square>.32&&square<.77&&
+                Math.abs(x-sector.plaza.x)>17&&Math.abs(y-sector.plaza.y)>13;
+              ground=planted?(n%11===0?flowers[n%flowers.length]:tufts[tile-1]):
+                border?(square>.96?stone[0]:stone[3]):emblem?stone[3]:mortar?stone[0]:stone[tile];
+            }else if(near<rough){
+              const worn=b>.63&&n%7===0;
+              if(mainRoad[i]||court!=='garden'){
+                ground=near>-1?stone[0]:mortar||worn?stone[1]:stone[tile===3?2:tile];
+              }
+            }else if(near<rough+6&&n%8===0)ground=stone[1];
+          }
+          if(coast)ground=shoreColor(x,y,n,ground);
+          for(let y=oy;y<oy+2;y++)for(let x=ox;x<ox+2;x++)pixel(x,y,ground);
+          if(n%42===0&&square>1.05&&!sea(x,y,9)&&!deck(x,y)){
+            const fleck=near<0?pebbles[(n>>>9)%2]:tufts[(n>>>8)%3];
+            pixel(ox,oy,fleck);pixel(ox+1,oy,fleck);
+            if(n%5===0&&near>4)pixel(ox+1,oy+1,flowers[(n>>>12)%3]);
+          }
         }
       }
       g.putImageData(bitmap,0,0);
@@ -306,8 +317,8 @@
         fill(timber,dx,dy,13,5);fill(materials.wood[3],dx+1,dy,10,2);fill(materials.cloth[1],dx+9,dy+1,4,3);
       }
     }
-    function basin(c,o,t,still){
-      const {x,y}=o,[deep,water,shine]=o.appearance.water;
+    function basin(c,o,appearance,t,still){
+      const {x,y}=o,[deep,water,shine]=appearance.water;
       box(c,'#1a242d55',x-10,y+1,21,4);
       box(c,'#1f2d32',x-9,y-6,19,12);box(c,'#1f2d32',x-6,y-9,13,18);
       box(c,'#8d9380',x-8,y-5,17,10);box(c,'#adb29a',x-6,y-8,13,16);
@@ -452,7 +463,8 @@
         const sprite=family.render(fid,sub,kind,spec);
         furnitureFrames.set(key,sprite);return sprite;
       }
-      function drawGround(c,cam){
+      const reflections=coast?.reflections?.filter(([x,y])=>flooded(x,y,0));
+      function drawGround(c,cam,t=0){
         c.imageSmoothingEnabled=false;
         let visible=0;
         visitVisible(layout,cam,0,(s,key)=>{
@@ -465,17 +477,27 @@
         // Mai espellere un settore ancora inquadrato, anche quando lo zoom ne mostra più di otto.
         const budget=Math.max(8,visible+2);
         while(ground.size>budget)ground.delete(ground.keys().next().value);
+        if(reflections){
+          const still=quietEffects();
+          for(const [x,y] of reflections){
+            if(x<cam.x-8||x>cam.x+cam.w+8||y<cam.y-3||y>cam.y+cam.h+3)continue;
+            const drift=still?0:(Math.floor(t*5+x)%5)-2;
+            box(c,'#b8e4d947',x+drift,y,6+Math.abs(drift),1);
+            box(c,'#98cfc348',x+2-drift,y+2,3,1);
+          }
+        }
       }
       function drawFront(c,cam,t,actors=[]){
-        const objects=[...actors],player=actors[0],still=profile.neighborhoods&&quietEffects();
+        const objects=[...actors],player=actors[0],still=(profile.neighborhoods||profile.surfaces)&&quietEffects();
         visitVisible(layout,cam,100,sector=>objects.push(...sector.buildings,...sector.props));
         const nearby=o=>o.x>=cam.x-94&&o.x<=cam.x+cam.w+94&&o.y>=cam.y-34&&o.y<=cam.y+cam.h+105;
         for(const o of objects.filter(nearby).sort((a,b)=>a.y-b.y)){
           if(o.draw){o.draw(c);continue;}
           const fade=player&&o.kind?.startsWith('pine')&&Math.abs(player.x-o.x)<22&&player.y<o.y&&player.y>o.y-47;
           if(fade){c.save();c.globalAlpha=.52;}
+          const appearance=o.appearance||(o.kind==='well'?surfaceAt(o.y):null);
           if(o.facade)renderBuilding(c,o,buildingFrame);
-          else if(o.kind==='well'&&o.appearance)basin(c,o,t,still);
+          else if(o.kind==='well'&&appearance)basin(c,o,appearance,t,still);
           else furniture(c,o,furnitureFrame);
           if(o.appearance?.style==='garden'&&o.kind?.startsWith('pine')&&hash(o.x,o.y,layout.seed)%4===0){
             const drift=still?0:Math.floor(t*3+o.x)%12;
@@ -519,7 +541,7 @@
         const layout=profile.neighborhoods?UrbanSectorLayout.create(profile,seed,lot=>placeLot(lot,seed),sectorSize):generate(seed);
         return exterior(layout);
       }
-      const original=UrbanInteriors.create(room.room==='store'?'shop':room.room,hash(lotKey(room.id),profile.revision,seed),room.appearance);
+      const original=UrbanInteriors.create(room.room==='store'?'shop':room.room,hash(lotKey(room.id),profile.revision,seed),room.appearance,room.interior);
       const sites=room.room==='store'?original.sites.map(site=>site.id==='shop'?
         {...site,id:'freight-ledger',text:'Leggi il giornale di magazzino'}:site):original.sites;
       return {...original,region:regions[region],sites:sites.map(site=>({...site,name:room.name}))};
@@ -546,6 +568,7 @@
         return {ok:true,transition:{region:id,...dest.arrival}};
       }
       if(site.panel)return {ok:true,panel:site.panel};
+      if(site.message)return {ok:true,text:site.message};
       if(profile.hidden&&roomKind(s.region)==='archive')return {ok:true,text:'L’archivio custodisce le piante dei rioni di Confluenza.'};
       if(site.id==='freight-ledger')return {ok:true,text:'Il giornale elenca cordame, legna e merci in attesa della prossima marea.'};
       if(site.id==='shop')return {ok:true,panel:'economy'};
