@@ -16,7 +16,7 @@ Il riferimento è `main` `98907a8`. Le scene si confrontano a pari seme, ora e c
 | 4 · Calis | Cupole di calce, terrazze a mosaico, stoffe al mercato, ardesia e riflessi ai moli. | Confronto in Edge, percorribilità dei pontili e prestazioni in movimento. |
 | 5 · Piante interne | Nove varianti, dalle ali delle botteghe alla biblioteca e alla Capitaneria. | Ripresa delle partite v7, verifica delle soglie e accesso ai servizi. |
 
-I primi due incrementi sono disponibili su `main`. Gli incrementi 3–5 sono collaudati su `codex/medieval-filoni-calis`. Resta la prova su un dispositivo meno potente. [Pilota di Confluenza](PROGRESS.md#medieval-fantasy-cities--confluenza) · [Filoni e Calis](PROGRESS.md#medieval-fantasy-cities--filoni-e-calis)
+I primi due incrementi sono disponibili su `main`. Gli incrementi 3–5 sono collaudati e integrati su `main` da `77ca2e1`. Resta la prova su un dispositivo meno potente. [Pilota di Confluenza](PROGRESS.md#medieval-fantasy-cities--confluenza) · [Filoni e Calis](PROGRESS.md#medieval-fantasy-cities--filoni-e-calis)
 
 ## Stato di approvazione (registrato 2026-11-21)
 
