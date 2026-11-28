@@ -9,7 +9,7 @@ Apri `Reincarnation.html` in un browser moderno. Grafica, musica sintetizzata e 
 
 ### Visitare Confluenza nella campagna
 
-Dalla **Valle di Lùmora** segui la **Via degli Antichi**. Nella **Valle degli Antichi**, vicino all’Arco di Serralba, imbocca la **Via dell’Ambra** e premi **E** al bivio. Puoi anche aprire **M**, scegliere **Atlante → Vaelthoria** e segnare **Confluenza · Sei Quartieri**. Dalla carta della città puoi segnare mercati, locande, fucine e altri servizi. I mercati aprono dalle 07:00 alle 20:00. Il varco d’ingresso riporta alla Valle degli Antichi.
+Dalla **Valle di Lùmora** segui la **Via degli Antichi**. Nella **Valle degli Antichi**, vicino all’Arco di Serralba, imbocca la **Via dell’Ambra** e premi **E** al bivio. Puoi anche aprire **M**, scegliere **Atlante → Vaelthoria** e segnare **Confluenza · Sei Quartieri**. Dalla carta della città puoi segnare mercati, locande, fucine e altri servizi. I mercati aprono dalle 07:00 alle 20:00. Il varco d’ingresso riporta alla Valle degli Antichi. Nella carta urbana trovi anche la Rocca del Patto, il Tempio dei Cinque Sentieri, l’Accademia delle Vetrate, la Torre della Bilancia e la Casa della Gilda dei Tessitori. Le porte si aprono con **E**.
 
 ### Visitare Confluenza nel laboratorio
 

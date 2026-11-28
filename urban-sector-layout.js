@@ -98,7 +98,7 @@
       const cells=new Map(),{x,y,spec,street,plaza,lots}=block;
       for(let row=0;row<tiles;row++)for(let col=0;col<tiles;col++){
         const cx=x+col*tileSize,cy=y+row*tileSize;
-        cells.set(key(cx/tileSize,cy/tileSize),{x:cx,y:cy,plaza,tint:spec.tint,roads:[],buildings:[],props:[],solids:[]});
+        cells.set(key(cx/tileSize,cy/tileSize),{x:cx,y:cy,plaza,tint:spec.tint,appearance:spec.appearance,roads:[],buildings:[],props:[],solids:[]});
       }
       function across(b,visit){
         for(let j=Math.floor(b.y/tileSize);j<=Math.floor((b.y+b.h)/tileSize);j++)
@@ -118,7 +118,7 @@
       }
       const props=[];
       function addProp(kind,px,py,r=0){
-        const prop={kind,x:px,y:py,palette:spec.palette};
+        const prop={kind,x:px,y:py,palette:spec.palette,...(spec.appearance?{appearance:spec.appearance}:{})};
         props.push(prop);at(px,py).props.push(prop);
         if(r){const box={x:px-r,y:py-r,w:r*2,h:r*2};across(box,cell=>cell.solids.push(box));}
       }

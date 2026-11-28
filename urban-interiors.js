@@ -337,7 +337,67 @@
       }
     }
   }
-  function groundOf(spec,floor,seed,kind){
+  const urbanFinishes={
+    noble:['#211e27','#655050','#8a6a60','#a47c68','#cba78a','#513d47','#e8c880','#953f59'],
+    workmen:['#1d242c','#424f58','#576774','#7e7470','#ad9480','#403942','#d8ac74','#995843'],
+    garden:['#182a28','#394b3e','#53654c','#737652','#a2a275','#30473c','#d8cd93','#728c59'],
+    scholars:['#202332','#474963','#616385','#736482','#9f8dae','#37394e','#cfb8e6','#518d99'],
+    trade:['#2b2326','#675a53','#8a7865','#ac886e','#d3ad89','#5c4845','#efcd92','#427e90'],
+    commons:['#25222d','#554454','#71556a','#906d76','#b98d8a','#4e3849','#ddc19e','#a0576b']
+  };
+  const floorEmblems={castle:'shield',temple:'sun',academy:'star',library:'book',guildhall:'shield',tower:'compass',
+    inn:'rug',market:'lanes',forge:'iron',warehouse:'lanes',house:'rug'};
+  function floorEmblem(g,spec,finish){
+    const emblem=floorEmblems[finish.role];
+    if(!emblem)return;
+    const accent=spec.colors[7],light=spec.colors[6],dark=spec.colors[5],x=384,y=332;
+    g.save();g.beginPath();
+    for(const [gx,gy,w,h] of spec.rooms)g.rect(gx*cell,gy*cell,w*cell,h*cell);
+    g.clip();
+    if(emblem==='lanes'||emblem==='iron'){
+      for(const dx of [-53,53])for(let row=270;row<472;row+=11){
+        rectangle(g,dark,x+dx,row,5,7);rectangle(g,accent,x+dx,row,4,2);
+      }
+    }else{
+      const px=(color,dx,dy,w,h)=>rectangle(g,color,x+dx,y+dy,w,h);
+      px(dark,-36,-24,72,48);px(accent,-32,-20,64,40);px(dark,-26,-15,52,30);
+      for(const dx of [-30,24])for(const dy of [-18,14])px(light,dx,dy,6,3);
+      if(emblem==='shield'){
+        poly(g,accent,[[x-12,y-11],[x+12,y-11],[x+10,y+5],[x,y+14],[x-10,y+5]]);
+        px(light,-2,-9,4,18);px(light,-8,-2,16,3);
+      }else if(emblem==='book'){
+        px(light,-13,-8,12,16);px(light,1,-8,12,16);
+        for(let dy=-6;dy<8;dy+=4){px(accent,-11,dy,8,1);px(accent,3,dy,8,1);}
+      }else if(emblem==='sun'||emblem==='star'||emblem==='compass'){
+        poly(g,light,[[x-15,y],[x-3,y-3],[x,y-13],[x+3,y-3],[x+15,y],[x+3,y+3],[x,y+13],[x-3,y+3]]);
+        disc(g,accent,x,y,5,4);
+        if(emblem==='sun')for(const dx of [-9,7])for(const dy of [-8,6])px(light,dx,dy,2,2);
+      }else for(const dx of [-16,0,16])poly(g,light,[[x+dx-6,y],[x+dx,y-6],[x+dx+6,y],[x+dx,y+6]]);
+    }
+    g.restore();
+  }
+  function wallArt(g,spec,finish){
+    const emblem=floorEmblems[finish.role];
+    if(!['sun','shield','star','book','compass'].includes(emblem))return;
+    const [gx,gy,w]=spec.rooms.reduce((a,b)=>a[1]<b[1]||a[1]===b[1]&&a[2]>=b[2]?a:b);
+    const y=gy*cell-17,dark=spec.colors[5],gold=spec.colors[6],accent=spec.colors[7];
+    for(const at of [1/3,2/3]){
+      const x=Math.round((gx+w*at)*cell);
+      rectangle(g,ink,x-9,y-2,19,19);
+      rectangle(g,gold,x-8,y-1,17,1);
+      if(emblem==='shield'){
+        poly(g,accent,[[x-7,y+1],[x+8,y+1],[x+8,y+11],[x,y+16],[x-7,y+11]]);
+        rectangle(g,gold,x-1,y+4,3,8);rectangle(g,gold,x-4,y+6,9,2);
+      }else if(emblem==='book'){
+        for(let i=0;i<5;i++)rectangle(g,i%2?accent:gold,x-6+3*i,y+3+i%3,2,9-i%3);
+        rectangle(g,dark,x-7,y+13,16,2);
+      }else{
+        disc(g,accent,x,y+7,7,6);rectangle(g,gold,x-1,y+2,3,10);rectangle(g,gold,x-5,y+6,11,2);
+        rectangle(g,dark,x-1,y+6,3,2);
+      }
+    }
+  }
+  function groundOf(spec,floor,seed,kind,finish){
     const tile=canvas(width,height),g=tile.getContext('2d');
     rectangle(g,spec.colors[0],0,0,width,height);
     for(let y=0;y<height;y+=4)for(let x=0;x<width;x+=4){
@@ -346,6 +406,7 @@
     for(let y=0;y<rows;y++)for(let x=0;x<columns;x++)if(cellAt(floor,x,y))drawFloorCell(g,spec,seed,kind,x,y);
     for(let y=0;y<rows;y++)for(let x=0;x<columns;x++)if(cellAt(floor,x,y))rise(g,spec,floor,kind,x,y);
     for(const [x,y,w,h,i] of spec.carpets)rug(g,x,y,w,h,i,floor,kind);
+    if(finish){wallArt(g,spec,finish);floorEmblem(g,spec,finish);}
     rectangle(g,ink,363,500,42,9);rectangle(g,spec.colors[5],364,501,40,5);
     for(let x=365;x<404;x+=4)rectangle(g,spec.colors[6],x,502,2,1);
     return tile;
@@ -668,16 +729,19 @@
     if(Number.isFinite(seed))return seed>>>0;
     return 0;
   }
-  function create(kind,seed=0){
+  function create(kind,seed=0,finish=null){
     const region=get(kind);
     if(!region)return null;
     seed=normalizeSeed(seed);
-    const key=region.id+'/'+seed;
+    const palette=finish&&urbanFinishes[finish.style];
+    const key=region.id+'/'+seed+(palette?'/'+finish.style+'/'+finish.role:'');
     if(cache.has(key)){
       const old=cache.get(key);cache.delete(key);cache.set(key,old);return old;
     }
-    const kindId=region.kind,spec=plans[kindId],floor=floorMask(spec);
-    const ground=groundOf(spec,floor,seed,kindId),furniture=sprites(spec,seed,kindId);
+    const kindId=region.kind,base=plans[kindId],spec=palette?{...base,colors:palette}:base,floor=floorMask(spec);
+    const artKind=finish?.role==='academy'?'academy':
+      ['castle','temple','guildhall'].includes(finish?.role)?'guild':kindId;
+    const ground=groundOf(spec,floor,seed,kindId,palette?finish:null),furniture=sprites(spec,seed,artKind);
     const lights=furniture.filter(o=>own(lightStyles,o.type)).map(o=>{
       const style=lightStyles[o.type],y=o.y+(o.type==='window'?13:6);
       return {...style,x:o.x,y,sprite:lightSprite(o.type)};

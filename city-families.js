@@ -874,19 +874,160 @@
   // ------------------------------------------------------------------ API
   const cache = new Map();
   let built = 0;
+  const historicRoofs={
+    vaelthoria:['tiles',11,.14],nordharyn:['slate',22,.36],myrathen:['copper',16,.22],
+    voryndhal:['leaf',15,.32],azheryon:['slate',9,.11]
+  };
+
+  function cityFront(k,P,s,rnd,wins,fid) {
+    const {role,style}=s,half=s.w/2;
+    const noble=style==='noble',garden=style==='garden',craft=role==='forge'||style==='workmen';
+    const masonry=role==='castle'||role==='temple'||role==='tower';
+    const height=role==='tower'?47:role==='castle'?38:
+      role==='academy'||role==='temple'?34:role==='library'||role==='guildhall'?30:role==='inn'?27+(s.stories-1)*3:
+      role==='market'||role==='warehouse'||role==='forge'?21:16+(s.stories-1)*9;
+    const mainWidth=role==='tower'?Math.ceil(s.w*.65/2)*2:s.w;
+    const edge=mainWidth/2,trim=P.stone[3],lit=P.stone[4],dark=P.stone[0];
+    const [texture,pitch,inset]=historicRoofs[fid],roofHeight=pitch+(s.v%3-1)*2;
+    const accented=role==='library'||role==='academy'||role==='temple'||style==='scholars';
+    const side=role==='market'||role==='forge'?Math.round(edge*.45):0;
+    const accent=style==='trade'?P.shutter[1]:style==='scholars'?(P.pane||P.roof)[2]:P.cloth[0];
+    const top=-height;
+
+    // Pochi piani di colore separano il fronte in luce, il fianco e la base.
+    k.poly('#1b252e35',[[-edge-3,0],[edge,0],[edge+12,-7],[edge+13,1],[edge+5,7],[-edge+4,7]]);
+    k.oval(SHADE,1,1,edge+4,4);
+    k.poly(INK,[[edge-1,top],[edge+5,top-4],[edge+5,-5],[edge,0]]);
+    k.poly(P.stone[1],[[edge,top+1],[edge+4,top-2],[edge+4,-6],[edge,-2]]);
+    k.px(INK,-edge-1,top-1,mainWidth+2,height+1);
+    ashlar(k,-edge,top,mainWidth,height,P.stone,rnd,craft?5:4);
+    if(!masonry&&height>23){
+      const fill=height-15;
+      if(garden)bark(k,-edge,top,mainWidth,fill,P.root||P.wood,rnd);
+      else if(fid==='vaelthoria')frame(k,-edge,top,mainWidth,fill,P,rnd);
+      else if(fid==='azheryon')lime(k,-edge,top,mainWidth,fill,P,rnd);
+      else planks(k,-edge,top,mainWidth,fill,P.wood,rnd,true,4);
+    }
+    if(fid==='azheryon'&&!masonry)lime(k,-edge,-15,mainWidth,13,P,rnd);
+    k.px(P.stone[1],-edge,-3,mainWidth,3);
+    k.px(trim,-edge,-3,mainWidth,1);
+    if(masonry||noble)for(const x of [-edge,edge-3])for(let y=top+3;y<-3;y+=6){
+      k.px(trim,x,y,3,4);k.px(lit,x,y,2,1);
+    }
+    for(let x=-edge+7;x<edge-6;x+=11)if(height>25||Math.abs(x+2)>10){
+      const y=height>25?top+8:-14;
+      const w=accented?5:4,h=accented?10:5;
+      win(k,wins,x,y,w,h,accented?'tall':craft?'lattice':'shutters',P);
+    }
+
+    // I volumi alti usano gli stessi pennelli delle famiglie di origine.
+    const roof=(x0,x1,eave,rise=roofHeight)=>{
+      if(fid==='azheryon'&&role!=='warehouse'){
+        k.px(dark,x0-2,eave-3,x1-x0+4,5);k.px(lit,x0-2,eave-3,x1-x0+4,1);
+        const terrace=role==='house'&&x1-x0===mainWidth&&s.v%3===0;
+        const cx=Math.round((x0+x1)/2)+(terrace?Math.floor((x1-x0)/6):0);
+        dome(k,cx,eave-4,Math.max(4,Math.round((x1-x0)*(terrace?.27:.37))),rise,P.roof,3);
+        if(terrace){
+          k.px(trim,x0,eave-6,x1-x0,4);k.px(lit,x0,eave-6,x1-x0,1);
+          for(let x=x0+2;x<x1-2;x+=7)k.px(P.stone[1],x,eave-5,3,2);
+        }
+      }else slope(k,x0,x1,eave,eave-rise,Math.floor((x1-x0)*inset),P.roof,texture,rnd,3);
+    };
+    const caps=(x,w,y)=>{
+      k.px(dark,x-2,y,w+4,5);k.px(trim,x-2,y,w+4,2);
+      for(let a=x;a<x+w-2;a+=6){k.px(INK,a-1,y-5,5,6);k.px(trim,a,y-4,3,4);k.px(lit,a,y-4,3,1);}
+    };
+    if(role==='castle'){
+      caps(-edge,mainWidth,top);
+      for(const x of [-edge+1,edge-10]){
+        ashlar(k,x,top-18,9,23,P.stone,rnd,4);
+        caps(x,9,top-18);
+        win(k,wins,x+3,top-10,2,6,'lattice',P);
+      }
+    }else{
+      roof(-edge,edge,top);
+      if(role==='house'&&fid!=='azheryon'&&s.v%3===1){
+        const x=s.v%2===0?-Math.floor(edge*.43):Math.floor(edge*.43),r=Math.min(10,Math.floor(edge*.55));
+        k.poly(INK,[[x-r-1,top+5],[x,top-roofHeight+1],[x+r+1,top+5]]);
+        k.poly(P.roof[2],[[x-r,top+4],[x,top-roofHeight+3],[x+r,top+4]]);
+        k.line(P.roof[4],x-r,top+4,x,top-roofHeight+3);
+        k.px(P.wood[1],x-r+2,top+3,2*r-3,4);
+        win(k,wins,x-2,top-2,4,6,accented?'tall':'round',P);
+      }
+      if(height>27&&role!=='tower'){
+        const tx=role==='academy'?edge-13:role==='temple'?-8:-edge+3;
+        const high=role==='academy'?25:role==='temple'?23:11+(s.v%4);
+        ashlar(k,tx,top-high,14,high,P.stone,rnd,4);
+        if(accented)win(k,wins,tx+5,top-high+4,4,8,'tall',P);
+        roof(tx,tx+14,top-high,role==='academy'||role==='temple'?13:8);
+        if(role==='academy'||role==='temple')k.line(P.metal[2],tx+7,top-high-15,tx+7,top-high-8);
+      }
+    }
+    wallShadow(k,-edge,top+2,mainWidth);
+    if(role==='tower'){
+      k.px(trim,-edge-1,top+18,mainWidth+2,2);
+      k.oval(INK,0,top+9,7,6);k.oval(P.metal[2],0,top+9,6,5);
+      k.oval(dark,0,top+9,4,4);k.px(P.cloth[1],0,top+6,1,4);
+      k.px(P.cloth[1],0,top+9,4,1);
+      win(k,wins,-2,top+26,4,9,'tall',P);
+    }
+    if(role==='inn'||noble&&role==='house'&&s.stories>1){
+      const deck=Math.floor(edge*.65);
+      k.px(INK,-deck-1,-17,2*deck+2,3);k.px(trim,-deck,-17,2*deck,1);
+      k.px(P.wood[1],-deck,-24,2*deck,2);
+      for(let x=-deck;x<deck;x+=4){k.px(P.wood[0],x,-24,1,8);k.px(P.wood[3],x,-24,1,1);}
+    }
+    if(role==='forge'||role==='inn')chimney(k,edge-9,top-roofHeight-5,14,P.stone,false);
+    if(role==='market'){
+      const l=-edge+2,r=edge-5;
+      k.poly(INK,[[l,-17],[r,-17],[r+3,-10],[l-3,-10]]);
+      for(let x=l,i=0;x<r;x+=5,i++){
+        const end=Math.min(x+5,r),shift=x<0?-2:2;
+        k.poly(i%2?P.cloth[1]:accent,[[x,-16],[end,-16],[end+shift,-11],[x+shift,-11]]);
+        k.px(i%2?P.cloth[1]:accent,x+shift,-10,end-x,2);
+      }
+      for(const x of [-edge+4,-edge+12,edge-8]){
+        k.px(P.wood[0],x,-5,6,5);k.px(P.wood[2],x,-5,6,1);
+        k.oval(P.bloom[s.v%2],x+2,-6,3,2);
+      }
+    }
+    if(role==='forge'){
+      const x=-edge+9;
+      k.half(INK,x,-3,7,8);k.px(dark,x-7,-3,15,3);
+      k.half('#a74824',x,-2,5,4);k.px('#ffd180',x-3,-2,7,1);
+      wins.push({x:x-4,y:-4,w:9,h:3});
+    }
+    if(role==='guildhall'||role==='castle'||role==='inn')for(const x of [-edge+6,edge-9]){
+      k.px(INK,x-1,-22,7,13);k.px(accent,x,-21,5,10);k.px(P.cloth[1],x+2,-19,1,5);
+      k.px(P.cloth[1],x+1,-17,3,1);k.px(accent,x+1,-11,3,2);
+    }
+    if(role==='library'||role==='academy'||role==='temple'){
+      k.oval(INK,0,-height+7,6,6);k.oval(accent,0,-height+7,5,5);
+      k.px(P.cloth[1],-1,-height+3,2,8);k.px(P.cloth[1],-4,-height+6,8,2);
+      wins.push({x:-4,y:-height+3,w:8,h:8});
+    }
+    if(garden&&role!=='temple')vines(k,-edge+2,-2,Math.min(21,height-3),P,rnd);
+    if(garden||noble||role==='inn')planter(k,edge-9,P,7);
+    door(k,side,role==='warehouse'?14:masonry?11:9,role==='warehouse'?14:masonry?15:12,
+      role==='warehouse'||role==='castle'?'iron':garden?'round':accented?'arch':'double',P);
+    k.px(lit,side-6,1,13,1);k.px(P.stone[1],side-7,2,15,1);
+    return {door:{x:side,y:0}};
+  }
+
   const clampW = (f, w) => { const [a, b] = FAMILIES[f].rules.widths; return Math.max(a, Math.min(b, Math.round((w || 40) / 2) * 2)); };
   function render(fid, sub, kind, spec = {}) {
     if (!PAINT[fid]?.[kind]) return null;
     const F = FAMILIES[fid], building = BUILDINGS.includes(kind);
     const s = {w: clampW(fid, spec.w || (kind === 'hall' ? 50 : 40)), stories: Math.max(F.rules.stories[0], Math.min(F.rules.stories[1], spec.stories || (kind === 'house' ? 2 : 1))),
-      v: (spec.variant | 0) >>> 0, door: spec.door || 0};
-    const key = [fid, sub, kind, s.w, s.stories, s.v, s.door].join('/');
+      v: (spec.variant | 0) >>> 0, door: spec.door || 0, role: spec.role, style: spec.style};
+    const key = [fid, sub, kind, s.w, s.stories, s.v, s.door, s.role, s.style].join('/');
     let out = cache.get(key);
     if (out) return out;
     const cw = s.w + 48, ch = 120, ax = cw >> 1, ay = ch - 10;
     const image = document.createElement('canvas'); image.width = cw; image.height = ch;
     const g = image.getContext('2d'), k = kit(g, ax, ay), wins = [], P = paletteOf(fid, sub);
-    const meta = PAINT[fid][kind](k, P, s, random(9001 + s.v * 7919 + s.w * 31 + kind.length * 131 + fid.length * 17), wins) || {};
+    const rnd = random(9001 + s.v * 7919 + s.w * 31 + kind.length * 131 + fid.length * 17);
+    const meta = s.role&&building?cityFront(k,P,s,rnd,wins,fid):PAINT[fid][kind](k,P,s,rnd,wins)||{};
     out = {image, ax, ay, kind, family: fid, sub, footprint: {w: building ? s.w : 0, d: building ? Math.round(s.w * .45) : 0}, door: meta.door || null, windows: wins,
       flame: meta.flame || null, glow: meta.glow || null, spec: s};
     image.ax = ax; image.ay = ay; image.windows = wins;

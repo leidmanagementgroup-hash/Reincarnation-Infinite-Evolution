@@ -43,10 +43,27 @@
   const meetingPlaces=[[-40,-13],[-17,-27],[5,-20],[29,-24],[48,-5],[-36,16],[-12,21],[12,12],[32,22],[51,15]];
   const skins=['human','dwarf','elf','goblin','orc','human','elf','dwarf'];
   const signs={shop:'crate',inn:'bed',archive:'wood',forge:'anvil',store:'crate'};
+  const districtArt=[
+    {style:'noble',court:'diamond',pavers:['#675355','#967575','#b58f81','#d4b59b'],water:['#294953','#427986','#95c2bd']},
+    {style:'workmen',court:'slate',pavers:['#333d48','#5a6570','#747f88','#a0a4a0'],water:['#253d48','#446578','#a5c2d2']},
+    {style:'garden',court:'garden',pavers:['#405047','#667353','#879164','#b0ae7c'],water:['#254943','#387a65','#a0cf9a']},
+    {style:'scholars',court:'mosaic',pavers:['#35394d','#50576f','#737b94','#b2b9c2'],water:['#293955','#515e8f','#a5d5e3']},
+    {style:'trade',court:'sandstone',pavers:['#645751','#a98f73','#c4a584','#e1c6a2'],water:['#295364','#458798','#a0d3c1']},
+    {style:'commons',court:'brick',pavers:['#433a49','#75555b','#916b6b','#b49082'],water:['#323f5b','#4d6888','#b1bcd6']}
+  ];
+  // Queste funzioni visive occupano lotti già visitabili e mantengono ingressi e servizi.
+  const monuments={
+    'arches-3':['castle','Rocca del Patto'],
+    'canopies-2':['temple','Tempio dei Cinque Sentieri'],
+    'glass-9':['academy','Accademia delle Vetrate'],
+    'salt-18':['tower','Torre della Bilancia'],
+    'spindles-8':['guildhall','Casa della Gilda dei Tessitori']
+  };
+  const roles={shop:'market',inn:'inn',archive:'library',forge:'forge',store:'warehouse',house:'house'};
   const neighborhoods=[],lots=[],workers=[],markets=[],landmarks=[];
   for(const [index,district] of districts.entries()){
     const {id:quarter,name,cell:[column,row],center:[cx,cy],palette,tint,rows}=district;
-    const x=column*span,y=row*span;
+    const x=column*span,y=row*span,art=districtArt[index];
     const tradeIndex=[6,8,11,7,13,1][index],innIndex=[8,10,7,12,5,10][index],serviceIndex=[12,11,3,9,8,13][index];
     const local=rows.flatMap((shifts,band)=>shifts.map((shift,col)=>{
       const n=band*columns.length+col;
@@ -56,13 +73,15 @@
       const component=room==='inn'||room==='archive'||room==='house'&&n===[3,9,2,11,18,8][index]?'hall':
         room==='house'&&(n+index)%7!==0?'house':'workshop';
       const width=component==='hall'?56:component==='workshop'?47:34+(index+band+col)%4*4;
-      return {id:quarter+'-lot-'+(n+1),name:label,palette,room,component,band,curve:wings[index][(band<2?0:2)+(col<2?0:1)]+(col*5+band*3+index*2)%7-3,
+      const monument=monuments[quarter+'-'+n],role=monument?.[0]||roles[room];
+      return {id:quarter+'-lot-'+(n+1),name:monument?.[1]||label,palette,room,component,
+        appearance:{role,style:art.style},landmark:!!monument,band,curve:wings[index][(band<2?0:2)+(col<2?0:1)]+(col*5+band*3+index*2)%7-3,
         x:x+columns[col]+shift,y:y+depths[band]+wings[index][(band<2?0:2)+(col<2?0:1)]+(n*7+index*3)%9-4,depth:component==='hall'?33:26+(n+index)%6,
         widths:[width,width+4,width+8],stories:1+(n*7+band+index)%3,sign:signs[room]};
     }));
     const stops=meetingPlaces.map(([dx,dy],i)=>[quarter+'-stop-'+i,cx+dx,cy+dy]);
     const frontage=Object.fromEntries(local.slice(10).map((lot,i)=>[lot.id,quarter+'-stop-'+(i+10)]));
-    neighborhoods.push({id:quarter,name,column,row,palette,tint,plaza:plazas[index],
+    neighborhoods.push({id:quarter,name,column,row,palette,tint,appearance:art,plaza:plazas[index],
       roadWidth:district.width,lots:local,plan:{center:district.center,lanes:[106,199+index%4*4,371+index%3*3,463+index%3*3],stops,frontage},
       props:[['lamp',cx-31,cy-27],['lamp',cx+34,cy+28],
         ...district.furniture.map((kind,i)=>[kind,273+i*31,307+(i%2)*8,kind==='lamp'?0:7])],scenery:district.plants});

@@ -4,6 +4,18 @@ Direzione artistica e tecnica per [l’Aggiornamento 5](MEGA_CITY_OVERHAUL.md). 
 
 Per terreni, vegetazione e architettura fuori da Velaris, consulta il [World Art Overhaul](WORLD_ART_OVERHAUL.md). Il riferimento principale è la scena della Valle di Vela indicata dall’utente. La luce del mondo aperto (`world-light.js`) segue le stesse condizioni del passo 2: aloni precalcolati, al massimo otto attivi, `prefers-reduced-motion` ed effetti ridotti rispettati; Velaris e gli interni mantengono la propria luce. Dal branch `claude/world-art-cava-fenditura` l'atmosfera si applica prima degli avvisi di combattimento (`Game.drawFX`), come previsto dalle condizioni del passo 2.
 
+## Medieval Fantasy Cities · Pilota di Confluenza
+
+Il riferimento è `main` `98907a8`. Le scene si confrontano a pari seme, ora e camera. Il pilota si sviluppa su `codex/medieval-fantasy-cities`.
+
+| Incremento | Cambio visibile | Banca di prova |
+|---|---|---|
+| 1 · Silhouette e facciate | I volumi indicano la funzione. Merli per la rocca, vetrate e lanterne per studio e culto, camini e balconi per locande, tende per i mercati, quadrante per la torre. I materiali delle cinque tradizioni caratterizzano sei quartieri. | Facciate prima e dopo in Edge, verifica delle soglie e degli ingombri. |
+| 2 · Materiali, luce e interni | Pavimenti di quartiere, aiuole, riflessi e ombre con i pennelli Canvas e le cache già disponibili. Finiture di funzione negli interni, con motivi riconoscibili e piante preesistenti. | Confronto diurno e notturno, configurazione a effetti ridotti, salvataggi e benchmark in movimento. |
+| 3 · Estensione | Applicare i profili visivi a porzioni di Filoni e Calis e progettare nuove piante interne per nuovi lotti. | Conservare la geometria esistente, verificare nuovi passaggi e misurare anche su un dispositivo meno potente. |
+
+I primi due incrementi sono collaudati sul branch. [Verifiche](PROGRESS.md#medieval-fantasy-cities--confluenza)
+
 ## Stato di approvazione (registrato 2026-11-21)
 
 - **Approvati dall'utente:** passo 1 (piazza, ponte, mercato: già realizzato nel commit `84c1ff4`, giudicato riuscito dalla revisione di Claude con confronto giorno/notte) e **passo 2 (luce e vegetazione)**.

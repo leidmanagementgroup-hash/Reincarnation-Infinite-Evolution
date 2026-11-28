@@ -470,7 +470,7 @@
     if(district?.id!==s.region||!district.districtAt)return '';
     const uses={shop:'Mercato e banca',inn:'Riposo e cucina',forge:'Forgia e riparazioni',archive:'Archivio',store:'Registro del deposito'};
     return h('Mercati e servizi')+UrbanWorld.sites(s).map(site=>{
-      const service=site.to&&uses[UrbanDistricts.roomKind(site.to)];
+      const service=site.to&&(uses[UrbanDistricts.roomKind(site.to)]||(site.landmark?'Edificio da visitare':''));
       return service?row(site.name,service,btn('Segna sulla mappa','trackSite','',site.id)):'';
     }).join('');
   }

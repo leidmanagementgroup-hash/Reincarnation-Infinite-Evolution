@@ -170,6 +170,8 @@ I 120 residenti seguono turni scaglionati con soste nel quartiere e tragitti di 
 
 Il motore ricava le chiavi v1–v7 dalla configurazione. La campagna conserva `reincarnation.lumora.save.v7` e il formato v7. I salvataggi del laboratorio usano il prefisso `reincarnation.urban-lab.<dimensione>.save.` e l'esportazione JSON registra `urbanLab` con il numero di edifici. Un'importazione dal laboratorio richiede il taglio corrispondente, anche dopo un ritorno alla Valle di Vela. Le partite locali del laboratorio precedenti al campo `urbanLab` si aprono dal proprio slot e acquistano il campo alla prima esportazione o al prossimo salvataggio. [Verifiche](PROGRESS.md#confluenza-su-main).
 
+**Medieval Fantasy Cities**. A Confluenza `urban-confluenza.js` assegna ruolo visivo e stile ai lotti già esistenti. `CityFamilies` usa il ruolo per volumi e dettagli, include ruolo e stile nella cache e restituisce soglia e vetri come prima. Le porte mantengono ID, ingombri e tipo di stanza. `urban-sector-layout.js` passa al disegno settoriale il materiale del rione. Riflessi di fontane e foglie sono effetti visivi e rispettano le opzioni di movimento ridotto. `UrbanInteriors.create` accetta una finitura opzionale composta da stile e ruolo. Tavolozza, fregi e arredi cambiano, mentre la pianta e i servizi restano quelli della stanza originaria. Cinque lotti esistenti ospitano Rocca del Patto, Tempio dei Cinque Sentieri, Accademia delle Vetrate, Torre della Bilancia e Casa della Gilda dei Tessitori.
+
 ## 4. Meccaniche
 
 ### 4.1 Incarnazione e stirpi

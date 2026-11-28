@@ -2,6 +2,15 @@
 
 Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGENTS.md` §6. Ogni voce indica l'agente (`Claude`, `Codex`, `Umano`).
 
+## [2026-11-28] Avvia Medieval Fantasy Cities a Confluenza — Codex
+
+### Aggiunto
+- Incremento 1 con facciate di funzione, sagome monumentali, tetti e balconi regionali. Rocca, tempio, accademia, torre e casa della gilda occupano lotti già visitabili (file: `city-families.js`, `urban-confluenza.js`, `panels.js`).
+- Incremento 2 con pavimentazioni per quartiere, aiuole, riflessi, luci locali e finiture per ruolo negli interni (file: `urban-sector-layout.js`, `urban-districts.js`, `urban-interiors.js`, `Reincarnation.html`).
+
+### Documentazione
+- Geometrie, salvataggi, confronto visivo e benchmark registrati sul branch `codex/medieval-fantasy-cities` (file: `tests/verifica-scala-urbana.cjs`, `PROGRESS.md`, `GAME_DESIGN.md`, `ROADMAP.md`, `PIANO_GRAFICO.md`, `LEGGIMI.md`).
+
 ## [2026-11-28] Integra Confluenza nella campagna di main — Codex
 
 ### Documentazione

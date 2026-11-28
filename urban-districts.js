@@ -3,6 +3,11 @@
   'use strict';
   const at=(x,y)=>({x,y}),sectorSize=256;
   const family=window.CityFamilies;
+  let motionQuery;
+  function quietEffects(){
+    motionQuery??=window.matchMedia?.('(prefers-reduced-motion: reduce)')||null;
+    return window.UI?.effects===false||!!motionQuery?.matches;
+  }
   const rgb=color=>Number.parseInt(color.slice(1),16);
 
   function district(profile){
@@ -60,7 +65,7 @@
         const w=lot.widths[variant],door=at(x,y+12);
         const box={x:x-Math.floor(w/2),y:y-lot.depth,w,h:lot.depth};
         const facade={sub:lot.sub||(variant===lot.snow?'rocca':(lot.palette?family.familyOf(lot.palette)[1]:familySub)),kind:lot.component,
-          spec:{w,stories:lot.stories,variant:(n>>>14)%8,door:0}};
+          spec:{w,stories:lot.stories,variant:(n>>>14)%8,door:0,...lot.appearance}};
         return {...lot,x,y,facade,box,door,room:lot.room?roomId(lot):null};
     }
     function generate(seed){
@@ -209,6 +214,8 @@
       }:null;
       const soil=colorize?terrain.soilRgb.map(colorize):terrain.soilRgb;
       const paving=colorize?terrain.pavingRgb.map(colorize):terrain.pavingRgb;
+      const court=sector.appearance?.court,stone=sector.appearance?.pavers.map(rgb);
+      const tiles=court==='slate'?[18,8]:court==='brick'?[10,5]:court==='garden'?[15,11]:[13,8];
       const bitmap=g.createImageData(w,h),data=bitmap.data,cols=Math.ceil(w/2);
       const distances=new Float32Array(cols*Math.ceil(h/2));distances.fill(Infinity);
       const mainRoad=new Uint8Array(distances.length);
@@ -241,9 +248,28 @@
         const square=nearPlaza(x,y,sector.plaza),rough=(n%8-3)*.65;
         if(near<rough)ground=terrain.trackRgb[1+mainRoad[i]+(n>>>5)%3];
         else if(near<rough+5)ground=terrain.vergeRgb[(n>>>6)%3];
-        if(square<1.04){
+        if(square<1.04&&!stone){
           const row=Math.floor(y/8),s=(x+(row%2)*6)%12;
           ground=square>.91||y%8<2||s<2?joint:paving[1+(hash(Math.floor((x+(row%2)*6)/12),row,seed)+(sector.plaza?.tone||0))%3];
+        }
+        if(stone&&(square<1.03||near<rough+6)){
+          const [tw,th]=tiles,row=Math.floor(y/th),shift=row%2*Math.floor(tw/2);
+          const u=(x+shift)%tw,v=y%th,mortar=u<2||v<2;
+          const tile=1+(hash(Math.floor((x+shift)/tw),row,seed)%3);
+          if(square<1.03){
+            const border=square>.84;
+            const emblem=court==='mosaic'&&(Math.abs(x-sector.plaza.x)+Math.abs(y-sector.plaza.y)<18)||
+              court==='diamond'&&(x+y)%18<3&&(x-y+width*2)%18<3;
+            const planted=court==='garden'&&square>.32&&square<.77&&
+              Math.abs(x-sector.plaza.x)>17&&Math.abs(y-sector.plaza.y)>13;
+            ground=planted?(n%11===0?flowers[n%flowers.length]:tufts[tile-1]):
+              border?(square>.96?stone[0]:stone[3]):emblem?stone[3]:mortar?stone[0]:stone[tile];
+          }else if(near<rough){
+            const worn=b>.63&&n%7===0;
+            if(mainRoad[i]||court!=='garden'){
+              ground=near>-1?stone[0]:mortar||worn?stone[1]:stone[tile===3?2:tile];
+            }
+          }else if(near<rough+6&&n%8===0)ground=stone[1];
         }
         if(coast)ground=shoreColor(x,y,n,ground);
         for(let y=oy;y<oy+2;y++)for(let x=ox;x<ox+2;x++)pixel(x,y,ground);
@@ -279,6 +305,17 @@
       for(const [dx,dy] of [[-10,-5],[-3,-5],[4,-5],[-6,-10],[1,-10]]){
         fill(timber,dx,dy,13,5);fill(materials.wood[3],dx+1,dy,10,2);fill(materials.cloth[1],dx+9,dy+1,4,3);
       }
+    }
+    function basin(c,o,t,still){
+      const {x,y}=o,[deep,water,shine]=o.appearance.water;
+      box(c,'#1a242d55',x-10,y+1,21,4);
+      box(c,'#1f2d32',x-9,y-6,19,12);box(c,'#1f2d32',x-6,y-9,13,18);
+      box(c,'#8d9380',x-8,y-5,17,10);box(c,'#adb29a',x-6,y-8,13,16);
+      box(c,deep,x-6,y-5,13,11);box(c,water,x-5,y-4,11,8);
+      box(c,'#626b65',x-1,y-10,3,7);box(c,shine,x-1,y-8,2,5);
+      const drift=still?0:Math.floor(t*3+x)%5;
+      box(c,shine,x-5+drift,y+1,4,1);box(c,shine,x-3,y-4+drift%4,3,1);
+      box(c,'#626b65',x-6,y+6,13,2);box(c,'#ccd2aa',x-6,y+6,7,1);
     }
     function paintCoastalProp(c,{kind,x,y},fill){
       const stone=materials.stone,wood=materials.wood,cloth=materials.cloth;
@@ -348,7 +385,7 @@
         c.strokeStyle=r.main?terrain.track[4]:terrain.track[2];c.lineWidth=r.width;c.stroke();
       }
       for(const b of layout.buildings){
-        const color=layout.quarters&&b.sign?'#e0bf87':!layout.quarters&&b.room?'#b89a69':'#34464a';
+        const color=layout.quarters&&(b.sign||b.landmark)?'#e0bf87':!layout.quarters&&b.room?'#b89a69':'#34464a';
         box(c,color,b.box.x,b.box.y,b.box.w,b.box.h);
       }
       c.restore();return chart;
@@ -391,7 +428,7 @@
     function exterior(layout){
       const ground=new Map(),collision=surface(layout),buildingFrames=new Map(),furnitureFrames=new Map();
       let chart=null;
-      const sites=layout.buildings.filter(b=>b.room).map(b=>({id:'door-'+b.id,...b.door,range:24,name:b.name,text:'Entra · '+b.name,to:b.room}));
+      const sites=layout.buildings.filter(b=>b.room).map(b=>({id:'door-'+b.id,...b.door,range:24,name:b.name,text:'Entra · '+b.name,to:b.room,...(b.landmark?{landmark:true}:{})}));
       sites.push(...(profile.sites||[]));
       function buildingFrame(b){
         if(buildingFrames.has(b.id)){
@@ -430,14 +467,20 @@
         while(ground.size>budget)ground.delete(ground.keys().next().value);
       }
       function drawFront(c,cam,t,actors=[]){
-        const objects=[...actors],player=actors[0];
+        const objects=[...actors],player=actors[0],still=profile.neighborhoods&&quietEffects();
         visitVisible(layout,cam,100,sector=>objects.push(...sector.buildings,...sector.props));
         const nearby=o=>o.x>=cam.x-94&&o.x<=cam.x+cam.w+94&&o.y>=cam.y-34&&o.y<=cam.y+cam.h+105;
         for(const o of objects.filter(nearby).sort((a,b)=>a.y-b.y)){
           if(o.draw){o.draw(c);continue;}
           const fade=player&&o.kind?.startsWith('pine')&&Math.abs(player.x-o.x)<22&&player.y<o.y&&player.y>o.y-47;
           if(fade){c.save();c.globalAlpha=.52;}
-          if(o.facade)renderBuilding(c,o,buildingFrame);else furniture(c,o,furnitureFrame);
+          if(o.facade)renderBuilding(c,o,buildingFrame);
+          else if(o.kind==='well'&&o.appearance)basin(c,o,t,still);
+          else furniture(c,o,furnitureFrame);
+          if(o.appearance?.style==='garden'&&o.kind?.startsWith('pine')&&hash(o.x,o.y,layout.seed)%4===0){
+            const drift=still?0:Math.floor(t*3+o.x)%12;
+            box(c,'#adc77f',o.x-6+(drift%5),o.y-28+drift,2,1);
+          }
           if(fade)c.restore();
         }
       }
@@ -458,7 +501,7 @@
           }
           for(const o of s.props)if(o.kind==='lamp'&&near(o.x,o.y)){
             const [dx,dy,w,h]=furnitureFrame(o).flame;
-            lights.push({x:o.x+dx+1,y:o.y,kind:'lamp',lift:14-dy,core:[o.x+dx,o.y+dy,w,h,'#ffdf94']});
+            lights.push({x:o.x+dx+1,y:o.y,kind:o.appearance?.style==='scholars'?'crystal':'lamp',lift:14-dy,core:[o.x+dx,o.y+dy,w,h,'#ffdf94']});
           }
         });
         return {lights,windows};
@@ -476,7 +519,7 @@
         const layout=profile.neighborhoods?UrbanSectorLayout.create(profile,seed,lot=>placeLot(lot,seed),sectorSize):generate(seed);
         return exterior(layout);
       }
-      const original=UrbanInteriors.create(room.room==='store'?'shop':room.room,hash(lotKey(room.id),profile.revision,seed));
+      const original=UrbanInteriors.create(room.room==='store'?'shop':room.room,hash(lotKey(room.id),profile.revision,seed),room.appearance);
       const sites=room.room==='store'?original.sites.map(site=>site.id==='shop'?
         {...site,id:'freight-ledger',text:'Leggi il giornale di magazzino'}:site):original.sites;
       return {...original,region:regions[region],sites:sites.map(site=>({...site,name:room.name}))};

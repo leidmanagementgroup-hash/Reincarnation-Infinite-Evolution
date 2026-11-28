@@ -2587,19 +2587,160 @@ html,body,#console{width:100%;height:100%;margin:0;overflow:hidden;background:#0
   // ------------------------------------------------------------------ API
   const cache = new Map();
   let built = 0;
+  const historicRoofs={
+    vaelthoria:['tiles',11,.14],nordharyn:['slate',22,.36],myrathen:['copper',16,.22],
+    voryndhal:['leaf',15,.32],azheryon:['slate',9,.11]
+  };
+
+  function cityFront(k,P,s,rnd,wins,fid) {
+    const {role,style}=s,half=s.w/2;
+    const noble=style==='noble',garden=style==='garden',craft=role==='forge'||style==='workmen';
+    const masonry=role==='castle'||role==='temple'||role==='tower';
+    const height=role==='tower'?47:role==='castle'?38:
+      role==='academy'||role==='temple'?34:role==='library'||role==='guildhall'?30:role==='inn'?27+(s.stories-1)*3:
+      role==='market'||role==='warehouse'||role==='forge'?21:16+(s.stories-1)*9;
+    const mainWidth=role==='tower'?Math.ceil(s.w*.65/2)*2:s.w;
+    const edge=mainWidth/2,trim=P.stone[3],lit=P.stone[4],dark=P.stone[0];
+    const [texture,pitch,inset]=historicRoofs[fid],roofHeight=pitch+(s.v%3-1)*2;
+    const accented=role==='library'||role==='academy'||role==='temple'||style==='scholars';
+    const side=role==='market'||role==='forge'?Math.round(edge*.45):0;
+    const accent=style==='trade'?P.shutter[1]:style==='scholars'?(P.pane||P.roof)[2]:P.cloth[0];
+    const top=-height;
+
+    // Pochi piani di colore separano il fronte in luce, il fianco e la base.
+    k.poly('#1b252e35',[[-edge-3,0],[edge,0],[edge+12,-7],[edge+13,1],[edge+5,7],[-edge+4,7]]);
+    k.oval(SHADE,1,1,edge+4,4);
+    k.poly(INK,[[edge-1,top],[edge+5,top-4],[edge+5,-5],[edge,0]]);
+    k.poly(P.stone[1],[[edge,top+1],[edge+4,top-2],[edge+4,-6],[edge,-2]]);
+    k.px(INK,-edge-1,top-1,mainWidth+2,height+1);
+    ashlar(k,-edge,top,mainWidth,height,P.stone,rnd,craft?5:4);
+    if(!masonry&&height>23){
+      const fill=height-15;
+      if(garden)bark(k,-edge,top,mainWidth,fill,P.root||P.wood,rnd);
+      else if(fid==='vaelthoria')frame(k,-edge,top,mainWidth,fill,P,rnd);
+      else if(fid==='azheryon')lime(k,-edge,top,mainWidth,fill,P,rnd);
+      else planks(k,-edge,top,mainWidth,fill,P.wood,rnd,true,4);
+    }
+    if(fid==='azheryon'&&!masonry)lime(k,-edge,-15,mainWidth,13,P,rnd);
+    k.px(P.stone[1],-edge,-3,mainWidth,3);
+    k.px(trim,-edge,-3,mainWidth,1);
+    if(masonry||noble)for(const x of [-edge,edge-3])for(let y=top+3;y<-3;y+=6){
+      k.px(trim,x,y,3,4);k.px(lit,x,y,2,1);
+    }
+    for(let x=-edge+7;x<edge-6;x+=11)if(height>25||Math.abs(x+2)>10){
+      const y=height>25?top+8:-14;
+      const w=accented?5:4,h=accented?10:5;
+      win(k,wins,x,y,w,h,accented?'tall':craft?'lattice':'shutters',P);
+    }
+
+    // I volumi alti usano gli stessi pennelli delle famiglie di origine.
+    const roof=(x0,x1,eave,rise=roofHeight)=>{
+      if(fid==='azheryon'&&role!=='warehouse'){
+        k.px(dark,x0-2,eave-3,x1-x0+4,5);k.px(lit,x0-2,eave-3,x1-x0+4,1);
+        const terrace=role==='house'&&x1-x0===mainWidth&&s.v%3===0;
+        const cx=Math.round((x0+x1)/2)+(terrace?Math.floor((x1-x0)/6):0);
+        dome(k,cx,eave-4,Math.max(4,Math.round((x1-x0)*(terrace?.27:.37))),rise,P.roof,3);
+        if(terrace){
+          k.px(trim,x0,eave-6,x1-x0,4);k.px(lit,x0,eave-6,x1-x0,1);
+          for(let x=x0+2;x<x1-2;x+=7)k.px(P.stone[1],x,eave-5,3,2);
+        }
+      }else slope(k,x0,x1,eave,eave-rise,Math.floor((x1-x0)*inset),P.roof,texture,rnd,3);
+    };
+    const caps=(x,w,y)=>{
+      k.px(dark,x-2,y,w+4,5);k.px(trim,x-2,y,w+4,2);
+      for(let a=x;a<x+w-2;a+=6){k.px(INK,a-1,y-5,5,6);k.px(trim,a,y-4,3,4);k.px(lit,a,y-4,3,1);}
+    };
+    if(role==='castle'){
+      caps(-edge,mainWidth,top);
+      for(const x of [-edge+1,edge-10]){
+        ashlar(k,x,top-18,9,23,P.stone,rnd,4);
+        caps(x,9,top-18);
+        win(k,wins,x+3,top-10,2,6,'lattice',P);
+      }
+    }else{
+      roof(-edge,edge,top);
+      if(role==='house'&&fid!=='azheryon'&&s.v%3===1){
+        const x=s.v%2===0?-Math.floor(edge*.43):Math.floor(edge*.43),r=Math.min(10,Math.floor(edge*.55));
+        k.poly(INK,[[x-r-1,top+5],[x,top-roofHeight+1],[x+r+1,top+5]]);
+        k.poly(P.roof[2],[[x-r,top+4],[x,top-roofHeight+3],[x+r,top+4]]);
+        k.line(P.roof[4],x-r,top+4,x,top-roofHeight+3);
+        k.px(P.wood[1],x-r+2,top+3,2*r-3,4);
+        win(k,wins,x-2,top-2,4,6,accented?'tall':'round',P);
+      }
+      if(height>27&&role!=='tower'){
+        const tx=role==='academy'?edge-13:role==='temple'?-8:-edge+3;
+        const high=role==='academy'?25:role==='temple'?23:11+(s.v%4);
+        ashlar(k,tx,top-high,14,high,P.stone,rnd,4);
+        if(accented)win(k,wins,tx+5,top-high+4,4,8,'tall',P);
+        roof(tx,tx+14,top-high,role==='academy'||role==='temple'?13:8);
+        if(role==='academy'||role==='temple')k.line(P.metal[2],tx+7,top-high-15,tx+7,top-high-8);
+      }
+    }
+    wallShadow(k,-edge,top+2,mainWidth);
+    if(role==='tower'){
+      k.px(trim,-edge-1,top+18,mainWidth+2,2);
+      k.oval(INK,0,top+9,7,6);k.oval(P.metal[2],0,top+9,6,5);
+      k.oval(dark,0,top+9,4,4);k.px(P.cloth[1],0,top+6,1,4);
+      k.px(P.cloth[1],0,top+9,4,1);
+      win(k,wins,-2,top+26,4,9,'tall',P);
+    }
+    if(role==='inn'||noble&&role==='house'&&s.stories>1){
+      const deck=Math.floor(edge*.65);
+      k.px(INK,-deck-1,-17,2*deck+2,3);k.px(trim,-deck,-17,2*deck,1);
+      k.px(P.wood[1],-deck,-24,2*deck,2);
+      for(let x=-deck;x<deck;x+=4){k.px(P.wood[0],x,-24,1,8);k.px(P.wood[3],x,-24,1,1);}
+    }
+    if(role==='forge'||role==='inn')chimney(k,edge-9,top-roofHeight-5,14,P.stone,false);
+    if(role==='market'){
+      const l=-edge+2,r=edge-5;
+      k.poly(INK,[[l,-17],[r,-17],[r+3,-10],[l-3,-10]]);
+      for(let x=l,i=0;x<r;x+=5,i++){
+        const end=Math.min(x+5,r),shift=x<0?-2:2;
+        k.poly(i%2?P.cloth[1]:accent,[[x,-16],[end,-16],[end+shift,-11],[x+shift,-11]]);
+        k.px(i%2?P.cloth[1]:accent,x+shift,-10,end-x,2);
+      }
+      for(const x of [-edge+4,-edge+12,edge-8]){
+        k.px(P.wood[0],x,-5,6,5);k.px(P.wood[2],x,-5,6,1);
+        k.oval(P.bloom[s.v%2],x+2,-6,3,2);
+      }
+    }
+    if(role==='forge'){
+      const x=-edge+9;
+      k.half(INK,x,-3,7,8);k.px(dark,x-7,-3,15,3);
+      k.half('#a74824',x,-2,5,4);k.px('#ffd180',x-3,-2,7,1);
+      wins.push({x:x-4,y:-4,w:9,h:3});
+    }
+    if(role==='guildhall'||role==='castle'||role==='inn')for(const x of [-edge+6,edge-9]){
+      k.px(INK,x-1,-22,7,13);k.px(accent,x,-21,5,10);k.px(P.cloth[1],x+2,-19,1,5);
+      k.px(P.cloth[1],x+1,-17,3,1);k.px(accent,x+1,-11,3,2);
+    }
+    if(role==='library'||role==='academy'||role==='temple'){
+      k.oval(INK,0,-height+7,6,6);k.oval(accent,0,-height+7,5,5);
+      k.px(P.cloth[1],-1,-height+3,2,8);k.px(P.cloth[1],-4,-height+6,8,2);
+      wins.push({x:-4,y:-height+3,w:8,h:8});
+    }
+    if(garden&&role!=='temple')vines(k,-edge+2,-2,Math.min(21,height-3),P,rnd);
+    if(garden||noble||role==='inn')planter(k,edge-9,P,7);
+    door(k,side,role==='warehouse'?14:masonry?11:9,role==='warehouse'?14:masonry?15:12,
+      role==='warehouse'||role==='castle'?'iron':garden?'round':accented?'arch':'double',P);
+    k.px(lit,side-6,1,13,1);k.px(P.stone[1],side-7,2,15,1);
+    return {door:{x:side,y:0}};
+  }
+
   const clampW = (f, w) => { const [a, b] = FAMILIES[f].rules.widths; return Math.max(a, Math.min(b, Math.round((w || 40) / 2) * 2)); };
   function render(fid, sub, kind, spec = {}) {
     if (!PAINT[fid]?.[kind]) return null;
     const F = FAMILIES[fid], building = BUILDINGS.includes(kind);
     const s = {w: clampW(fid, spec.w || (kind === 'hall' ? 50 : 40)), stories: Math.max(F.rules.stories[0], Math.min(F.rules.stories[1], spec.stories || (kind === 'house' ? 2 : 1))),
-      v: (spec.variant | 0) >>> 0, door: spec.door || 0};
-    const key = [fid, sub, kind, s.w, s.stories, s.v, s.door].join('/');
+      v: (spec.variant | 0) >>> 0, door: spec.door || 0, role: spec.role, style: spec.style};
+    const key = [fid, sub, kind, s.w, s.stories, s.v, s.door, s.role, s.style].join('/');
     let out = cache.get(key);
     if (out) return out;
     const cw = s.w + 48, ch = 120, ax = cw >> 1, ay = ch - 10;
     const image = document.createElement('canvas'); image.width = cw; image.height = ch;
     const g = image.getContext('2d'), k = kit(g, ax, ay), wins = [], P = paletteOf(fid, sub);
-    const meta = PAINT[fid][kind](k, P, s, random(9001 + s.v * 7919 + s.w * 31 + kind.length * 131 + fid.length * 17), wins) || {};
+    const rnd = random(9001 + s.v * 7919 + s.w * 31 + kind.length * 131 + fid.length * 17);
+    const meta = s.role&&building?cityFront(k,P,s,rnd,wins,fid):PAINT[fid][kind](k,P,s,rnd,wins)||{};
     out = {image, ax, ay, kind, family: fid, sub, footprint: {w: building ? s.w : 0, d: building ? Math.round(s.w * .45) : 0}, door: meta.door || null, windows: wins,
       flame: meta.flame || null, glow: meta.glow || null, spec: s};
     image.ax = ax; image.ay = ay; image.windows = wins;
@@ -8112,7 +8253,67 @@ window.ActorArt = (() => {
       }
     }
   }
-  function groundOf(spec,floor,seed,kind){
+  const urbanFinishes={
+    noble:['#211e27','#655050','#8a6a60','#a47c68','#cba78a','#513d47','#e8c880','#953f59'],
+    workmen:['#1d242c','#424f58','#576774','#7e7470','#ad9480','#403942','#d8ac74','#995843'],
+    garden:['#182a28','#394b3e','#53654c','#737652','#a2a275','#30473c','#d8cd93','#728c59'],
+    scholars:['#202332','#474963','#616385','#736482','#9f8dae','#37394e','#cfb8e6','#518d99'],
+    trade:['#2b2326','#675a53','#8a7865','#ac886e','#d3ad89','#5c4845','#efcd92','#427e90'],
+    commons:['#25222d','#554454','#71556a','#906d76','#b98d8a','#4e3849','#ddc19e','#a0576b']
+  };
+  const floorEmblems={castle:'shield',temple:'sun',academy:'star',library:'book',guildhall:'shield',tower:'compass',
+    inn:'rug',market:'lanes',forge:'iron',warehouse:'lanes',house:'rug'};
+  function floorEmblem(g,spec,finish){
+    const emblem=floorEmblems[finish.role];
+    if(!emblem)return;
+    const accent=spec.colors[7],light=spec.colors[6],dark=spec.colors[5],x=384,y=332;
+    g.save();g.beginPath();
+    for(const [gx,gy,w,h] of spec.rooms)g.rect(gx*cell,gy*cell,w*cell,h*cell);
+    g.clip();
+    if(emblem==='lanes'||emblem==='iron'){
+      for(const dx of [-53,53])for(let row=270;row<472;row+=11){
+        rectangle(g,dark,x+dx,row,5,7);rectangle(g,accent,x+dx,row,4,2);
+      }
+    }else{
+      const px=(color,dx,dy,w,h)=>rectangle(g,color,x+dx,y+dy,w,h);
+      px(dark,-36,-24,72,48);px(accent,-32,-20,64,40);px(dark,-26,-15,52,30);
+      for(const dx of [-30,24])for(const dy of [-18,14])px(light,dx,dy,6,3);
+      if(emblem==='shield'){
+        poly(g,accent,[[x-12,y-11],[x+12,y-11],[x+10,y+5],[x,y+14],[x-10,y+5]]);
+        px(light,-2,-9,4,18);px(light,-8,-2,16,3);
+      }else if(emblem==='book'){
+        px(light,-13,-8,12,16);px(light,1,-8,12,16);
+        for(let dy=-6;dy<8;dy+=4){px(accent,-11,dy,8,1);px(accent,3,dy,8,1);}
+      }else if(emblem==='sun'||emblem==='star'||emblem==='compass'){
+        poly(g,light,[[x-15,y],[x-3,y-3],[x,y-13],[x+3,y-3],[x+15,y],[x+3,y+3],[x,y+13],[x-3,y+3]]);
+        disc(g,accent,x,y,5,4);
+        if(emblem==='sun')for(const dx of [-9,7])for(const dy of [-8,6])px(light,dx,dy,2,2);
+      }else for(const dx of [-16,0,16])poly(g,light,[[x+dx-6,y],[x+dx,y-6],[x+dx+6,y],[x+dx,y+6]]);
+    }
+    g.restore();
+  }
+  function wallArt(g,spec,finish){
+    const emblem=floorEmblems[finish.role];
+    if(!['sun','shield','star','book','compass'].includes(emblem))return;
+    const [gx,gy,w]=spec.rooms.reduce((a,b)=>a[1]<b[1]||a[1]===b[1]&&a[2]>=b[2]?a:b);
+    const y=gy*cell-17,dark=spec.colors[5],gold=spec.colors[6],accent=spec.colors[7];
+    for(const at of [1/3,2/3]){
+      const x=Math.round((gx+w*at)*cell);
+      rectangle(g,ink,x-9,y-2,19,19);
+      rectangle(g,gold,x-8,y-1,17,1);
+      if(emblem==='shield'){
+        poly(g,accent,[[x-7,y+1],[x+8,y+1],[x+8,y+11],[x,y+16],[x-7,y+11]]);
+        rectangle(g,gold,x-1,y+4,3,8);rectangle(g,gold,x-4,y+6,9,2);
+      }else if(emblem==='book'){
+        for(let i=0;i<5;i++)rectangle(g,i%2?accent:gold,x-6+3*i,y+3+i%3,2,9-i%3);
+        rectangle(g,dark,x-7,y+13,16,2);
+      }else{
+        disc(g,accent,x,y+7,7,6);rectangle(g,gold,x-1,y+2,3,10);rectangle(g,gold,x-5,y+6,11,2);
+        rectangle(g,dark,x-1,y+6,3,2);
+      }
+    }
+  }
+  function groundOf(spec,floor,seed,kind,finish){
     const tile=canvas(width,height),g=tile.getContext('2d');
     rectangle(g,spec.colors[0],0,0,width,height);
     for(let y=0;y<height;y+=4)for(let x=0;x<width;x+=4){
@@ -8121,6 +8322,7 @@ window.ActorArt = (() => {
     for(let y=0;y<rows;y++)for(let x=0;x<columns;x++)if(cellAt(floor,x,y))drawFloorCell(g,spec,seed,kind,x,y);
     for(let y=0;y<rows;y++)for(let x=0;x<columns;x++)if(cellAt(floor,x,y))rise(g,spec,floor,kind,x,y);
     for(const [x,y,w,h,i] of spec.carpets)rug(g,x,y,w,h,i,floor,kind);
+    if(finish){wallArt(g,spec,finish);floorEmblem(g,spec,finish);}
     rectangle(g,ink,363,500,42,9);rectangle(g,spec.colors[5],364,501,40,5);
     for(let x=365;x<404;x+=4)rectangle(g,spec.colors[6],x,502,2,1);
     return tile;
@@ -8443,16 +8645,19 @@ window.ActorArt = (() => {
     if(Number.isFinite(seed))return seed>>>0;
     return 0;
   }
-  function create(kind,seed=0){
+  function create(kind,seed=0,finish=null){
     const region=get(kind);
     if(!region)return null;
     seed=normalizeSeed(seed);
-    const key=region.id+'/'+seed;
+    const palette=finish&&urbanFinishes[finish.style];
+    const key=region.id+'/'+seed+(palette?'/'+finish.style+'/'+finish.role:'');
     if(cache.has(key)){
       const old=cache.get(key);cache.delete(key);cache.set(key,old);return old;
     }
-    const kindId=region.kind,spec=plans[kindId],floor=floorMask(spec);
-    const ground=groundOf(spec,floor,seed,kindId),furniture=sprites(spec,seed,kindId);
+    const kindId=region.kind,base=plans[kindId],spec=palette?{...base,colors:palette}:base,floor=floorMask(spec);
+    const artKind=finish?.role==='academy'?'academy':
+      ['castle','temple','guildhall'].includes(finish?.role)?'guild':kindId;
+    const ground=groundOf(spec,floor,seed,kindId,palette?finish:null),furniture=sprites(spec,seed,artKind);
     const lights=furniture.filter(o=>own(lightStyles,o.type)).map(o=>{
       const style=lightStyles[o.type],y=o.y+(o.type==='window'?13:6);
       return {...style,x:o.x,y,sprite:lightSprite(o.type)};
@@ -8746,10 +8951,27 @@ window.ActorArt = (() => {
   const meetingPlaces=[[-40,-13],[-17,-27],[5,-20],[29,-24],[48,-5],[-36,16],[-12,21],[12,12],[32,22],[51,15]];
   const skins=['human','dwarf','elf','goblin','orc','human','elf','dwarf'];
   const signs={shop:'crate',inn:'bed',archive:'wood',forge:'anvil',store:'crate'};
+  const districtArt=[
+    {style:'noble',court:'diamond',pavers:['#675355','#967575','#b58f81','#d4b59b'],water:['#294953','#427986','#95c2bd']},
+    {style:'workmen',court:'slate',pavers:['#333d48','#5a6570','#747f88','#a0a4a0'],water:['#253d48','#446578','#a5c2d2']},
+    {style:'garden',court:'garden',pavers:['#405047','#667353','#879164','#b0ae7c'],water:['#254943','#387a65','#a0cf9a']},
+    {style:'scholars',court:'mosaic',pavers:['#35394d','#50576f','#737b94','#b2b9c2'],water:['#293955','#515e8f','#a5d5e3']},
+    {style:'trade',court:'sandstone',pavers:['#645751','#a98f73','#c4a584','#e1c6a2'],water:['#295364','#458798','#a0d3c1']},
+    {style:'commons',court:'brick',pavers:['#433a49','#75555b','#916b6b','#b49082'],water:['#323f5b','#4d6888','#b1bcd6']}
+  ];
+  // Queste funzioni visive occupano lotti già visitabili e mantengono ingressi e servizi.
+  const monuments={
+    'arches-3':['castle','Rocca del Patto'],
+    'canopies-2':['temple','Tempio dei Cinque Sentieri'],
+    'glass-9':['academy','Accademia delle Vetrate'],
+    'salt-18':['tower','Torre della Bilancia'],
+    'spindles-8':['guildhall','Casa della Gilda dei Tessitori']
+  };
+  const roles={shop:'market',inn:'inn',archive:'library',forge:'forge',store:'warehouse',house:'house'};
   const neighborhoods=[],lots=[],workers=[],markets=[],landmarks=[];
   for(const [index,district] of districts.entries()){
     const {id:quarter,name,cell:[column,row],center:[cx,cy],palette,tint,rows}=district;
-    const x=column*span,y=row*span;
+    const x=column*span,y=row*span,art=districtArt[index];
     const tradeIndex=[6,8,11,7,13,1][index],innIndex=[8,10,7,12,5,10][index],serviceIndex=[12,11,3,9,8,13][index];
     const local=rows.flatMap((shifts,band)=>shifts.map((shift,col)=>{
       const n=band*columns.length+col;
@@ -8759,13 +8981,15 @@ window.ActorArt = (() => {
       const component=room==='inn'||room==='archive'||room==='house'&&n===[3,9,2,11,18,8][index]?'hall':
         room==='house'&&(n+index)%7!==0?'house':'workshop';
       const width=component==='hall'?56:component==='workshop'?47:34+(index+band+col)%4*4;
-      return {id:quarter+'-lot-'+(n+1),name:label,palette,room,component,band,curve:wings[index][(band<2?0:2)+(col<2?0:1)]+(col*5+band*3+index*2)%7-3,
+      const monument=monuments[quarter+'-'+n],role=monument?.[0]||roles[room];
+      return {id:quarter+'-lot-'+(n+1),name:monument?.[1]||label,palette,room,component,
+        appearance:{role,style:art.style},landmark:!!monument,band,curve:wings[index][(band<2?0:2)+(col<2?0:1)]+(col*5+band*3+index*2)%7-3,
         x:x+columns[col]+shift,y:y+depths[band]+wings[index][(band<2?0:2)+(col<2?0:1)]+(n*7+index*3)%9-4,depth:component==='hall'?33:26+(n+index)%6,
         widths:[width,width+4,width+8],stories:1+(n*7+band+index)%3,sign:signs[room]};
     }));
     const stops=meetingPlaces.map(([dx,dy],i)=>[quarter+'-stop-'+i,cx+dx,cy+dy]);
     const frontage=Object.fromEntries(local.slice(10).map((lot,i)=>[lot.id,quarter+'-stop-'+(i+10)]));
-    neighborhoods.push({id:quarter,name,column,row,palette,tint,plaza:plazas[index],
+    neighborhoods.push({id:quarter,name,column,row,palette,tint,appearance:art,plaza:plazas[index],
       roadWidth:district.width,lots:local,plan:{center:district.center,lanes:[106,199+index%4*4,371+index%3*3,463+index%3*3],stops,frontage},
       props:[['lamp',cx-31,cy-27],['lamp',cx+34,cy+28],
         ...district.furniture.map((kind,i)=>[kind,273+i*31,307+(i%2)*8,kind==='lamp'?0:7])],scenery:district.plants});
@@ -8909,7 +9133,7 @@ window.ActorArt = (() => {
       const cells=new Map(),{x,y,spec,street,plaza,lots}=block;
       for(let row=0;row<tiles;row++)for(let col=0;col<tiles;col++){
         const cx=x+col*tileSize,cy=y+row*tileSize;
-        cells.set(key(cx/tileSize,cy/tileSize),{x:cx,y:cy,plaza,tint:spec.tint,roads:[],buildings:[],props:[],solids:[]});
+        cells.set(key(cx/tileSize,cy/tileSize),{x:cx,y:cy,plaza,tint:spec.tint,appearance:spec.appearance,roads:[],buildings:[],props:[],solids:[]});
       }
       function across(b,visit){
         for(let j=Math.floor(b.y/tileSize);j<=Math.floor((b.y+b.h)/tileSize);j++)
@@ -8929,7 +9153,7 @@ window.ActorArt = (() => {
       }
       const props=[];
       function addProp(kind,px,py,r=0){
-        const prop={kind,x:px,y:py,palette:spec.palette};
+        const prop={kind,x:px,y:py,palette:spec.palette,...(spec.appearance?{appearance:spec.appearance}:{})};
         props.push(prop);at(px,py).props.push(prop);
         if(r){const box={x:px-r,y:py-r,w:r*2,h:r*2};across(box,cell=>cell.solids.push(box));}
       }
@@ -9061,6 +9285,11 @@ window.ActorArt = (() => {
   'use strict';
   const at=(x,y)=>({x,y}),sectorSize=256;
   const family=window.CityFamilies;
+  let motionQuery;
+  function quietEffects(){
+    motionQuery??=window.matchMedia?.('(prefers-reduced-motion: reduce)')||null;
+    return window.UI?.effects===false||!!motionQuery?.matches;
+  }
   const rgb=color=>Number.parseInt(color.slice(1),16);
 
   function district(profile){
@@ -9118,7 +9347,7 @@ window.ActorArt = (() => {
         const w=lot.widths[variant],door=at(x,y+12);
         const box={x:x-Math.floor(w/2),y:y-lot.depth,w,h:lot.depth};
         const facade={sub:lot.sub||(variant===lot.snow?'rocca':(lot.palette?family.familyOf(lot.palette)[1]:familySub)),kind:lot.component,
-          spec:{w,stories:lot.stories,variant:(n>>>14)%8,door:0}};
+          spec:{w,stories:lot.stories,variant:(n>>>14)%8,door:0,...lot.appearance}};
         return {...lot,x,y,facade,box,door,room:lot.room?roomId(lot):null};
     }
     function generate(seed){
@@ -9267,6 +9496,8 @@ window.ActorArt = (() => {
       }:null;
       const soil=colorize?terrain.soilRgb.map(colorize):terrain.soilRgb;
       const paving=colorize?terrain.pavingRgb.map(colorize):terrain.pavingRgb;
+      const court=sector.appearance?.court,stone=sector.appearance?.pavers.map(rgb);
+      const tiles=court==='slate'?[18,8]:court==='brick'?[10,5]:court==='garden'?[15,11]:[13,8];
       const bitmap=g.createImageData(w,h),data=bitmap.data,cols=Math.ceil(w/2);
       const distances=new Float32Array(cols*Math.ceil(h/2));distances.fill(Infinity);
       const mainRoad=new Uint8Array(distances.length);
@@ -9299,9 +9530,28 @@ window.ActorArt = (() => {
         const square=nearPlaza(x,y,sector.plaza),rough=(n%8-3)*.65;
         if(near<rough)ground=terrain.trackRgb[1+mainRoad[i]+(n>>>5)%3];
         else if(near<rough+5)ground=terrain.vergeRgb[(n>>>6)%3];
-        if(square<1.04){
+        if(square<1.04&&!stone){
           const row=Math.floor(y/8),s=(x+(row%2)*6)%12;
           ground=square>.91||y%8<2||s<2?joint:paving[1+(hash(Math.floor((x+(row%2)*6)/12),row,seed)+(sector.plaza?.tone||0))%3];
+        }
+        if(stone&&(square<1.03||near<rough+6)){
+          const [tw,th]=tiles,row=Math.floor(y/th),shift=row%2*Math.floor(tw/2);
+          const u=(x+shift)%tw,v=y%th,mortar=u<2||v<2;
+          const tile=1+(hash(Math.floor((x+shift)/tw),row,seed)%3);
+          if(square<1.03){
+            const border=square>.84;
+            const emblem=court==='mosaic'&&(Math.abs(x-sector.plaza.x)+Math.abs(y-sector.plaza.y)<18)||
+              court==='diamond'&&(x+y)%18<3&&(x-y+width*2)%18<3;
+            const planted=court==='garden'&&square>.32&&square<.77&&
+              Math.abs(x-sector.plaza.x)>17&&Math.abs(y-sector.plaza.y)>13;
+            ground=planted?(n%11===0?flowers[n%flowers.length]:tufts[tile-1]):
+              border?(square>.96?stone[0]:stone[3]):emblem?stone[3]:mortar?stone[0]:stone[tile];
+          }else if(near<rough){
+            const worn=b>.63&&n%7===0;
+            if(mainRoad[i]||court!=='garden'){
+              ground=near>-1?stone[0]:mortar||worn?stone[1]:stone[tile===3?2:tile];
+            }
+          }else if(near<rough+6&&n%8===0)ground=stone[1];
         }
         if(coast)ground=shoreColor(x,y,n,ground);
         for(let y=oy;y<oy+2;y++)for(let x=ox;x<ox+2;x++)pixel(x,y,ground);
@@ -9337,6 +9587,17 @@ window.ActorArt = (() => {
       for(const [dx,dy] of [[-10,-5],[-3,-5],[4,-5],[-6,-10],[1,-10]]){
         fill(timber,dx,dy,13,5);fill(materials.wood[3],dx+1,dy,10,2);fill(materials.cloth[1],dx+9,dy+1,4,3);
       }
+    }
+    function basin(c,o,t,still){
+      const {x,y}=o,[deep,water,shine]=o.appearance.water;
+      box(c,'#1a242d55',x-10,y+1,21,4);
+      box(c,'#1f2d32',x-9,y-6,19,12);box(c,'#1f2d32',x-6,y-9,13,18);
+      box(c,'#8d9380',x-8,y-5,17,10);box(c,'#adb29a',x-6,y-8,13,16);
+      box(c,deep,x-6,y-5,13,11);box(c,water,x-5,y-4,11,8);
+      box(c,'#626b65',x-1,y-10,3,7);box(c,shine,x-1,y-8,2,5);
+      const drift=still?0:Math.floor(t*3+x)%5;
+      box(c,shine,x-5+drift,y+1,4,1);box(c,shine,x-3,y-4+drift%4,3,1);
+      box(c,'#626b65',x-6,y+6,13,2);box(c,'#ccd2aa',x-6,y+6,7,1);
     }
     function paintCoastalProp(c,{kind,x,y},fill){
       const stone=materials.stone,wood=materials.wood,cloth=materials.cloth;
@@ -9406,7 +9667,7 @@ window.ActorArt = (() => {
         c.strokeStyle=r.main?terrain.track[4]:terrain.track[2];c.lineWidth=r.width;c.stroke();
       }
       for(const b of layout.buildings){
-        const color=layout.quarters&&b.sign?'#e0bf87':!layout.quarters&&b.room?'#b89a69':'#34464a';
+        const color=layout.quarters&&(b.sign||b.landmark)?'#e0bf87':!layout.quarters&&b.room?'#b89a69':'#34464a';
         box(c,color,b.box.x,b.box.y,b.box.w,b.box.h);
       }
       c.restore();return chart;
@@ -9449,7 +9710,7 @@ window.ActorArt = (() => {
     function exterior(layout){
       const ground=new Map(),collision=surface(layout),buildingFrames=new Map(),furnitureFrames=new Map();
       let chart=null;
-      const sites=layout.buildings.filter(b=>b.room).map(b=>({id:'door-'+b.id,...b.door,range:24,name:b.name,text:'Entra · '+b.name,to:b.room}));
+      const sites=layout.buildings.filter(b=>b.room).map(b=>({id:'door-'+b.id,...b.door,range:24,name:b.name,text:'Entra · '+b.name,to:b.room,...(b.landmark?{landmark:true}:{})}));
       sites.push(...(profile.sites||[]));
       function buildingFrame(b){
         if(buildingFrames.has(b.id)){
@@ -9488,14 +9749,20 @@ window.ActorArt = (() => {
         while(ground.size>budget)ground.delete(ground.keys().next().value);
       }
       function drawFront(c,cam,t,actors=[]){
-        const objects=[...actors],player=actors[0];
+        const objects=[...actors],player=actors[0],still=profile.neighborhoods&&quietEffects();
         visitVisible(layout,cam,100,sector=>objects.push(...sector.buildings,...sector.props));
         const nearby=o=>o.x>=cam.x-94&&o.x<=cam.x+cam.w+94&&o.y>=cam.y-34&&o.y<=cam.y+cam.h+105;
         for(const o of objects.filter(nearby).sort((a,b)=>a.y-b.y)){
           if(o.draw){o.draw(c);continue;}
           const fade=player&&o.kind?.startsWith('pine')&&Math.abs(player.x-o.x)<22&&player.y<o.y&&player.y>o.y-47;
           if(fade){c.save();c.globalAlpha=.52;}
-          if(o.facade)renderBuilding(c,o,buildingFrame);else furniture(c,o,furnitureFrame);
+          if(o.facade)renderBuilding(c,o,buildingFrame);
+          else if(o.kind==='well'&&o.appearance)basin(c,o,t,still);
+          else furniture(c,o,furnitureFrame);
+          if(o.appearance?.style==='garden'&&o.kind?.startsWith('pine')&&hash(o.x,o.y,layout.seed)%4===0){
+            const drift=still?0:Math.floor(t*3+o.x)%12;
+            box(c,'#adc77f',o.x-6+(drift%5),o.y-28+drift,2,1);
+          }
           if(fade)c.restore();
         }
       }
@@ -9516,7 +9783,7 @@ window.ActorArt = (() => {
           }
           for(const o of s.props)if(o.kind==='lamp'&&near(o.x,o.y)){
             const [dx,dy,w,h]=furnitureFrame(o).flame;
-            lights.push({x:o.x+dx+1,y:o.y,kind:'lamp',lift:14-dy,core:[o.x+dx,o.y+dy,w,h,'#ffdf94']});
+            lights.push({x:o.x+dx+1,y:o.y,kind:o.appearance?.style==='scholars'?'crystal':'lamp',lift:14-dy,core:[o.x+dx,o.y+dy,w,h,'#ffdf94']});
           }
         });
         return {lights,windows};
@@ -9534,7 +9801,7 @@ window.ActorArt = (() => {
         const layout=profile.neighborhoods?UrbanSectorLayout.create(profile,seed,lot=>placeLot(lot,seed),sectorSize):generate(seed);
         return exterior(layout);
       }
-      const original=UrbanInteriors.create(room.room==='store'?'shop':room.room,hash(lotKey(room.id),profile.revision,seed));
+      const original=UrbanInteriors.create(room.room==='store'?'shop':room.room,hash(lotKey(room.id),profile.revision,seed),room.appearance);
       const sites=room.room==='store'?original.sites.map(site=>site.id==='shop'?
         {...site,id:'freight-ledger',text:'Leggi il giornale di magazzino'}:site):original.sites;
       return {...original,region:regions[region],sites:sites.map(site=>({...site,name:room.name}))};
@@ -20480,7 +20747,7 @@ window.Lantern = (() => {
     if(district?.id!==s.region||!district.districtAt)return '';
     const uses={shop:'Mercato e banca',inn:'Riposo e cucina',forge:'Forgia e riparazioni',archive:'Archivio',store:'Registro del deposito'};
     return h('Mercati e servizi')+UrbanWorld.sites(s).map(site=>{
-      const service=site.to&&uses[UrbanDistricts.roomKind(site.to)];
+      const service=site.to&&(uses[UrbanDistricts.roomKind(site.to)]||(site.landmark?'Edificio da visitare':''));
       return service?row(site.name,service,btn('Segna sulla mappa','trackSite','',site.id)):'';
     }).join('');
   }

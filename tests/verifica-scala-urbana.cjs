@@ -25,6 +25,11 @@ for(const size of counts){
   assert.equal(new Set(profile.neighborhoods.map(n=>n.palette)).size,size===120?6:5);
   if(size===120){
     assert.equal(profile.markets.length,6);
+    const roles=new Set(profile.lots.map(lot=>lot.appearance?.role));
+    for(const role of ['castle','temple','academy','library','inn','guildhall','tower'])
+      assert(roles.has(role),'Confluenza deve avere una sagoma dedicata per '+role);
+    assert.equal(new Set(profile.neighborhoods.map(n=>n.appearance?.style)).size,6);
+    assert(profile.lots.every(lot=>lot.appearance?.role&&lot.appearance?.style));
     assert.equal(profile.workers.length,120);
     assert(profile.neighborhoods.every(n=>n.lots.length===20&&n.lots.every(lot=>lot.room)));
   }
