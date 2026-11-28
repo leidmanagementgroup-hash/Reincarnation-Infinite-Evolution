@@ -8,7 +8,8 @@ Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGEN
 - Tre ambienti di quartiere per città. Tetti, facciate, pavimentazioni, lampade e riflessi seguono la tradizione di Nordharyn o Azheryon (file: `city-families.js`, `urban-profiles.js`, `urban-districts.js`).
 - Nove varianti interne, di cui sei con estensioni additive a piante esistenti. Aperti Cooperativa della Vena Chiara, Biblioteca dei Due Comignoli e Loggia della Capitaneria (file: `urban-interiors.js`, `urban-districts.js`, `urban-profiles.js`, `Reincarnation.html`).
 
-### Verifiche e documentazione
+### Documentazione
+- Commit `00d1fa0`.
 - Confronto di geometria e percorsi, salvataggi v7 e 36 visite in Edge, prestazioni in movimento e regressione del laboratorio 120 (file: `tests/verifica-filoni.cjs`, `tests/verifica-calis.cjs`, `tests/verifica-varianti-interni.cjs`, `tests/prova-browser-filoni.cjs`, `tests/prova-browser-calis.cjs`).
 - Aggiornate guida, architettura, stato e piano grafico (file: `LEGGIMI.md`, `GAME_DESIGN.md`, `PROGRESS.md`, `ROADMAP.md`, `PIANO_GRAFICO.md`).
 
