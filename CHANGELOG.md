@@ -9,7 +9,7 @@ Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGEN
 - Riflessi sulle acque di nove regioni, con colori e ritmo dei cinque continenti. Foglie e aghi nel ciclo delle particelle esistente (file: `continents.js`, `world-light.js`, `Reincarnation.html`).
 
 ### Documentazione
-- Registrate verifiche di sprite, salvataggi v7, geometria e prestazioni (file: `tests/prova-browser-creature.cjs`, `tests/prova-browser-mondo.cjs`, `PROGRESS.md`, `ROADMAP.md`, `PIANO_GRAFICO.md`, `GAME_DESIGN.md`, `LEGGIMI.md`).
+- Commit `b8071e2`. Registrate verifiche di sprite, salvataggi v7, geometria e prestazioni (file: `tests/prova-browser-creature.cjs`, `tests/prova-browser-mondo.cjs`, `PROGRESS.md`, `ROADMAP.md`, `PIANO_GRAFICO.md`, `GAME_DESIGN.md`, `LEGGIMI.md`).
 
 ## [2026-11-28] Integra Filoni e Calis su main — Codex
 
