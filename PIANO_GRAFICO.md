@@ -80,7 +80,9 @@ Bipedi dell'espansione · [Coboldo](tavole/world-visual-evolution-fase-3/kobold-
 
 Residenti · [Umano](tavole/world-visual-evolution-fase-3/human-prima-dopo.png) · [Nano](tavole/world-visual-evolution-fase-3/dwarf-prima-dopo.png)
 
-I tre gruppi coprono 43 forme aggiornate. Nei confronti dei residenti, Rava mantiene il disegno precedente anche quando evolve. Restano da riesaminare 100 forme delle altre 20 stirpi. Il censimento indica dove il disegno di base ha già identità propria.
+La revisione è conclusa sul branch della Fase 3. I sei gruppi finali coprono le 100 forme residue da `82c2587`. Sono state ridisegnate 91 forme e conservate le basi di Aracnide, Mantide, Micòide, Mimico, Gnomo, Fauno, Driade, Tritone e Minotauro. Dall'inizio della Fase 3 risultano 134 forme aggiornate e 86 mantenute sul totale runtime di 220. Le 29 tavole confrontano sagome, passo, scatto, attesa, attacco, metamorfosi e ritratto. Rava, Heda e Darun mantengono il disegno precedente nei tre stadi verificati.
+
+Il raster prepara le pose su richiesta in un buffer condiviso, evitando letture Canvas. Misure, comandi di riproduzione e limiti del benchmark sono nel [collaudo](PROGRESS.md#world-visual-evolution--fase-3).
 
 ## Stato di approvazione (registrato 2026-11-21)
 

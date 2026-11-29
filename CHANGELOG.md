@@ -2,10 +2,18 @@
 
 Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGENTS.md` §6. Ogni voce indica l'agente (`Claude`, `Codex`, `Umano`).
 
+## [2026-11-29] Chiudi il catalogo della Fase 3 — Codex
+
+### Corretto
+- Spada con guardia distinta per Spadaccino e Campione. Tavola e build aggiornate (file: `catalogue-art.js`, `Reincarnation.html`, `tavole/world-visual-evolution-fase-3/human-prima-dopo.png`).
+
+### Documentazione
+- Verificate tutte le 100 forme residue. Ridisegnate 91, conservate nove. Verifica Edge su 3.276 pose, 100 importazioni v7, 49 metamorfosi, residenti e movimento ridotto. Integrazione Node e v7 incrociati superati (file: `PROGRESS.md`, `PIANO_GRAFICO.md`, `ROADMAP.md`, `GAME_DESIGN.md`).
+
 ## [2026-11-29] Distingui Umano e Nano giocabili — Codex
 
 ### Aggiunto
-- Dieci forme giocabili di Umano e Nano. Viandante, guardie, pergamene, martelli e incisioni. Conservati anche gli abitanti dei cantieri e l’aspetto dei residenti assoldati. (file: `catalogue-art.js`, `Reincarnation.html`, `PIANO_GRAFICO.md`, `PROGRESS.md`, `tavole/world-visual-evolution-fase-3/`).
+- Commit `48fd197`. Dieci forme giocabili di Umano e Nano. Viandante, guardie, pergamene, martelli e incisioni. Conservati anche gli abitanti dei cantieri e l’aspetto dei residenti assoldati. (file: `catalogue-art.js`, `Reincarnation.html`, `PIANO_GRAFICO.md`, `PROGRESS.md`, `tavole/world-visual-evolution-fase-3/`).
 
 ## [2026-11-29] Ridisegna i bipedi dell’espansione — Codex
 

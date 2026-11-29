@@ -353,6 +353,12 @@
     }
     function bladeTool(p,x,y,reach,style) {
       const [d,m,l,h,e]=p, a=x+Math.min(3,reach);
+      if (style==='sword') {
+        poly(d,[a-2,y+3,a+2,y-1,a+4,y+2,a+1,-15,a+4,-14,a+3,-12,a-1,-12,a-2,-8,a-5,-8,a-4,-12,a-7,-12,a-7,-14,a-4,-15]);
+        poly(l,[a-1,y+4,a+2,y+1,a+3,y+3,a,-15,a-3,-15]);
+        line(e,[a-2,-16,a+1,y+5,a+2,y+2]); px(h,a-5,-14,7); px(m,a-3,-11,2,2);
+        return;
+      }
       line(d,[x-2,-5,a,y+4],2); line(l,[x-1,-6,a+1,y+4]);
       if (style==='pick') {
         line(d,[a-5,y+6,a-3,y+2,a+3,y+1,a+6,y+3],3);line(h,[a-4,y+6,a-2,y+3,a+4,y+2]);px(e,a+5,y+3);
@@ -571,7 +577,7 @@
           scroll(p,q.side?w+1:-w-2,-19,adult?13:7);
           if (adult) {line(h,[-w+2,-14,-4,-12,-3,-8,1,-6,5,-9]);px(e,4,-10,2);}
         } else if (q.form) {
-          bladeTool(p,w+1,adult?-35:-30,q.reach,'spear');
+          bladeTool(p,w+1,adult?-35:-30,q.reach,'sword');
           if (adult) {
             poly(d,[-w-4,-25,-w,-31,-w+2,-27,-w+1,-16,-w-4,-17]);
             line(h,[-w-4,-24,-w,-29,-w+1,-19]);
