@@ -18,6 +18,18 @@ Il riferimento è `main` `98907a8`. Le scene si confrontano a pari seme, ora e c
 
 I primi due incrementi sono disponibili su `main`. Gli incrementi 3–5 sono collaudati e integrati su `main` da `77ca2e1`. Resta la prova su un dispositivo meno potente. [Pilota di Confluenza](PROGRESS.md#medieval-fantasy-cities--confluenza) · [Filoni e Calis](PROGRESS.md#medieval-fantasy-cities--filoni-e-calis)
 
+## World Visual Evolution
+
+Il riferimento è `main` `661a97a`. Si confrontano seme, ora, camera e forma. Lo stile mantiene griglia intera, contorno, scala e illuminazione del World Art Overhaul. I materiali e la gamma di colori dichiarano anatomia e habitat.
+
+| Incremento | Direzione e verifica |
+|---|---|
+| 1 · Creature | Grifone quadrupede piumato, Fata sospesa dalle ali a petalo, Elementale di scoria con nucleo visibile. Cinque forme per stirpe e pose legate ai segnali già esposti dal motore. Verifiche a 1:1, tavole e prova in gioco. |
+| 2 · Rive | Riflessi ambrati sulle acque di Vaelthoria e Azheryon, freddi a Nordharyn, arcani a Myrathen e verdi a Voryndhal. Nessuna nuova sorgente di luce. Verificati movimento ridotto, geometria e costo in cammino. |
+| Seguito | Inventario delle 44 stirpi e forme da completare, partendo da `advancedLegacy`. Nuovi dettagli per chiome, crinali e dune. Usare le cache dei suoli e preservare la leggibilità degli avvisi di combattimento. |
+
+[Stato e collaudo](PROGRESS.md#world-visual-evolution)
+
 ## Stato di approvazione (registrato 2026-11-21)
 
 - **Approvati dall'utente:** passo 1 (piazza, ponte, mercato: già realizzato nel commit `84c1ff4`, giudicato riuscito dalla revisione di Claude con confronto giorno/notte) e **passo 2 (luce e vegetazione)**.

@@ -111,12 +111,12 @@
   // Restituisce false se la regione non ne ha una (resta quella generica di interface.js).
   const motes={
     ruin:{n:18,day:'#f6eab0',night:'#d9f58a',fly:true,speed:[4,-1]},
-    pine:{n:14,day:'#c9b25a',night:null,speed:[3,7]},
+    pine:{n:14,day:'#c9b25a',night:null,speed:[3,7],leaf:true},
     snow:{n:34,day:'#ffffff',night:'#e8f2ff',speed:[-5,11],flake:true},
     fae:{n:20,day:'#aee8d4',night:'#9ff0dd',fly:true,speed:[1,-4]},
     star:{n:22,day:'#e3c8ff',night:'#bfe9ff',twinkle:true,speed:[2,-2]},
     grass:{n:16,day:'#ead39a',night:'#f4c46c',fly:true,speed:[9,0]},
-    root:{n:22,day:'#c9e6a6',night:'#d8f58a',fly:true,speed:[1,-2]},
+    root:{n:22,day:'#c9e6a6',night:'#d8f58a',fly:true,leaf:true,speed:[1,-2]},
     shore:{n:14,day:'#ffffff',night:'#cfe3ff',streak:true,speed:[16,1]},
     canyon:{n:16,day:'#e7c08f',night:'#c99a75',streak:true,speed:[18,2]},
     under:{n:12,day:'#9aa7ad',night:'#9aa7ad',speed:[0,3]},
@@ -161,6 +161,11 @@
         else c.globalAlpha=m.flake?.75:.55;
         c.fillStyle=color;
         if(m.streak){c.fillRect(x|0,y|0,3+(i%3),1);continue;}
+        if(m.leaf&&!glowing&&i%3===0){
+          const lean=pulse<0?-1:1;
+          c.fillRect(x|0,y|0,2,1);c.fillRect((x|0)+lean,(y|0)+1,2,1);
+          continue;
+        }
         c.fillRect(x|0,y|0,1,1);
         if(m.flake&&i%4===0)c.fillRect((x|0)+1,y|0,1,1);
         if(m.twinkle&&pulse>.8){c.fillRect((x|0)-1,y|0,3,1);c.fillRect(x|0,(y|0)-1,1,3);}

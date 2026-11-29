@@ -1,4 +1,4 @@
-/* Sprite dedicati delle stirpi continentali: Scheletro errante, Orso dei larici e Viverna di brina.
+/* Sprite dedicati delle stirpi continentali con pose e cinque forme per stirpe.
    Prima queste stirpi prendevano in prestito il disegno di altre specie (fuoco fatuo, lupo, drago) con qualche
    rettangolo sopra. Qui ognuna ha un piano corporeo proprio (bipede d'ossa, quadrupede massiccio, rettile alato),
    un volto leggibile, fronte/retro/lato, passo a due tempi, posa d'attacco, lampo del colpo e forme evolutive che
@@ -417,12 +417,175 @@
     if (form === 4) { px(flick ? AURORA[0] : AURORA[1], -12, -20); px(flick ? AURORA[1] : AURORA[0], 11, -24); px(MIST, -1, hy - 5, 2, 1); }
   }
 
+  /* ---------------------------------------------------------------- Grifone di sabbia */
+  const GRIFFIN = [
+    ['#78604e','#b48a59','#e7c489','#ab7540','#f1dfaa'],
+    ['#774233','#ba7845','#edb96b','#ab5439','#ffe39c'],
+    ['#594e59','#977c6c','#e9cb98','#54737b','#d1edd5'],
+    ['#723a3b','#d29749','#ffe1a0','#ad583d','#fff0a1'],
+    ['#404a62','#8e807b','#f5ddad','#537995','#c4f2dc']
+  ];
+  function griffin(view, form, step, attack, flick, fast) {
+    const [dark, fur, feather, pinion, glint] = GRIFFIN[form];
+    const side = view === 'side', back = view === 'back', elder = form >= 3;
+    const walk = step < 2, stride = walk ? (step ? 2 : -2) * (fast ? 2 : 1) : 0;
+    const head = side ? 6 + (attack ? 4 : fast ? 2 : 0) : 0;
+    const brow = -19 - (elder ? 2 : 0) + (fast ? 2 : 0), wingY = flick ? -2 : 0;
+    const spread = [0,2,1,4,3][form];
+    function wing() {
+      poly(pinion, [1,-11,4,-18,9,-21+wingY,15+spread,-19+wingY,12+spread,-14,
+        9+spread,-13,9+spread,-10,6,-11,4,-8]);
+      poly(feather, [3,-14,7,-20+wingY,13+spread,-19+wingY,11+spread,-16,7,-15,5,-11]);
+      ln(glint, [6,-17,10+spread,-18+wingY]);
+      ln(dark, [8,-14,11+spread,-14,9+spread,-11]);
+      if (form === 4) ln(glint, [9,-13,14,-11,17,-8+wingY,19,-9+wingY], 2);
+    }
+    if (side) {
+      ln(dark, [-7,-8,-12,-10,-15,-7,-17,-9+wingY], 2);
+      ov(pinion, -17, -9 + wingY, 2, 1);
+      px(dark, -7-stride, -6, 3, 6); px(dark, 3+stride, -6, 2, 6);
+      ov(fur, -4, -8, 8, elder ? 5 : 4);
+      ov(dark, -7, -8, 4, 4); ov(fur, -6, -9, 3, 3);
+      px(fur, -8+stride, -6, 4, 5); px(glint, -8+stride, -1, 4, 1);
+      const pawX = attack ? head+1 : 3-stride, pawY = attack ? -4 : 0;
+      ln(fur, [3,-10,4,-6,pawX,pawY-1], 3); px(glint, pawX, pawY-1, 4, 1);
+      C.save(); C.translate(-7, 1); wing(); C.restore();
+    } else {
+      sym(wing);
+      if (back) ln(dark, [0,-10,0,-5,2,-2,3+wingY,-1], 2);
+      ov(dark, 0, -9, elder ? 7 : 6, 6); ov(fur, 0, -10, elder ? 6 : 5, 5);
+      for (const [x, k] of [[-5,-1],[2,1]]) {
+        const lift = stride * k > 0 || attack && k > 0 ? 2 : 0;
+        px(fur, x, -6-lift, 3, 5); px(glint, x, -1-lift, 3, 1);
+      }
+    }
+    ov(feather, head, brow+4, 5, 4);
+    poly(feather, [head-5,brow+2,head-3,brow-4,head+3,brow-4,head+5,brow+1,head+3,brow+5,head-3,brow+4]);
+    if (!back) {
+      const tip = side ? head+8 : head+2;
+      poly('#bd803b', [head+(side?2:-2),brow,tip,brow+2,tip-1,brow+4,head-1,brow+3]);
+      px(dark, head+(side?1:-3), brow-1, 2, 1);
+      if (!side) px(dark, head+1, brow-1, 2, 1);
+    } else ln(pinion, [-3,brow-1,0,brow+2,3,brow-1]);
+    if (form === 1 || form === 3) {
+      poly(glint, [head-4,brow-3,head-5,brow-(elder?10:7),head-1,brow-5,head+2,brow-(elder?9:6),head+3,brow-3]);
+    } else if (form === 2 || form === 4) {
+      const end = head - (side ? 8 : 4);
+      ln(pinion, [head-3,brow-2,end,brow+2,end-2,brow+(elder?7:3)], 2);
+      px(glint, end-2, brow+(elder?7:3), 2, 2);
+      if (form === 2) {
+        ln(pinion, [head-3,brow-3,end-4,brow-7,end-7,brow-6], 2);
+        px(glint, end-7,brow-6,2,2);
+      }
+    }
+  }
+
+  /* ---------------------------------------------------------------- Fata del polline */
+  const FAIRY = [
+    ['#584469','#bd8a65','#e8b896','#d6d77d','#fcf1a0'],
+    ['#594779','#bd825c','#eab06e','#edab69','#fff0b2'],
+    ['#395b52','#779c62','#f2c69c','#a0bd77','#edebac'],
+    ['#68386e','#cd7b50','#ffba89','#eaa17f','#fff2bd'],
+    ['#385d64','#6da479','#eac7aa','#a1ced2','#e6ffb9']
+  ];
+  function fairy(view, form, step, attack, flick, fast) {
+    const [ink, tunic, skin, veil, dust] = FAIRY[form];
+    const side = view === 'side', back = view === 'back', elder = form >= 3;
+    const warm = form === 1 || form === 3, reach = [0,2,1,4,3][form];
+    const wingY = flick ? -2 : 0, tilt = side ? (fast ? 3 : attack ? 3 : 0) : 0;
+    const y = -20 - (step === 2 ? 0 : 1);
+    function wing() {
+      poly(veil, [1,y+3,5,y-3,10+reach,y-6+wingY,11+reach,y-3+wingY,9+reach,y+1,5,y+4]);
+      poly(tunic, [2,y+4,8+reach,y+3,8+reach,y+6+wingY,5,y+8,3,y+7]);
+      ln(dust, [3,y+3,7+reach,y,10+reach,y-4+wingY]);
+      if (elder) ln(veil, [8+reach,y+5,9+reach,y+9,7+reach,y+12+wingY], 2);
+    }
+    if (side) { C.save(); C.translate(-7, 0); wing(); C.restore(); }
+    else sym(wing);
+    poly(tunic, [tilt-2,y+2,tilt+2,y+2,3,y+9,-4,y+9]);
+    ln(ink, [-2,y+9,-2-(step===1?2:0),y+13,0,y+13]);
+    ln(ink, [1,y+9,2+(fast?2:0),y+12,4+(fast?2:0),y+12]);
+    ov(ink, tilt, y-2, 4, 4);
+    ov(skin, tilt+(side?1:0), y-1, 3, 2);
+    px(tunic, tilt-3, y-4, side ? 4 : 6, 2);
+    if (back) ov(ink, tilt, y-2, 3, 2);
+    else px(ink, tilt+(side?2:-2), y-1, side ? 1 : 3, 1);
+    if (warm) {
+      ln(dust, [tilt-3,y-5,tilt-1,y-(elder?10:8),tilt+3,y-5]);
+      if (elder) px(dust, tilt+4, y-7);
+    } else if (form !== 0) {
+      ln(tunic, [tilt,y-5,tilt-1,y-9,tilt-4,y-11], 2);
+      ov(dust, tilt-4, y-11, 2, 1);
+      if (elder) ln(veil, [tilt+1,y-5,tilt+4,y-9,tilt+7,y-9], 2);
+    }
+    const hand = attack ? (side ? 12 : 7) : 4+tilt;
+    ln(skin, [tilt+1,y+3,hand,y+(attack?1:6)]);
+    if (attack) {
+      px(dust, hand+2,y,2,2); px(dust, hand+6,y-2);
+    } else if (form > 0) {
+      px(dust, hand+2,y+4,2,2);
+      if (elder || flick) px(veil, hand+5,y+6+wingY);
+    }
+  }
+
+  /* ---------------------------------------------------------------- Elementale di scoria */
+  const SCORIA = [
+    ['#433846','#756170','#a18b85','#dc723d','#ffd99a'],
+    ['#502e42','#875060','#b9786d','#f08244','#fff0a0'],
+    ['#485358','#838780','#c7ba9a','#83b39e','#e4efd0'],
+    ['#3d2c44','#8d4858','#ba6e55','#ff8752','#fff4ae'],
+    ['#39505a','#718c89','#b5c2ad','#83d0b1','#e4faca']
+  ];
+  function elemental(view, form, step, attack, flick, fast) {
+    const [dark, rock, facet, fissure, core] = SCORIA[form];
+    const side = view === 'side', back = view === 'back', porous = form === 2 || form === 4;
+    const y = -14 - (form >= 3 ? 2 : 0), pulse = flick ? 1 : 0;
+    const reach = [0,1,2,3,4][form];
+    function shard(x,y,w,h) {
+      poly(dark, [x-w,y-h+2,x-w+3,y-h,x+w-1,y-h+1,x+w,y+1,x+1,y+h,x-w+1,y+2]);
+      poly(rock, [x-w+1,y-h+2,x-1,y-h+1,x+w-1,y-h+3,x,y+2,x-w+1,y]);
+      ln(facet, [x-w+2,y-h+3,x-1,y-h+1,x+w-2,y-h+3]);
+      if (porous) { px(dark, x-2,y-1,2,2); px(dark,x+1,y+1); }
+    }
+    shard(-5, -5 - (step===1 ? 2 : 0), 3, 3);
+    shard(4, -5 - (step===0 ? 2 : 0), 3, 3);
+    shard(0, y+1, 8, 8);
+    if (!back) {
+      const x = side ? 3 : 0;
+      poly(fissure, [x-4,y,x,y-5,x+5,y-2,x+3,y+3,x-1,y+4]);
+      ov(core,x+1,y-1,2+pulse,2);
+      ln(fissure,[x-5,y+1,x-3,y+2,x-2,y+5]);
+    } else ln(fissure, [-4,y-3,-1,y,1,y-1,4,y+2]);
+    shard(side ? 2 : 0, y-8-pulse, 4, 3);
+    if (!back) px(core,side?4:-2,y-9-pulse,2,1);
+    const armX = 9 + reach + (fast ? -2 : 0);
+    shard(-armX, y+2+pulse, 4, 4);
+    shard(armX+(attack?4:0), y+(attack?-3:2)-pulse, 4, 4);
+    if (form === 1 || form === 3) {
+      poly(fissure, [-4,y-9,-6,y-14,-3,y-13,0,y-19,2,y-12,5,y-14,4,y-9]);
+      if (form === 3) {
+        px(core,-1,y-15,2,4);
+        poly(fissure, [-armX-3,y,-armX,y-7,-armX+3,y-1]);
+      }
+    } else if (porous) {
+      shard(-7, y-8, 3, 4);
+      if (form === 4) {
+        shard(7, y-8, 3, 4);
+        ln(fissure, [-9,y-10,-7,y-14,-3,y-14]);
+      }
+    }
+  }
+
   const plans = {
     skeleton: { paint: skeleton, shadow: f => f === 3 || f === 4 ? 8 : 6 },
     bear: { paint: bear, shadow: f => f >= 3 ? 12 : 10 },
-    wyvern: { paint: wyvern, shadow: f => f >= 3 ? 9 : 7 }
+    wyvern: { paint: wyvern, shadow: f => f >= 3 ? 9 : 7 },
+    griffin: { paint: griffin, shadow: f => f >= 3 ? 11 : 9, fast: true },
+    fairy: { paint: fairy, shadow: () => 4, fast: true },
+    elemental: { paint: elemental, shadow: f => f >= 3 ? 10 : 8, fast: true }
   };
   const frames = new Map();
+  let frameContext;
   function outline(data, hit) {
     const opaque = new Uint8Array(SIZE * SIZE);
     for (let i = 0; i < opaque.length; i++) opaque[i] = data[i * 4 + 3] > 128 ? 1 : 0;
@@ -435,21 +598,32 @@
       }
     }
   }
-  function frame(kind, dir, form, step, hit, attack) {
-    const key = [kind, dir, form, step, hit, attack].join('/');
+  function frame(kind, dir, form, step, hit, attack, fast = false) {
+    const key = [kind, dir, form, step, hit, attack, fast].join('/');
     if (frames.has(key)) return frames.get(key);
-    const cv = document.createElement('canvas'); cv.width = cv.height = SIZE;
-    const c = cv.getContext('2d', { willReadFrequently: true });
+    if (!frameContext) {
+      const work = document.createElement('canvas'); work.width = work.height = SIZE;
+      frameContext = work.getContext('2d', { willReadFrequently: true });
+    }
+    const c = frameContext;
+    c.clearRect(0, 0, SIZE, SIZE);
     c.save(); c.translate(AX, AY); if (dir === 'left') c.scale(-1, 1);
     const view = dir === 'up' ? 'back' : dir === 'left' || dir === 'right' ? 'side' : 'front';
-    C = c; plans[kind].paint(view, form, step, attack, step % 2 === 1); C = null;
+    C = c; plans[kind].paint(view, form, step, attack, step % 2 === 1, fast); C = null;
     c.restore();
     const pixels = c.getImageData(0, 0, SIZE, SIZE);
     outline(pixels.data, hit);
-    c.putImageData(pixels, 0, 0);
     let l = SIZE, r = 0, t = SIZE, b = 0;
     for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (pixels.data[(y * SIZE + x) * 4 + 3] > 32) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
-    const sprite = { cv, x: l, y: t, w: r - l + 1, h: b - t + 1 };
+    const w = r - l + 1, h = b - t + 1;
+    // I ritratti storici conservano la finestra di campionamento della tela originale.
+    const compact = !!plans[kind].fast, sx = compact ? 0 : l, sy = compact ? 0 : t;
+    const cv = document.createElement('canvas');
+    cv.width = compact ? w : SIZE; cv.height = compact ? h : SIZE;
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    if (compact) g.putImageData(pixels, -l, -t, l, t, w, h);
+    else g.putImageData(pixels, 0, 0);
+    const sprite = { cv, x: l, y: t, sx, sy, w, h };
     frames.set(key, sprite);
     return sprite;
   }
@@ -463,11 +637,12 @@
     if (!plan) return base.draw(c, kind, x, y, opts);
     const form = formOf(opts), t = opts.t || 0, moving = !!opts.moving;
     // Passo a due tempi in movimento; in attesa due tempi lenti (occhi, fiammelle, ali) con le zampe ferme.
-    const step = moving ? Math.floor(t * 7) % 2 : 2 + Math.floor(t * 2.4) % 2;
-    const sprite = frame(kind, opts.dir || 'down', form, step, !!opts.hit, !!opts.attack);
+    const fast = moving && !!plan.fast && !!opts.fast;
+    const step = moving ? Math.floor(t * (fast ? 11 : 7)) % 2 : 2 + Math.floor(t * 2.4) % 2;
+    const sprite = frame(kind, opts.dir || 'down', form, step, !!opts.hit, !!opts.attack, fast);
     c.save(); c.imageSmoothingEnabled = false;
     shadow(c, x, y, plan.shadow(form));
-    c.drawImage(sprite.cv, sprite.x, sprite.y, sprite.w, sprite.h, R(x) - AX + sprite.x, R(y) - AY + sprite.y - (moving ? step : 0), sprite.w, sprite.h);
+    c.drawImage(sprite.cv, sprite.sx, sprite.sy, sprite.w, sprite.h, R(x) - AX + sprite.x, R(y) - AY + sprite.y - (moving ? step : 0), sprite.w, sprite.h);
     c.restore();
   }
   function portrait(c, kind, x, y, sz, opts = {}) {
@@ -476,7 +651,7 @@
     const zoom = sz * .91 / Math.max(sprite.w, sprite.h);
     const sw = Math.max(1, R(sprite.w * zoom)), sh = Math.max(1, R(sprite.h * zoom));
     c.save(); c.imageSmoothingEnabled = false;
-    c.drawImage(sprite.cv, sprite.x, sprite.y, sprite.w, sprite.h, R(x + (sz - sw) / 2), R(y + (sz - sh) / 2), sw, sh);
+    c.drawImage(sprite.cv, sprite.sx, sprite.sy, sprite.w, sprite.h, R(x + (sz - sw) / 2), R(y + (sz - sh) / 2), sw, sh);
     c.restore();
   }
   window.ActorArt = { ...base, draw, portrait, dedicated: Object.keys(plans) };

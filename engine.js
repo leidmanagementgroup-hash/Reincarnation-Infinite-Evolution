@@ -1211,7 +1211,7 @@
     function sprite(kind,entity,opts={},extras){
       const {x,y}=entity;
       items.push({x,y,draw(ctx){
-        ActorArt.draw(ctx,kind,x,y,{t,dir:entity.dir||'down',moving:entity.moving||false,hit:entity.hit>0,attack:entity.swing>0,...opts});
+        ActorArt.draw(ctx,kind,x,y,{t,dir:entity.dir||'down',moving:entity.moving||false,hit:entity.hit>0,attack:entity.swing>0,fast:entity.dash>0,...opts});
         if(extras)extras(ctx,x,y);
       }});
     }

@@ -611,7 +611,8 @@
       if(!cells.has(id))cells.set(id,[]);
       cells.get(id).push(o);
     }
-    const area={r,palette,image,objects,cells,chart:null,selvaSprites:selva?new Map():null,sprites:new Map()};
+    const water=waterHighlights(r,seed);
+    const area={r,palette,image,objects,cells,water,chart:null,selvaSprites:selva?new Map():null,sprites:new Map()};
     const mini=makeCanvas(324,204),m=mini.getContext('2d');
     m.drawImage(image,0,0,324,204);
     m.save();m.scale(.25,.25);
@@ -1622,10 +1623,45 @@
     const z=current?.r.buildZone;
     return !!z&&y+r>z.y&&y-r<z.y+z.h&&Math.abs(x-z.x-144)<6+r;
   }
-  function drawGround(c,cam,t){
+  const waterLight={
+    ruin:['#aed5ae5c','#daedc967',.93],pine:['#c0e3e063','#e2f4ee75',.74],
+    snow:['#c3e8ff66','#efffff8a',.57],fae:['#a7e3d67a','#c6f9e480',.72],
+    star:['#b2b4ef65','#dee5ff90',.62],grass:['#cde2b453','#f8e3a775',1.1],
+    root:['#a9ddad55','#e0eeb370',.55],shore:['#a7dce967','#e6fff785',1.34],
+    canyon:['#e9d6ae5a','#faf0cb78',.45]
+  };
+  const waterMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  function waterHighlights(r,seed){
+    const [mid,crest,speed]=waterLight[r.palette];
+    const lines=[];
+    for(const [x,y,rx,ry] of coastLines[r.palette]){
+      const n=rx>190?38:24;
+      for(let i=0;i<n;i++){
+        const a=i*2.39996+hash(x,y,seed),d=Math.sqrt((i+.5)/n)*.85;
+        const px=Math.round(x+(rx-12)*d*Math.cos(a)),py=Math.round(y+(ry-8)*d*Math.sin(a));
+        // Conserva un margine per lunghezza e deriva. Evita il canale della zona di costruzione.
+        if(px<14||px>w-14||py<4||py>h-4||inZone(px,py,r.buildZone,18)||!shoreHit(r,px,py,-14))continue;
+        const tone=hash(px,py,seed^0x48ac73);
+        lines.push({x:px,y:py,length:5+Math.floor(tone*7),phase:Math.floor(tone*18)});
+      }
+    }
+    return {lines,mid,crest,speed};
+  }
+  function drawWaterHighlights(c,cam,t,{lines,mid,crest,speed}){
+    const tick=window.UI?.effects===false||waterMotion?.matches?0:Math.floor(t*5*speed);
+    for(const {x,y,length,phase} of lines){
+      if(x+13<cam.x||x-13>cam.x+cam.w||y+2<cam.y||y>cam.y+cam.h)continue;
+      const drift=(tick+phase)%7-3, left=x-(length>>1)+drift;
+      tile(c,mid,left,y,length,1);
+      if((tick+phase)%5>=2)tile(c,crest,left+2,y,Math.max(2,length-5),1);
+      if(phase%3===0)tile(c,mid,left-2,y+2,3,1);
+    }
+  }
+  function drawGround(c,cam,t=0){
     if(!current)return original.drawGround(c,cam,t);
     const x=Math.floor(cam.x),y=Math.floor(cam.y),cw=Math.min(w-x,cam.w+1),ch=Math.min(h-y,cam.h+1);
     if(cw>0&&ch>0)c.drawImage(current.image,x,y,cw,ch,x,y,cw,ch);
+    if(current.water)drawWaterHighlights(c,cam,t,current.water);
   }
   function drawFront(c,cam,t,actors=[]){
     if(!current){

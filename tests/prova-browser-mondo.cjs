@@ -113,7 +113,53 @@ async function start(browser, file) {
       assert(await page.evaluate(() => !UI.panel), 'pannello chiuso');
       return 'effetti ' + (toggled[0] ? 'attivi' : 'spenti') + ' → ' + (toggled[1] ? 'attivi' : 'spenti');
     });
-    await step('5. Assenza di errori JavaScript (console e pageerror)', async () => { assert.deepEqual(errors, [], errors.join(' | ')); });
+    const reflections = () => {
+      const cv = document.createElement('canvas'); cv.width = 240; cv.height = 156;
+      const c = cv.getContext('2d', { willReadFrequently: true });
+      const samples = [['ancient-valley',1010,709],['winter-citadel',1004,157],['moon-grove',463,164],
+        ['root-sanctuary',931,683],['dune-port',303,145]];
+      try {
+        return samples.map(([id, x, y]) => {
+          const cam = {x:x-120,y:y-78,w:240,h:156};
+          World.setRegion(id, 19425);
+          const read = t => {
+            c.setTransform(1, 0, 0, 1, -cam.x, -cam.y);
+            World.drawGround(c, cam, t);
+            return c.getImageData(0, 0, 240, 156).data;
+          };
+          const a = read(0), b = read(4.2);
+          let changed = 0, walkable = 0;
+          for (let i = 0; i < a.length; i += 4) {
+            if (a[i] === b[i] && a[i+1] === b[i+1] && a[i+2] === b[i+2]) continue;
+            const p = i / 4;
+            changed++;
+            if (World.canWalk(cam.x+p%240,cam.y+Math.floor(p/240),0)) walkable++;
+          }
+          return { id, changed, walkable };
+        });
+      } finally { World.setRegion(Game.s.region, Game.s.seed); }
+    };
+    await step('5. Riflessi confinati all’acqua nei cinque continenti', async () => {
+      const effect = on => page.evaluate(value => {
+        if (UI.effects === value) return;
+        UI.open('settings');
+        document.querySelector('[data-do="effects"]').click();
+        UI.close();
+      }, on);
+      await effect(true);
+      const animated = await page.evaluate(reflections);
+      for (const { id, changed, walkable } of animated) {
+        assert.ok(changed > 0, id + ': nessun riflesso in movimento');
+        assert.equal(walkable, 0, id + ': riflessi sulla terra');
+      }
+      await page.emulateMedia({ reducedMotion:'reduce' });
+      assert.ok((await page.evaluate(reflections)).every(s => s.changed === 0), 'preferenza del sistema ignorata');
+      await page.emulateMedia({ reducedMotion:'no-preference' });
+      await effect(false);
+      assert.ok((await page.evaluate(reflections)).every(s => s.changed === 0), 'impostazione del gioco ignorata');
+      return animated.map(s => s.id + ' ' + s.changed + ' px').join(', ');
+    });
+    await step('6. Assenza di errori JavaScript (console e pageerror)', async () => { assert.deepEqual(errors, [], errors.join(' | ')); });
     await context.close();
   } catch (e) {
     results.push(['FAIL', 'errore imprevisto — ' + e.message]); console.log('FAIL errore imprevisto — ' + e.message);

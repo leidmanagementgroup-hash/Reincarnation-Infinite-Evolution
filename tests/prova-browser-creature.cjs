@@ -44,7 +44,7 @@ const SET_FORM = ([race, form]) => {
     const { context, page, errors } = await start(browser);
     const kinds = await page.evaluate(() => ActorArt.dedicated || []);
     await step('1. Stirpi con sprite dedicato registrate', async () => {
-      assert.deepEqual(kinds, ['skeleton', 'bear', 'wyvern']);
+      assert.deepEqual(kinds, ['skeleton', 'bear', 'wyvern', 'griffin', 'fairy', 'elemental']);
       return kinds.join(', ');
     });
     await step('2. Ogni posa disegna pixel visibili in un riquadro con proporzioni originali', async () => {
@@ -66,6 +66,32 @@ const SET_FORM = ([race, form]) => {
       }, kinds);
       assert.equal(typeof res, 'number', res);
       return res + ' pose';
+    });
+    await step('Sagome evolutive, attesa, azione e corsa delle tre nuove stirpi', async () => {
+      const info = await page.evaluate(() => {
+        const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+        const c = cv.getContext('2d', { willReadFrequently: true });
+        function mask(kind, opts) {
+          c.clearRect(0, 0, 64, 64);
+          ActorArt.draw(c, kind, 32, 56, opts);
+          const data = c.getImageData(0, 0, 64, 64).data, bits = [];
+          for (let i = 3; i < data.length; i += 4) bits.push(data[i] > 200 ? '1' : '0');
+          return bits.join('');
+        }
+        const species = ['griffin', 'fairy', 'elemental'];
+        return species.map(kind => {
+          const shapes = Array.from({ length: 5 }, (_, evolution) => mask(kind, {dir:'right', evolution}));
+          return {kind, shapes: new Set(shapes).size,
+            idle: mask(kind, { t: 0 }) !== mask(kind, { t: .5 }),
+            attack: mask(kind, { dir:'right' }) !== mask(kind, { dir:'right', attack:true }),
+            fast: mask(kind, { dir:'right', moving:true }) !== mask(kind, { dir:'right', moving:true, fast:true })};
+        });
+      });
+      for (const { kind, shapes, idle, attack, fast } of info) {
+        assert.equal(shapes, 5, kind + ': forme riconoscibili dalla sagoma');
+        assert.ok(idle && attack && fast, kind + ': pose visive distinte');
+      }
+      return info.map(s => s.kind).join(', ');
     });
     for (const kind of kinds) {
       await step(`3. ${kind}: cammino, attacco, tecnica innata e colpo subito nelle cinque forme, con il disegno del gioco`, async () => {
