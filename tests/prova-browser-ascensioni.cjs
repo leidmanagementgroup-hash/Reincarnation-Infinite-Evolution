@@ -4,12 +4,15 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PW_CORE || 'playwright-core');
 
-const kinds = ['slime', 'goblin', 'wolf', 'elf', 'spirit', 'vampire', 'demon', 'drake', 'secret'];
+const originalKinds = ['slime', 'goblin', 'wolf', 'elf', 'spirit', 'vampire', 'demon', 'drake', 'secret'];
+const speciesArg = process.argv.find(arg => arg.startsWith('--species='));
+const allForms = !!speciesArg;
+const kinds = allForms ? speciesArg.slice(10).split(',') : originalKinds;
 const benchmark = process.argv.includes('--bench');
-const urls = process.argv.slice(2).filter(arg => arg !== '--bench').map(file => pathToFileURL(path.resolve(file)).href);
+const urls = process.argv.slice(2).filter(arg => arg !== '--bench' && arg !== speciesArg).map(file => pathToFileURL(path.resolve(file)).href);
 assert.equal(urls.length, 2, 'Servono due build HTML');
 
-function sample({ kinds, saves, updated }) {
+function sample({ kinds, allForms, saves, updated }) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -35,12 +38,17 @@ function sample({ kinds, saves, updated }) {
   }
   const samples = {}, fixtures = {};
   const art = (kind, form, dir, opt) => pixel(() => ActorArt.draw(ctx, kind, 32, 54, { dir, evolution: form, ...opt }));
-  const acts = Game.races.map(r => r.id);
+  const catalogue = Game.races.map(r => ({
+    id:r.id, names:[r.name,...r.forms.map(f => f.name),...r.forms.map(f => f.next.name)]
+  }));
+  const acts = catalogue.map(r => r.id);
+  if (allForms) acts.push('elder','merchant','smith','moth','thorn','feral','boss','ember','sentinel','scarab',
+    'shardling','shade','crystalguard','kharun','syrava','asterion');
   for (const kind of acts) {
-    for (let form = 0; form <= 4; form++) {
+    for (let form = 0; form <= (catalogue.some(r => r.id === kind) ? 4 : 0); form++) {
       const key = kind + '/' + form;
-      const active = kinds.includes(kind) && form >= 3;
-      samples[key] = {
+      const active = kinds.includes(kind) && (allForms || form >= 3);
+      if (!saves || updated) samples[key] = {
         views: ['down', 'up', 'left', 'right'].map(dir => active ? opts.map(opt => art(kind, form, dir, opt)) : opts.map(opt => art(kind, form, dir, opt).hash)),
         portrait: pixel(() => ActorArt.portrait(ctx, kind, 4, 4, 56, { evolution: form })).hash
       };
@@ -97,11 +105,11 @@ function sample({ kinds, saves, updated }) {
       transition[kind + '/' + form] = { stage: p.evolutionStage, morph, first, middle, last };
     }
   }
-  return { samples, fixtures, transition };
+  return { samples, fixtures, transition, catalogue };
 }
 
 // Misura la rasterizzazione a freddo, le pose in cache e il giro reale di disegno del mondo.
-async function measure(kinds) {
+async function measure({ kinds, allForms }) {
   Game.onEvent = null;
   const rng = Math.random;
   Math.random = () => .00045;
@@ -114,7 +122,7 @@ async function measure(kinds) {
   const rounded = n => Number(n.toFixed(3));
   const measures = samples => ({ p50:rounded(percentile(samples,.5)), p95:rounded(percentile(samples,.95)), max:rounded(Math.max(...samples)) });
   const flush = () => c.getImageData(28,32,1,1);
-  const poses = kinds.flatMap(kind => [3,4].map(evolution => ({ kind,evolution })));
+  const poses = kinds.flatMap(kind => (allForms ? [0,1,2,3,4] : [3,4]).map(evolution => ({ kind,evolution })));
   const cold = [];
   for (const { kind,evolution } of poses) {
     const start = performance.now();
@@ -136,7 +144,7 @@ async function measure(kinds) {
   }
 
   const s = Game.s, p = s.player;
-  Object.assign(p,{race:'drake',form:0,evolutionStage:2});
+  Object.assign(p,{race:allForms ? kinds.at(-1) : 'drake',form:0,evolutionStage:2});
   p.growth = Growth.create(Game.races.find(r => r.id === p.race),s.seed,p);
   const cam = {x:Math.round(Math.max(0,p.x-320)),y:Math.round(Math.max(0,p.y-180)),w:640,h:360};
   const raf = [], work = [];
@@ -171,29 +179,30 @@ async function measure(kinds) {
       const samples = [[],[]];
       for (const i of [0,1,1,0]) {
         await page.goto(urls[i]);
-        samples[i].push(await page.evaluate(measure,kinds));
+        samples[i].push(await page.evaluate(measure,{ kinds, allForms }));
       }
       assert.deepEqual(errors, [], 'Console Edge nel benchmark');
       console.log(JSON.stringify({ prima:samples[0],dopo:samples[1] },null,2));
       return;
     }
     await page.goto(urls[0]);
-    const base = await page.evaluate(sample, { kinds });
-    const original = await page.evaluate(sample, { kinds, saves: base.fixtures });
+    const base = await page.evaluate(sample, { kinds, allForms });
+    const original = await page.evaluate(sample, { kinds, allForms, saves: base.fixtures });
     await page.goto(urls[1]);
-    const after = await page.evaluate(sample, { kinds, saves: base.fixtures, updated: true });
-    assert.deepEqual(after.fixtures, original.fixtures, 'Posizioni, statistiche e forme dai 45 salvataggi v7');
+    const after = await page.evaluate(sample, { kinds, allForms, saves: base.fixtures, updated: true });
+    assert.deepEqual(after.catalogue, base.catalogue, 'Catalogo delle stirpi e delle forme');
+    assert.deepEqual(after.fixtures, original.fixtures, 'Posizioni, statistiche e forme dai salvataggi v7');
     let poses = 0, kept = 0;
     for (const [key, before] of Object.entries(base.samples)) {
       const [kind, raw] = key.split('/'), form = Number(raw);
       const candidate = after.samples[key];
-      if (!kinds.includes(kind) || form === 0 || (form < 3 && kind !== 'goblin')) {
+      if (!kinds.includes(kind) || (!allForms && (form === 0 || (form < 3 && kind !== 'goblin')))) {
         assert.deepEqual(candidate, before, 'Sprite e ritratto conservati: ' + key);
         kept++;
         continue;
       }
       assert.notEqual(candidate.portrait, before.portrait, 'Ritratto aggiornato: ' + key);
-      if (form < 3) continue;
+      if (!allForms && form < 3) continue;
       assert.notEqual(candidate.views[0][0].mask, before.views[0][0].mask, 'Sagoma aggiornata: ' + key);
       for (const view of candidate.views) {
         for (const pose of view) {
@@ -206,6 +215,12 @@ async function measure(kinds) {
       }
     }
     for (const kind of kinds) {
+      if (allForms) {
+        for (const view of [0,3]) {
+          const shapes = Array.from({ length:5 }, (_, form) => after.samples[kind + '/' + form].views[view][0].mask);
+          assert.equal(new Set(shapes).size, 5, 'Sagome dei cinque stadi: ' + kind + '/' + view);
+        }
+      }
       for (let i = 0; i < 4; i++) {
         assert.notEqual(after.samples[kind + '/3'].views[i][0].mask, after.samples[kind + '/4'].views[i][0].mask, 'Silhouette dei rami: ' + kind);
       }
@@ -229,10 +244,12 @@ async function measure(kinds) {
         return c.canvas.toDataURL();
       };
       return CombatFX.calm() && skipped && draw(0) === draw(.55);
-    },base.fixtures['slime/3']);
+    },base.fixtures[kinds[0] + '/3']);
     assert.ok(reduced, 'Metamorfosi e attesa con movimento ridotto');
     assert.deepEqual(errors, [], 'Console Edge');
-    console.log('OK: %d pose, %d forme immutate, 45 v7, 18 metamorfosi, movimento ridotto e console pulita.', poses, kept);
+    console.log('Catalogo: %d stirpi, %d forme giocabili.', after.catalogue.length, after.catalogue.reduce((n,r) => n+r.names.length,0));
+    console.log('OK: %d pose, %d voci del renderer immutate, %d v7, %d metamorfosi, movimento ridotto e console pulita.',
+      poses,kept,Object.keys(base.fixtures).length,Object.keys(after.transition).length);
   } finally {
     await browser.close();
   }

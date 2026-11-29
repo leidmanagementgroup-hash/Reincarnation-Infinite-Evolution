@@ -493,7 +493,7 @@ function drake(p, q) {
   const poses = new Map();
   const MASK = new Uint8Array(W * H);
 
-  function raster(kind, form, dir, action, index, hit) {
+  function raster(kind, plan, form, dir, action, index, hit) {
     const key = kind + '/' + form + '/' + dir + '/' + action + '/' + index + '/' + Number(hit);
     const cached = poses.get(key);
     if (cached) return cached;
@@ -503,12 +503,12 @@ function drake(p, q) {
       g = work.getContext('2d', { willReadFrequently: true });
     }
     const [a,b,flex,stretch,reach,lift] = cycles[action][index];
-    const side = dir === 'right', back = dir === 'up', branch = form === 4;
+    const side = dir === 'right', back = dir === 'up', branch = form === 2 || form === 4;
     const attack = action === 'attack', moving = action === 'walk' || action === 'run';
-    const hover = floating.has(kind) ? flex + lift : 0;
+    const hover = plan.floats ? flex + lift : 0;
     g.clearRect(0,0,W,H);
     g.save(); g.translate(AX,AY-(moving ? lift : 0));
-    arts[kind](palettes[kind][Number(branch)], {a,b,flex,stretch,reach,hover,side,back,branch,attack,crouch:attack ? 2-index : 0});
+    plan.paint(plan.colors[form], {a,b,flex,stretch,reach,hover,side,back,form,branch,attack,moving,fast:action === 'run',crouch:attack ? 2-index : 0});
     g.restore();
 
     const data = g.getImageData(0,0,W,H), rgba = data.data;
@@ -545,6 +545,20 @@ function drake(p, q) {
     spirit:['ember','star'], vampire:['quartz','shade'], demon:['ember','ember'],
     drake:['ember','quartz'], secret:['shade','star']
   };
+  const plans = new Map(Object.entries(arts).map(([kind, paint]) => {
+    const [assault, guard] = palettes[kind], [fire, ward] = matter[kind];
+    return [kind, {paint, firstForm:3, colors:[assault,assault,guard,assault,guard],
+      elements:[fire,fire,ward,fire,ward], radius:shadows[kind], floats:floating.has(kind),
+      portraitTrim:kind === 'slime' || floating.has(kind) ? 0 : 5}];
+  }));
+  function extendSpecies(build) {
+    const additions = build({px,line,poly,oval,local,spark,facet,eyes,ink:INK,ivory:IVORY});
+    for (const [kind, plan] of Object.entries(additions)) {
+      if (plans.has(kind)) throw new Error('Sprite già registrato: ' + kind);
+      plans.set(kind,{...plan,firstForm:0});
+    }
+  }
+
   function particle(c, element, x, y, sign, soft, light) {
     c.fillStyle = soft;
     switch (element) {
@@ -559,11 +573,11 @@ function drake(p, q) {
     }
     c.fillStyle = light; c.fillRect(x,y,1,1);
   }
-  function motes(c,kind,form,x,y,dir,action,index) {
-    const [,,,soft,light] = palettes[kind][form-3];
+  function motes(c,plan,form,x,y,dir,action,index) {
+    const [,,,soft,light] = plan.colors[form];
     const back = dir === 'up', left = dir === 'left', side = dir === 'right' || left;
-    const sign = left ? -1 : 1, radius = shadows[kind];
-    const element = matter[kind][form-3];
+    const sign = left ? -1 : 1, radius = plan.radius;
+    const element = plan.elements[form];
     c.save();
     c.globalAlpha *= .72;
     if (action === 'run') {
@@ -577,15 +591,15 @@ function drake(p, q) {
       particle(c,element,x+dx,dy,sign,soft,light);
     } else {
       const dx = side ? -sign*radius : -radius;
-      const dy = y-(floating.has(kind) ? 29 : 17);
+      const dy = y-(plan.floats ? 29 : 17);
       c.fillStyle = soft; c.fillRect(x+dx,dy,1,1);
       c.fillStyle = light; c.fillRect(x+dx+2,dy-3,1,1);
     }
     c.restore();
   }
-  const hasArt = (kind, form) => Object.hasOwn(arts,kind) && (form === 3 || form === 4);
-  function drawForm(c,kind,x,y,opts,form) {
-    if (!hasArt(kind,form)) {
+  const hasArt = (plan, form) => plan && Number.isInteger(form) && form >= plan.firstForm && form <= 4;
+  function drawForm(c,kind,plan,x,y,opts,form) {
+    if (!hasArt(plan,form)) {
       base.draw(c,kind,x,y,opts);
       return;
     }
@@ -595,41 +609,42 @@ function drake(p, q) {
     const time = opts.attackTime ?? .18;
     const index = action === 'attack' ? time > .14 ? 0 : time > .055 ? 1 : 2 :
       action === 'run' ? Math.floor(t*14)%4 : action === 'walk' ? Math.floor(t*9)%4 : calm ? 0 : Math.floor(t*2)%2;
-    const f = raster(kind,form,dir === 'left' ? 'right' : dir,action,index,!!opts.hit);
+    const f = raster(kind,plan,form,dir === 'left' ? 'right' : dir,action,index,!!opts.hit);
     x = Math.round(x); y = Math.round(y);
     c.save();
     c.imageSmoothingEnabled = false;
-    shadow(c,x,y,shadows[kind]);
+    shadow(c,x,y,plan.radius);
     if (dir === 'left') {
       c.translate(x,y); c.scale(-1,1);
       c.drawImage(f.cv,f.x,f.y);
     } else c.drawImage(f.cv,x+f.x,y+f.y);
     c.restore();
-    if (!calm && (action === 'run' || (index === 1 && action !== 'walk'))) motes(c,kind,form,x,y,dir,action,index);
+    if (!calm && (action === 'run' || (index === 1 && action !== 'walk'))) motes(c,plan,form,x,y,dir,action,index);
   }
 
   function draw(c,kind,x,y,opts={}) {
     const morph = opts.morph, form = Number(opts.evolution) || 0;
-    if (!morph || !Object.hasOwn(arts,kind)) {
-      drawForm(c,kind,x,y,opts,form);
+    const plan = plans.get(kind);
+    if (!morph || !plan) {
+      drawForm(c,kind,plan,x,y,opts,form);
       return;
     }
     const previous = { ...opts, evolution:morph.from };
     if (morph.time < .15) {
-      drawForm(c,kind,x,y,previous,morph.from);
+      drawForm(c,kind,plan,x,y,previous,morph.from);
       return;
     }
     // La nuova sagoma affiora dal suolo. La posa resta ancorata alla posizione effettiva.
     const lineY = Math.round(y - 44*Math.min(1,(morph.time-.15)/.53));
     const x0 = Math.round(x)-27;
     c.save(); c.beginPath(); c.rect(x0,Math.round(y)-46,54,lineY-Math.round(y)+46); c.clip();
-    drawForm(c,kind,x,y,previous,morph.from);
+    drawForm(c,kind,plan,x,y,previous,morph.from);
     c.restore();
     c.save(); c.beginPath(); c.rect(x0,lineY,54,Math.round(y)-lineY+4); c.clip();
-    drawForm(c,kind,x,y,opts,form);
+    drawForm(c,kind,plan,x,y,opts,form);
     c.restore();
-    const [, , tint, glow] = palettes[kind][form % 2 ? 0 : 1];
-    const r = shadows[kind]+2;
+    const [, , tint, glow] = plan.colors[form];
+    const r = plan.radius+2;
     c.save();
     c.globalAlpha *= .72;
     c.fillStyle = tint; c.fillRect(Math.round(x)-r,lineY,2*r+1,1);
@@ -640,12 +655,13 @@ function drake(p, q) {
   const portraits = new Map();
   function portrait(c,kind,x,y,size,opts={}) {
     const form = Number(opts.evolution) || 0;
-    if (!hasArt(kind,form)) return base.portrait(c,kind,x,y,size,opts);
+    const plan = plans.get(kind);
+    if (!hasArt(plan,form)) return base.portrait(c,kind,x,y,size,opts);
     const key = kind+'/'+form;
     let card = portraits.get(key);
     if (!card) {
-      const f = raster(kind,form,'down','idle',0,false);
-      const [d,m,l,h,e] = palettes[kind][form-3];
+      const f = raster(kind,plan,form,'down','idle',0,false);
+      const [d,m,l,h,e] = plan.colors[form];
       card = document.createElement('canvas');
       card.width = card.height = 40;
       const ctx = card.getContext('2d');
@@ -660,7 +676,7 @@ function drake(p, q) {
       }
       stripe(h,19,3,3,1); stripe(e,20,2,1,3);
       const displayW = Math.min(f.cv.width,35), sourceX = Math.max(0,Math.round((f.cv.width-displayW)/2));
-      const trim = kind === 'slime' || floating.has(kind) ? 0 : 5;
+      const trim = plan.portraitTrim;
       const displayH = Math.min(f.cv.height-trim,31);
       ctx.drawImage(f.cv,sourceX,0,displayW,displayH,Math.round((40-displayW)/2),Math.round((40-displayH)/2)+1,displayW,displayH);
       stripe(l,17,37,7,1);
@@ -672,5 +688,5 @@ function drake(p, q) {
     c.restore();
   }
 
-  window.ActorArt = { ...base,draw,portrait };
+  window.ActorArt = { ...base,draw,portrait,extendSpecies };
 })();

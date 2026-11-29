@@ -3,12 +3,13 @@
 > Ultimo aggiornamento 2026-11-29, Codex. World Visual Evolution, incrementi 1–2, è su `main` da `13a1b60`. La Fase 2 è integrata su `main` da `c6fa4fa`.
 
 ## In corso
+Fase 3 — Complete Species Identity su `codex/world-visual-evolution-fase-3`: censimento del catalogo e due gruppi prioritari, volatili e acquatici. Sorgenti `ascension-art.js`, `species-art.js`, `expansion-art.js`, build e tavole.
 I primi due incrementi di World Visual Evolution sono integrati su `main`.
 L’estensione di Medieval Fantasy Cities a Filoni e Calis è conclusa e integrata su `main`.
 Il lavoro su Confluenza in campagna è concluso. WorldSim, WorldLod, WorldPopulation e LivingEconomy sono presenti nei sorgenti e si provano separatamente dal ciclo di gioco.
 
 ## Prossimo passo
-0. **World Visual Evolution — Fase 3**. Usare `main` con le ascensioni della Fase 2, censire il catalogo effettivo e intervenire per gruppi sulle stirpi con anatomie provvisorie. Umano e Nano per ultimi, preservando gli sprite dei residenti. [Fase 2](#world-visual-evolution--fase-2).
+0. **World Visual Evolution — Fase 3**. Su `codex/world-visual-evolution-fase-3` sono collaudate le 15 forme volatili. Proseguire con Naga e Leviatano usando i piani di `species-art.js`. [Censimento](PIANO_GRAFICO.md#world-visual-evolution--fase-3).
 0. **Medieval Fantasy Cities**. Filoni, Calis e le nove piante sono disponibili su `main`. Per estendere altri profili, riusare `surfaces` e `interior` in `urban-profiles.js`, conservare chiavi e soglie e ripetere le misure in movimento su hardware meno potente. [Collaudo](#medieval-fantasy-cities--filoni-e-calis).
 0. **Generatore urbano**. Ripartire da `main` con Confluenza raggiungibile dalla Via dell’Ambra. `urban-confluenza.js` condivide planimetria e mercati fra campagna e taglio `120`. Conservare gli ID di regione distinti, le soglie già pubblicate e gli slot v7. Prima di aumentare ancora la scala, ripetere `tests/prova-browser-scala-urbana.cjs` con taglio `120` su un dispositivo meno potente. [Collaudo](#confluenza-nella-campagna).
 0. **PERF-005** (Claude, 2026-11-24, branch `claude/perf-005`, commit `8d8286a`, `e9d690a`, `445df5f`, `889d431`, pubblicati su `origin/claude/perf-005` il 2026-11-24 con l'autorizzazione dell'utente; **uniti a `main`** il 2026-11-25, avanzamento lineare `0bcfa34` → `e61fc13` con l'autorizzazione dell'utente, insieme a RISK-013, BUG-012, residenti ed economia in ombra): progetto in `SIMULATION_LOD.md` (cinque livelli, principi, rischi, criteri di accettazione, piano in fasi 1–6) e due prove non invasive. Fase 1: nucleo `world-sim.js` pronto in ombra (piano approvato dall'utente il 2026-11-24). Prossimo: collegarlo al motore (tre chiamate in `engine.js`, `s.world` nel salvataggio, riga in `build.py`) dalla base integrata di Confluenza. Fase 2 fatta sul branch (borghi e conflitti continui durante il sonno, regola prudente nella regione del giocatore; vedi *Test e verifiche*). Piano del collegamento pronto in `PIANO_INTEGRAZIONE_WORLDSIM.md` (da applicare in un intervento successivo). Restano: collegamento della fase 1 (passi C1–C6 del piano; C4 chiude RISK-012), da fare su un branch nuovo da `main`; parametri provvisori da approvare; convivenza di `LivingEconomy` con `MarketFlows` (ora anche con i mercati registrabili di ECO-002).
@@ -166,6 +167,13 @@ Risultati: (1) con il tempo che scorre normalmente il costo resta lontano dal bi
 - ✅ **Build e compatibilità**. Sintassi dei sorgenti cambiati e riproducibilità dell'HTML controllate. Superati `node tests/verifica-integrazione.cjs`, `node tests/verifica-stirpi.cjs` (9/9), `node tests/verifica-salvataggi-incrociati.cjs <checkout-main> .` (2/2, v7 in entrambe le direzioni, confronto dei campi e prosecuzione della partita).
 - ✅ **Prestazioni**. `node tests/prova-browser-ascensioni.cjs PRIMA.html Reincarnation.html --bench`, Edge headless, due passaggi alternati per build. I primi 18 disegni laterali hanno p95 4,6–5,1 ms prima e 2,6–2,8 ms dopo. Con le pose in memoria, p95 0,008–0,009 ms prima e 0,008 ms dopo per disegno. Nella scena 640×360 in Valle di Vela con Drago solare, movimento, scatto e attacchi, p95 CPU 0,5–0,6 ms prima e 0,5 ms dopo. I dati sono di questo PC. Restano da verificare hardware meno potente, GPU reale e altri scenari di durata.
 
+
+### World Visual Evolution — Fase 3
+
+- ✅ **Censimento**. Il catalogo runtime di `cf2d551` contiene 220 forme per 44 stirpi. Il [piano grafico](PIANO_GRAFICO.md#world-visual-evolution--fase-3) elenca i gruppi con i motivi di revisione. I 75 sprite delle originali e delle sei stirpi a piano dedicato sono protetti.
+- ✅ **Volatili**. Corvide, Arpia e Fenice hanno 15 piani di forma. Le ali articolano penne metalliche, piume con artigli e penne infuocate. Ogni ramo ha una propria evoluzione di sagoma. Tavole con nomi, animazioni, ritratti e due istanti della metamorfosi.
+- ✅ **Verifica del gruppo**. Edge confronta 540 pose, 15 ritratti, sei metamorfosi, 15 v7 e 221 voci grafiche estranee al gruppo, fra cui residenti e mostri. Riprodurre con `node tests/prova-browser-ascensioni.cjs PRIMA.html Reincarnation.html --species=raven,harpy,phoenix` e `node tests/scatti-creature.cjs PRIMA.html Reincarnation.html --ascension --after-label "FASE 3" --kinds raven,harpy,phoenix --out <cartella> --zoom 2`. Impostare `PW_CORE` esterno. Integrazione Node superata.
+- 🟡 **Seguito**. Naga e Leviatano, prova prestazionale del branch e salvataggi incrociati previsti al secondo gruppo.
 
 ### Medieval Fantasy Cities · Filoni e Calis
 

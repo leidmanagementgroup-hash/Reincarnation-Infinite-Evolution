@@ -46,6 +46,26 @@ La Fase 2 è integrata su `main` da `c6fa4fa`. Le tavole usano come riferimento 
 | Draconide d’ambra | Drago della fornace → Drago solare adulto, ali alte, collo lungo e soffio dorato | Drago di geode → Drago della geode antica, corpo basso e scaglie minerali | [Prima e dopo](tavole/world-visual-evolution-fase-2/drake-prima-dopo.png) |
 | Eclisse nascente | Astrale del vuoto → Eclisse compiuta, mezzaluna scura e nocciolo schermato | Seme dell’eternità → Entità primordiale, nucleo affusolato e orbite sovrapposte | [Prima e dopo](tavole/world-visual-evolution-fase-2/secret-prima-dopo.png) |
 
+## World Visual Evolution — Fase 3
+
+Censimento da `Game.races` nella build `cf2d551`, alimentata da `engine.js`, `expansion-species.js` e `continental-species.js`. Il gioco espone 44 stirpi × 5 forme distinte per nome all'interno di ogni stirpe, per **220 forme**. Il totale comprende una forma di base, due intermedie e due finali per ogni stirpe. Il lavoro procede per gruppi e conserva le forme con trattamento proprio.
+
+| Gruppo | Stirpi | Riscontro e stato |
+|---|---|---|
+| Originali | Slime, Goblin, Lupo, Elfo, Spirito, Vampiro, Demone, Draconide, Eclisse | 45 forme protette. Dettagli di ramo nelle prime forme e ascensioni della Fase 2. |
+| Piani dedicati | Scheletro, Orso, Viverna, Grifone, Fata, Elementale | 30 forme protette. Analisi della Fase 2 e confronto Canvas. |
+| Volatili | Corvide, Arpia, Fenice | 15 forme aggiornate. Il vecchio disegno condivideva ala, tronco e cresta. Corvide con penne di bronzo, Arpia con spalle e artigli prensili, Fenice con coda di brace e ventagli solari. |
+| Acquatici | Naga, Leviatano | 10 forme prioritarie. Il disegno a spira presta a entrambe le stirpi il busto, gli oggetti e gli stessi cristalli terminali. |
+| Bestie | Leporide, Volpe, Salamandra, Chimera | Masse e passi condivisi. Salvare orecchie, macchie e seconda testa dove già caratterizzano bene la forma. Riesaminare arti e rami superiori. |
+| Gusci | Testuggine, Scarabide | Carapace generico nei due rami. Separare zampa, elitra mobile e profilo del guscio. |
+| Artropodi | Aracnide, Mantide | Conservare il piano di base e verificare le forme che aggiungono solo cresta, lame o cristalli. |
+| Micelio e scrigni | Micòide, Mimico | Sagome di base riconoscibili. Verificare profilo, attacco e differenze fra rami. |
+| Aerei | Silfide, Genio | Corpo e ascensioni condivisi. Separare corrente d'aria e fumo della coppa. |
+| Bipedi dell'espansione | Coboldo, Orco, Gnomo, Fauno, Driade, Tritone, Troll, Golem, Yeti, Minotauro | Dettagli biologici già presenti. Revisionare prima i rami con arma, mantello e corona generici. |
+| Residenti | Umano, Nano | Ultimi. Separare forme giocabili e aspetto dei residenti verificando mercante, fabbro e sprite della popolazione. |
+
+[Tavola del Corvide](tavole/world-visual-evolution-fase-3/raven-prima-dopo.png) · [Tavola dell’Arpia](tavole/world-visual-evolution-fase-3/harpy-prima-dopo.png) · [Tavola della Fenice](tavole/world-visual-evolution-fase-3/phoenix-prima-dopo.png)
+
 ## Stato di approvazione (registrato 2026-11-21)
 
 - **Approvati dall'utente:** passo 1 (piazza, ponte, mercato: già realizzato nel commit `84c1ff4`, giudicato riuscito dalla revisione di Claude con confronto giorno/notte) e **passo 2 (luce e vegetazione)**.

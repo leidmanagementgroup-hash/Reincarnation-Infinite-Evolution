@@ -16,6 +16,7 @@ const opt = (name, fallback) => { const i = args.indexOf('--' + name); return i 
 const out = path.resolve(opt('out', path.join(process.env.TEMP || '.', 'scatti-creature')));
 const kinds = opt('kinds', 'skeleton,bear,wyvern').split(',').filter(Boolean);
 const zoom = Number(opt('zoom', '4')) || 4;
+const afterLabel = opt('after-label', 'FASE 2');
 const forms = opt('forms', '0,1,2,3,4').split(',').map(Number);
 const sheetMode = args.indexOf('--ascension');
 if (sheetMode >= 0) args.splice(sheetMode, 1);
@@ -58,7 +59,7 @@ const SHEET = ({ kind, zoom, forms }) => {
 };
 
 // Tavola leggibile anche fuori dal gioco, con i nomi presi dal catalogo della build.
-const ASCENSIONS = ({ kind, zoom, forms, label }) => {
+const ASCENSIONS = ({ kind, zoom, forms, label, afterLabel }) => {
   const race = Game.races.find(r => r.id === kind);
   if (!race) throw new Error('Stirpe sconosciuta: ' + kind);
   const cell = 56, foot = 50, pitch = cell * zoom + 6, first = 238, head = 72;
@@ -89,7 +90,7 @@ const ASCENSIONS = ({ kind, zoom, forms, label }) => {
     c.fillText(content,x,y);
   }
   block('#19212b',0,0,cv.width,cv.height);
-  const caption = label === 'prima' ? 'PRIMA · MAIN' : label === 'dopo' ? 'DOPO · FASE 2' : 'WORLD VISUAL EVOLUTION';
+  const caption = label === 'prima' ? 'PRIMA · MAIN' : label === 'dopo' ? 'DOPO · ' + afterLabel : 'WORLD VISUAL EVOLUTION';
   text(caption,20,24,12,'#e8be7c','700');
   text(race.name,20,52,25,'#f5ecd9','700');
   for (const [col,[name]] of shots.entries()) {
@@ -154,7 +155,7 @@ const COMPOSE = async ({ a, b }) => {
     await page.waitForFunction(() => window.ActorArt && window.Game);
     result[label] = {};
     for (const kind of kinds) {
-      const s = await page.evaluate(sheetMode >= 0 ? ASCENSIONS : SHEET, { kind, zoom, forms, label });
+      const s = await page.evaluate(sheetMode >= 0 ? ASCENSIONS : SHEET, { kind, zoom, forms, label, afterLabel });
       result[label][kind] = s;
       fs.writeFileSync(path.join(out, `${kind}-${label}.png`), Buffer.from(s.png.split(',')[1], 'base64'));
       const big = s.boxes.filter(b => b.w > (sheetMode >= 0 ? 48 : 44) || b.h > 44 || b.clipped);
