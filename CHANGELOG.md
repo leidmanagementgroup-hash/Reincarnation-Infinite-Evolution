@@ -13,6 +13,7 @@ Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGEN
 - Le due forme intermedie del Goblin recuperano la falce e i rovi già disegnati in `sprites.js`. Rimosso il disegno condiviso delle vecchie ascensioni (file: `expansion-art.js`).
 
 ### Documentazione
+- Commit `5dbbafc`.
 - Registrati catalogo, verifiche, prestazioni e stato del branch (file: `PROGRESS.md`, `GAME_DESIGN.md`, `ROADMAP.md`, `LEGGIMI.md`, `PIANO_GRAFICO.md`).
 
 ## [2026-11-29] Integra World Visual Evolution su main — Codex
