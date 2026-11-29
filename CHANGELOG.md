@@ -2,6 +2,11 @@
 
 Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGENTS.md` §6. Ogni voce indica l'agente (`Claude`, `Codex`, `Umano`).
 
+## [2026-11-29] Integra World Visual Evolution su main — Codex
+
+### Documentazione
+- Integrato `13a1b60` su `main` con avanzamento lineare da `661a97a`. Build riproducibile, suite di integrazione e 32 prove Edge su creature, mondo e identità della stirpe superate (file: `CHANGELOG.md`, `PROGRESS.md`, `ROADMAP.md`).
+
 ## [2026-11-29] Avvia World Visual Evolution — Codex
 
 ### Aggiunto

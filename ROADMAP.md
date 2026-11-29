@@ -61,7 +61,7 @@
 - [x] Santuario della Marea Muta, statue, pilastri, varchi e otto interni di Velaris: integrazione di Claude e Codex sul branch `claude/integrazione-santuario-interni`, unita a `main` il 2026-11-22 (`ae2b5c7`).
 - [x] Cripta delle Soglie con materiali per sala, arredi narrativi, bracieri e penombra propria (fase 4 A, branch `claude/world-art-fase4`, unita a `main` il 2026-11-22).
 - [x] Sprite dedicati per un campione di stirpi (Scheletro errante, Orso dei larici, Viverna di brina) e metodo riutilizzabile (fase 4 B, stesso branch).
-- [x] **World Visual Evolution · 1–2**. Grifone, Fata ed Elementale con cinque forme dedicate e riflessi in tutti i continenti. Collaudo su `codex/world-visual-evolution`. [Verifiche](PROGRESS.md#world-visual-evolution).
+- [x] **World Visual Evolution · 1–2**. Grifone, Fata ed Elementale con cinque forme dedicate e riflessi in tutti i continenti. Integrato su `main` con `13a1b60`. [Verifiche](PROGRESS.md#world-visual-evolution).
 - [ ] Completare la verifica visiva delle 44 stirpi. Sostituire le forme 3–4 condivise delle nove stirpi originali (`advancedLegacy`), le sagome provvisorie e le animazioni mancanti delle altre famiglie. Umano e Nano per ultimi, insieme alla verifica degli sprite dei residenti.
 - [ ] Arricchire foreste, montagne, deserti, fiumi, laghi e vegetazione. Mantenere pennelli e cache esistenti per ombre, luce e particelle per bioma.
 - [x] Effetti di combattimento per elemento, colpo forte, schivata, impatti, boss e trasformazioni (fase 4 C, `combat-fx.js` ed etichetta visiva `fxTag` in `engine.js`, stesso branch, unita a `main`).
