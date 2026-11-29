@@ -2,10 +2,15 @@
 
 Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGENTS.md` §6. Ogni voce indica l'agente (`Claude`, `Codex`, `Umano`).
 
+## [2026-11-29] Distingui Micòide e Mimico — Codex
+
+### Aggiunto
+- Otto evoluzioni. Micòide con lamelle, spore e ripiani di micelio. Mimico con ganasce, cerniere e due rami da baule animato. (file: `catalogue-art.js`, `Reincarnation.html`, `PIANO_GRAFICO.md`, `PROGRESS.md`, `tavole/world-visual-evolution-fase-3/`).
+
 ## [2026-11-29] Distingui Aracnide e Mantide — Codex
 
 ### Aggiunto
-- Otto evoluzioni. Aracnide con falcate a otto zampe e addomi da tessitura. Mantide con falci, ali, antenne e postura da predatrice. (file: `catalogue-art.js`, `Reincarnation.html`, `PIANO_GRAFICO.md`, `PROGRESS.md`, `tavole/world-visual-evolution-fase-3/`).
+- Commit `9bba622`. Otto evoluzioni. Aracnide con falcate a otto zampe e addomi da tessitura. Mantide con falci, ali, antenne e postura da predatrice. (file: `catalogue-art.js`, `Reincarnation.html`, `PIANO_GRAFICO.md`, `PROGRESS.md`, `tavole/world-visual-evolution-fase-3/`).
 
 ## [2026-11-29] Distingui Testuggine e Scarabide — Codex
 

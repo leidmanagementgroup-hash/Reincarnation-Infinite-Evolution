@@ -7824,6 +7824,69 @@ function drake(p, q) {
       });
     }
 
+    function fungus(p,q) {
+      const [d,m,l,h,e]=p, f=q.form, adult=f>=3;
+      const w=[0,11,9,17,13][f], x=q.side?3+q.reach:0, cap=[0,-21,-18,-25,-22][f]+q.crouch, lean=Math.min(5,x+q.flex);
+      for (const s of sides) {
+        const lift=s===1?q.a:q.b, root=s*(q.branch?7:4);
+        line(d,[s*2,-11,root,-6,root+s,-2-lift],3);
+        px(h,root,-2-lift,3,1);
+        if (q.branch) { line(l,[root,-8,root+s*3,-6,root+s*4,-3-lift]); px(e,root+s*4,-3-lift); }
+      }
+      poly(d,[-7,-4,-6,-10,x-6,cap+5,x+6,cap+5,7,-9,7,-5,3,-2,-4,-2]);
+      poly(l,[-5,-6,-4,-10,x-4,cap+6,x+4,cap+6,5,-9,4,-5,-3,-4]);
+      line(m,[x-4,cap+8,x-3,-13,0,-7]); px(h,2,-7,2);
+      if (!q.back) { eyes(x,-12+q.crouch,q.side,e); px(d,x,-8+q.crouch,2); }
+      function shelf(at,y,r) {
+        poly(d,[at-r,y+5,at-r+2,y,at-3,y-5,at+3,y-5,at+r-3,y-1,at+r,y+4,at+r-2,y+7,at-r+3,y+7]);
+        poly(m,[at-r+2,y+4,at-r+4,y,at-3,y-4,at+3,y-4,at+r-4,y,at+r-2,y+4,at+r-4,y+6,at-r+4,y+6]);
+        line(l,[at-r+3,y+3,at-3,y-3,at+3,y-3,at+r-5,y+1]);
+        for (let k=-r+4;k<r-3;k+=4) { px(h,at+k,y+1,2); px(l,at+k,y+5,1,2); }
+      }
+      if (q.branch && adult) {
+        shelf(-11,cap+4,6); shelf(10,cap-3-q.flex,7); line(d,[6,-10,9,cap+1],3);
+      }
+      shelf(lean,cap,w);
+      if (!q.branch && (adult || q.attack)) {
+        px(e,lean-w-1,cap+3+q.flex,1,2); spark(e,lean+w,cap+9-q.flex);
+      } else if (q.branch) line(h,[-5,-5,0,-3,5,-5]);
+    }
+
+    function mimic(p,q) {
+      const [d,m,l,h,e]=p, f=q.form, adult=f>=3, iron=!q.branch;
+      const w=[0,10,12,15,13][f], x=q.side?4:0, lean=q.side?2:0;
+      const jaw=-13-(q.attack?2+q.reach:q.flex), top=jaw-(adult?12:q.branch?9:7);
+      for (const s of sides) {
+        const lift=s===1?q.a:q.b, a=s*(w-4);
+        line(d,[a,-7,a+s,-4,a+s*2,-2-lift],3); px(h,a+s*2,-2-lift,3);
+      }
+      poly(d,[-w,-12,-w+3,-16,w-3,-16,w,-12,w,-3,w-2,0,-w+2,0,-w,-3]);
+      poly(m,[-w+2,-11,-w+4,-14,w-4,-14,w-2,-11,w-2,-3,-w+2,-3]);
+      if (q.side) poly(l,[4+lean,-14,w-2,-11,w-2,-4,4+lean,-6]);
+      line(l,[-w+3,-5,w-3,-5]); px(h,-w+3,-11,2,7); px(h,w-4,-11,2,7);
+      if (q.back) { line(h,[-w+3,-11,-w+4,-8,w-4,-8]); }
+      else {
+        px(ink,-w+3,jaw+3,w*2-5,Math.max(3,-jaw-7));
+        for (let a=-w+4;a<w-2;a+=4) px(ivory,a,jaw+4,2,2);
+        if (q.attack) line(l,[x,-9,x+4,-10,x+7+q.reach,-7],2);
+      }
+      poly(d,[-w,jaw+2,-w,top+4,-w+4,top, w-5,top,w,top+4,w,jaw+2,w-3,jaw+4,-w+3,jaw+4]);
+      poly(l,[-w+2,jaw+1,-w+2,top+4,-w+4,top+1,w-5,top+1,w-2,top+4,w-2,jaw+1]);
+      line(h,[-w+3,top+4,-w+5,top+2,w-5,top+2,w-3,top+4]);
+      if (!q.back) {
+        if (iron && adult) {
+          oval(d,x,top+6,5,4); oval(m,x,top+6,3,2);
+          line(h,[x-3,top+6,x+3,top+6]); px(e,x,top+4,1,5);
+        } else if (q.branch) {
+          poly(d,[x-3,top+2,x+3,top+2,x+5,top+6,x+3,top+9,x-4,top+9,x-6,top+5]);
+          oval(h,x,top+6,3,3); px(e,x-1,top+4,2);
+          if (adult) { line(h,[x-2,top+2,x-2,top-3,x,top-5,x+3,top-2,x+3,top+2]); px(e,x,top-4,2); }
+        } else { px(h,x-2,jaw-1,5,3); px(m,x,jaw,2); }
+      } else {
+        for (const a of [-w+4,w-5]) { px(h,a,jaw-1,3,3); px(d,a+1,jaw,1,2); }
+      }
+    }
+
     return {
       terrapin:{paint:terrapin,radius:12,floats:false,portraitTrim:1,elements:['water','water','water','ice','leaf'],colors:[
         ['#293e3e','#476b58','#78a46f','#bbcc87','#f7e9b0'],['#284354','#386a7b','#5b9b9d','#9adbd1','#eaefbf'],
@@ -7842,6 +7905,14 @@ function drake(p, q) {
       mantis:{paint:mantis,firstForm:1,radius:9,floats:false,portraitTrim:0,elements:[null,'quartz','leaf','quartz','leaf'],colors:[
         null,['#3d4745','#6e7861','#a8b295','#d6d9b3','#fff0c6'],['#3b4b44','#586c5e','#87a182','#b9c59a','#eef0c4'],
         ['#3c4547','#727d70','#b6c1a7','#e6eac8','#fff6d3'],['#394a4b','#5b756b','#86b4a0','#c1d9af','#f5f3cb']
+      ]},
+      fungus:{paint:fungus,firstForm:1,radius:10,floats:false,portraitTrim:0,elements:[null,'ember','leaf','ember','leaf'],colors:[
+        null,['#533245','#9b4b58','#cb776a','#efb084','#ffebba'],['#354b42','#647e53','#95a969','#c0c987','#f2ecba'],
+        ['#57323f','#a55257','#d17f61','#f1ad77','#fff0b9'],['#3a483c','#718058','#9eaa70','#c9d296','#f2f0c0']
+      ]},
+      mimic:{paint:mimic,firstForm:1,radius:11,floats:false,portraitTrim:0,elements:[null,'dust','star','dust','star'],colors:[
+        null,['#453645','#835548','#b67c57','#d8bc7e','#fff0bc'],['#513647','#945e5c','#bb8c63','#e6c284','#fff0c3'],
+        ['#353846','#606072','#8d9394','#c1beb0','#fff0bf'],['#523b4b','#8b626b','#b68877','#e8c28c','#fff4c7']
       ]}
     };
   });

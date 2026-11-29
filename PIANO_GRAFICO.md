@@ -59,7 +59,7 @@ Censimento da `Game.races` nella build `cf2d551`, alimentata da `engine.js`, `ex
 | Bestie | Leporide, Volpe, Salamandra, Chimera | 18 forme aggiornate. Il balzo del Leporide usa le zampe posteriori. La Volpe ha muso e coda riconoscibili in profilo. La Salamandra sviluppa una serpe di basalto o gorgiere da sorgente. La Chimera innesta una terza fauce o sviluppa un dorso di germogli. Conservate le basi di Leporide e Salamandra. |
 | Gusci | Testuggine, Scarabide | Dieci forme aggiornate. Carapaci fluviali con scuti e cunei di roccia, elitre articolate con mandibili, resina e tavolette. |
 | Artropodi | Aracnide, Mantide | Otto evoluzioni aggiornate. Aracnide con articolazioni e addomi diversi per ramo. Mantide con falci segmentate e ali fogliari. Conservate entrambe le basi. |
-| Micelio e scrigni | Micòide, Mimico | Sagome di base riconoscibili. Verificare profilo, attacco e differenze fra rami. |
+| Micelio e scrigni | Micòide, Mimico | Otto evoluzioni aggiornate. Lamelle e ripiani di micelio, cerniere mobili e rami da cassaforte o reliquiario. Conservati cappello e scrigno delle basi. |
 | Aerei | Silfide, Genio | Corpo e ascensioni condivisi. Separare corrente d'aria e fumo della coppa. |
 | Bipedi dell'espansione | Coboldo, Orco, Gnomo, Fauno, Driade, Tritone, Troll, Golem, Yeti, Minotauro | Dettagli biologici già presenti. Revisionare prima i rami con arma, mantello e corona generici. |
 | Residenti | Umano, Nano | Ultimi. Separare forme giocabili e aspetto dei residenti verificando mercante, fabbro e sprite della popolazione. |
@@ -71,6 +71,8 @@ Il gruppo delle bestie è confrontato con `c08eb3a`. [Tavola del Leporide](tavol
 Gusci · [Testuggine](tavole/world-visual-evolution-fase-3/terrapin-prima-dopo.png) · [Scarabide](tavole/world-visual-evolution-fase-3/scarabkin-prima-dopo.png)
 
 Artropodi · [Aracnide](tavole/world-visual-evolution-fase-3/spider-prima-dopo.png) · [Mantide](tavole/world-visual-evolution-fase-3/mantis-prima-dopo.png)
+
+Micelio e scrigni · [Micòide](tavole/world-visual-evolution-fase-3/fungus-prima-dopo.png) · [Mimico](tavole/world-visual-evolution-fase-3/mimic-prima-dopo.png)
 
 I tre gruppi coprono 43 forme aggiornate. Nei confronti dei residenti, Rava mantiene il disegno precedente anche quando evolve. Restano da riesaminare 100 forme delle altre 20 stirpi. Il censimento indica dove il disegno di base ha già identità propria.
 
