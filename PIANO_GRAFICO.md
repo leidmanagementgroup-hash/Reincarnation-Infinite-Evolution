@@ -32,7 +32,7 @@ Il riferimento è `main` `661a97a`. Si confrontano seme, ora, camera e forma. Lo
 
 ## World Visual Evolution — Fase 2
 
-Riferimento grafico `main` a `5ba4b3e`. Il catalogo deriva da `engine.js` e `expansion-species.js`. Ogni tavola mostra le cinque forme, tre viste, passo, scatto, attesa, attacco e metamorfosi alla stessa scala. L'assegnazione ai rami segue l'ordine del gioco.
+La Fase 2 è integrata su `main` da `c6fa4fa`. Le tavole usano come riferimento grafico `5ba4b3e`. Il catalogo deriva da `engine.js` e `expansion-species.js`. Ogni tavola mostra le cinque forme, tre viste, passo, scatto, attesa, attacco e metamorfosi alla stessa scala. L'assegnazione ai rami segue l'ordine del gioco.
 
 | Stirpe | Ramo d’assalto | Ramo di custodia | Tavola |
 |---|---|---|---|
