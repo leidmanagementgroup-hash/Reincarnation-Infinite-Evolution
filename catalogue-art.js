@@ -220,6 +220,68 @@
       }
     }
 
+    function sylph(p,q) {
+      const [d,m,l,h,e]=p, f=q.form, x=q.side?4+q.reach:0, y=-17-q.hover;
+      const fan=[8,12,14,18,20][f], lift=q.flex+(q.fast?2:0);
+      if (q.branch) {
+        for (const s of sides) local(q.side&&s===1?-5:0,y,s<0,() => {
+          poly(d,[2,-4,fan-4,-9-lift,fan,-12-lift,fan-2,-6-lift,fan-5,-4,fan-1,2,fan-7,0,fan-8,7,6,2,2,4]);
+          poly(l,[4,-3,fan-4,-7-lift,fan-1,-10-lift,fan-3,-6-lift,fan-7,-2,fan-2,1,fan-8,-1,fan-9,5,5,1]);
+          line(h,[5,-2,fan-6,-5-lift,fan-2,-8-lift]); px(e,fan-3,-8-lift);
+        });
+      } else {
+        const bend=q.side?-4:0, apex=f===3?-17:f===1?-12:-6;
+        poly(d,[bend-fan,y+8,bend-7,y+3,bend-7,y-2,bend+4,y-8,bend+fan,y+apex,bend+fan-1,y+apex+4,bend+9,y-3,bend+11,y+1,bend+6,y+6,bend-2,y+8,bend-7,y+12]);
+        poly(m,[bend-fan+3,y+7,bend-5,y+3,bend-5,y-1,bend+5,y-7,bend+fan-1,y+apex+1,bend+fan-2,y+apex+3,bend+5,y-2,bend+8,y+1,bend+5,y+4,bend-1,y+6]);
+        line(h,[bend-fan+4,y+7,bend-7,y+6,bend-1,y+4,bend+3,y+2,bend+2,y-1,bend+fan-3,y+apex+4]);
+        if (f===3) line(e,[bend-8,y-4,bend-6,y-7,bend+2,y-11,bend+3,y-13]);
+      }
+      local(x,y+q.crouch,false,() => {
+        poly(d,[-5,3,-7,-3,-6,-8,-3,-13,0,-13,5,-10,6,-4,4,2,1,5,-3,6]);
+        poly(m,[-4,3,-5,-3,-5,-7,-3,-11,0,-12,4,-10,5,-5,3,1,0,4,-3,4]);
+        poly(l,[-4,-6,-2,-9,1,-9,4,-7,3,-3,1,-1,-2,-1,-4,-3]);
+        if (!q.back) eyes(0,-5,q.side,e);
+        else line(m,[-2,-8,0,-6,3,-7]);
+        line(h,[-4,-9,-2,-12,1,-11,4,-9]); px(e,0,-11,2);
+        if (q.attack) line(e,[5,0,8+q.reach,-3,11+q.reach,-6]);
+      });
+    }
+
+    function djinn(p,q) {
+      const [d,m,l,h,e]=p, f=q.form, adult=f>=3, x=q.side?4+q.reach:0, y=-13-q.hover;
+      const cup=[7,10,9,13,11][f], drift=q.flex+q.stretch;
+      poly(d,[-cup,y+5,-cup+1,y+9,-5,y+12,5,y+12,cup-1,y+9,cup,y+5,cup-4,y+3,-cup+4,y+3]);
+      poly(m,[-cup+2,y+6,-cup+3,y+9,-4,y+11,4,y+11,cup-3,y+9,cup-2,y+6]);
+      line(h,[-cup+1,y+5,-cup+4,y+4,cup-4,y+4,cup-1,y+5]); px(e,0,y+9,3,1);
+      if (q.branch) {
+        poly(d,[-9,y+5,-10,y,-7,y-4,-3,y-4,-3,y-9,4,y-12,8,y-9,9,y-5,6,y-2,8,y+1,6,y+5]);
+        poly(l,[-7,y+4,-8,y,-6,y-3,-1,y-3,0,y-8,4,y-10,7,y-8,6,y-4,3,y-1,6,y+1,4,y+4]);
+        line(h,[-5,y+3,-4,y,1,y-2,2,y-5,5,y-7]);
+        if (adult) {
+          line(l,[-cup,y+1,-cup-3,y-2,-cup-3,y-6,-cup,y-9,-cup+3,y-7]);
+          line(h,[cup-4,y-7,cup,y-6,cup+2,y-3,cup,y+1,cup-3,y+2]); px(e,cup,y-6,2);
+        }
+      } else {
+        const shoulder=[9,13,9,17,11][f];
+        for (const s of sides) local(q.side&&s===1?-5:0,y,s<0,() => {
+          const reach=shoulder+(q.attack ? Math.min(3,q.reach) : 0);
+          poly(d,[2,-2,5,-11,reach-4,-10-drift,reach-1,-13-drift,reach+2,-8-drift,reach,-3,reach-3,0,7,-2,4,2]);
+          poly(m,[4,-3,6,-9,reach-4,-8-drift,reach-1,-11-drift,reach,-8-drift,reach-1,-4,reach-4,-2,7,-3]);
+          line(h,[7,-7,reach-4,-6-drift,reach-2,-9-drift]); px(e,reach-1,-9-drift);
+          if (adult) line(l,[reach-1,-6-drift,reach-3,-4,reach-6,-2]);
+        });
+        poly(d,[-6,y+5,-6,y-2,-4,y-8,5,y-8,6,y-1,5,y+3,2,y+5]); line(l,[-4,y-1,-2,y+2,2,y+4]);
+      }
+      local(x,y-12+q.crouch,false,() => {
+        const blaze=adult && !q.branch ? 12 : 8;
+        poly(d,[-6,1,-6,-4,-5,-8,-2,-blaze,1,-8,4,-blaze+2,6,-6,6,1,2,5,-3,5]);
+        poly(l,[-5,0,-5,-4,-2,-blaze+2,1,-6,4,-blaze+4,5,-5,5,1,1,4,-3,4]);
+        if (!q.back) {eyes(0,-3,q.side,e);px(m,-1,1,3);}
+        else line(m,[-3,-6,0,-4,2,-6]);
+        if (q.branch) {line(h,[-5,-6,-2,-8,2,-8,5,-6]);px(e,0,-8,2);}
+      });
+    }
+
     return {
       terrapin:{paint:terrapin,radius:12,floats:false,portraitTrim:1,elements:['water','water','water','ice','leaf'],colors:[
         ['#293e3e','#476b58','#78a46f','#bbcc87','#f7e9b0'],['#284354','#386a7b','#5b9b9d','#9adbd1','#eaefbf'],
@@ -246,6 +308,16 @@
       mimic:{paint:mimic,firstForm:1,radius:11,floats:false,portraitTrim:0,elements:[null,'dust','star','dust','star'],colors:[
         null,['#453645','#835548','#b67c57','#d8bc7e','#fff0bc'],['#513647','#945e5c','#bb8c63','#e6c284','#fff0c3'],
         ['#353846','#606072','#8d9394','#c1beb0','#fff0bf'],['#523b4b','#8b626b','#b68877','#e8c28c','#fff4c7']
+      ]},
+      sylph:{paint:sylph,radius:7,floats:true,portraitTrim:0,elements:['star','ice','star','ice','star'],colors:[
+        ['#354356','#627988','#8eb6b4','#c8e2cf','#f7f2ca'],['#344157','#576d93','#8fb4c7','#bedce1','#f6f4d5'],
+        ['#403a58','#75668d','#a3a3bb','#d2d2d1','#fff0d3'],['#303e58','#536c98','#87abc7','#c6e6e9','#eef9dd'],
+        ['#354754','#5b8995','#8bbfb8','#c6e7cd','#ffefc8']
+      ]},
+      djinn:{paint:djinn,radius:10,floats:true,portraitTrim:0,elements:['ember','ember','star','ember','star'],colors:[
+        ['#4d344a','#8d5267','#bd7883','#eab493','#fff0bd'],['#503145','#994754','#ce6d65','#f0a777','#fff1b5'],
+        ['#4c3c55','#8f667c','#bc929e','#ecc8a6','#fff0be'],['#523044','#a34b56','#df7666','#ffb774','#fff0ae'],
+        ['#453b57','#806884','#baa0af','#e4c8b0','#fff3cb']
       ]}
     };
   });

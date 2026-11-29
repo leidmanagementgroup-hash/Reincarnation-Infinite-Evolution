@@ -60,7 +60,7 @@ Censimento da `Game.races` nella build `cf2d551`, alimentata da `engine.js`, `ex
 | Gusci | Testuggine, Scarabide | Dieci forme aggiornate. Carapaci fluviali con scuti e cunei di roccia, elitre articolate con mandibili, resina e tavolette. |
 | Artropodi | Aracnide, Mantide | Otto evoluzioni aggiornate. Aracnide con articolazioni e addomi diversi per ramo. Mantide con falci segmentate e ali fogliari. Conservate entrambe le basi. |
 | Micelio e scrigni | Micòide, Mimico | Otto evoluzioni aggiornate. Lamelle e ripiani di micelio, cerniere mobili e rami da cassaforte o reliquiario. Conservati cappello e scrigno delle basi. |
-| Aerei | Silfide, Genio | Corpo e ascensioni condivisi. Separare corrente d'aria e fumo della coppa. |
+| Aerei | Silfide, Genio | Dieci forme aggiornate. La Silfide si sviluppa in nastri e correnti, il Genio in fumo, bracieri, coppe e sigilli. |
 | Bipedi dell'espansione | Coboldo, Orco, Gnomo, Fauno, Driade, Tritone, Troll, Golem, Yeti, Minotauro | Dettagli biologici già presenti. Revisionare prima i rami con arma, mantello e corona generici. |
 | Residenti | Umano, Nano | Ultimi. Separare forme giocabili e aspetto dei residenti verificando mercante, fabbro e sprite della popolazione. |
 
@@ -73,6 +73,8 @@ Gusci · [Testuggine](tavole/world-visual-evolution-fase-3/terrapin-prima-dopo.p
 Artropodi · [Aracnide](tavole/world-visual-evolution-fase-3/spider-prima-dopo.png) · [Mantide](tavole/world-visual-evolution-fase-3/mantis-prima-dopo.png)
 
 Micelio e scrigni · [Micòide](tavole/world-visual-evolution-fase-3/fungus-prima-dopo.png) · [Mimico](tavole/world-visual-evolution-fase-3/mimic-prima-dopo.png)
+
+Aerei · [Silfide](tavole/world-visual-evolution-fase-3/sylph-prima-dopo.png) · [Genio](tavole/world-visual-evolution-fase-3/djinn-prima-dopo.png)
 
 I tre gruppi coprono 43 forme aggiornate. Nei confronti dei residenti, Rava mantiene il disegno precedente anche quando evolve. Restano da riesaminare 100 forme delle altre 20 stirpi. Il censimento indica dove il disegno di base ha già identità propria.
 
