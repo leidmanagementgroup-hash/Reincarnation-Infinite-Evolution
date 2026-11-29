@@ -14,11 +14,13 @@
     terrapin:['#314c46','#658854','#9cad67','#d9db9a'],
     dryad:['#3d4d42','#627e56','#a4b969','#f4de94'],
     triton:['#2d4762','#487f9b','#72c2c0','#c8f5db'],
+    raven:['#292f4c','#4b5569','#879994','#f3cb80'],
     salamander:['#5d3651','#b35963','#e9896c','#ffd994'],
     scarabkin:['#45374e','#936946','#d6a956','#ffe2a0'],
     spider:['#2c3f5f','#596286','#8799ca','#bde9e4'],
     mimic:['#423044','#a26750','#c79461','#f7cb7c'],
     troll:['#363d3e','#667452','#94a264','#d9d19d'],
+    harpy:['#4b3d55','#997095','#c5a6c0','#ffe6bf'],
     golem:['#483945','#a06a5f','#d0957a','#f4cc9a'],
     frostkin:['#354760','#6089a4','#abd5d7','#e0f7ed'],
     sylph:['#38405b','#756995','#9fb9c7','#defad8'],
@@ -27,6 +29,7 @@
     minotaur:['#443641','#815648','#bf8861','#ffdf9a'],
     djinn:['#633d56','#a66488','#e299ad','#ffe0a6'],
     chimera:['#3d4e4e','#637b64','#afaa69','#edd994'],
+    phoenix:['#67394d','#bb645d','#f4a460','#ffeeac'],
     leviathan:['#333b67','#4a71a8','#79b8c5','#dfffe5'],
     ember:['#522e3d','#995256','#e98560','#ffd892'],
     scarab:['#493948','#956449','#cc9564','#f9d57d'],
@@ -336,6 +339,32 @@
     oval(c,p[0],f,-6,5,5);oval(c,p[2],f,-7,4,3);eyes(c,d,f,-7,2,p);
     if(ev){crest(c,p,-1,-18,ev,ev>2?6:4);if(ev>2){crystal(c,-6,-10,p,9,3);crystal(c,5,-9,p,8,3);}}
   }
+  // Questi piani restano disponibili ai residenti dopo la revisione delle forme giocabili.
+  function bird(c,k,p,d,step,ev){
+    const f=d==='right'?3:0, flap=step?3:0,extend=ev>2?5:0;
+    const fire=k==='phoenix';
+    for(const s of [-1,1]){
+      polygon(c,p[0],[s*3,-17,s*(9+extend),-20-flap,s*(16+extend),-22-flap,s*(14+extend),-15-flap,s*(10+extend),-12,s*7,-8,s*3,-12]);
+      polygon(c,p[1],[s*4,-16,s*(11+extend),-21-flap,s*(15+extend),-21-flap,s*(12+extend),-16,s*8,-11,s*5,-11]);
+      stroke(c,p[2],[s*7,-18-flap,s*(11+extend),-20-flap,s*(14+extend),-21-flap],2);
+      if(fire||ev>2){
+        stroke(c,p[3],[s*(8+extend),-14,s*(11+extend),-15,s*(15+extend),-19-flap]);
+        spark(c,p[2],s*(17+extend),-17-flap,1);
+      }
+    }
+    polygon(c,p[0],[-5,-12,5,-12,5,-6,3,-2,0,-4,-3,-1,-4,-6]);
+    polygon(c,p[1],[-2,-11,3,-11,3,-6,0,-3,-2,-6]);
+    if(fire){stroke(c,p[3],[-2,-10,-1,-6,-3,-3]);stroke(c,p[3],[1,-10,3,-7,3,-4]);}
+    oval(c,p[0],f,-12,6,7);oval(c,p[2],f,-13,4,5);
+    oval(c,p[0],f,-20,6,5);oval(c,k==='harpy'?p[3]:p[1],f,-20,5,4);
+    if(d!=='up'){
+      eyes(c,d,f,-21,2,p);
+      if(k!=='harpy')polygon(c,p[3],[f-2,-18,f+5,-19,f+7,-17,f+1,-15]);
+      else{box(c,p[0],f-5,-22,2,4);box(c,p[0],f+4,-22,2,4);box(c,p[1],f,-17,2);}
+    }
+    if(fire)stroke(c,p[3],[f-2,-23,f,-28,f+2,-24],2);
+    if(ev)crest(c,p,f,-24,ev,ev>2?6:4);
+  }
   function vapor(c,k,p,d,step,ev){
     const f=d==='right'?3:0,bob=step?1:0,fire=k==='ember';
     const wide=k==='djinn'?10:k==='shardling'?6:8;
@@ -496,11 +525,12 @@
     hare:beast,fox:beast,salamander:beast,chimera:beast,
     terrapin:shell,scarabkin:shell,scarab:shell,crawler:shell,
     fungus:stalk,mimic:stalk,spider:insect,mantis:insect,
+    raven:bird,harpy:bird,phoenix:bird,
     sylph:vapor,djinn:vapor,ember:vapor,wisp:vapor,shade:vapor,shardling:vapor,
     naga:serpent,leviathan:serpent
   };
   const bossPaint={kharun,syrava,asterion};
-  const floating=new Set(['sylph','djinn','ember','wisp','shade','shardling','asterion']);
+  const floating=new Set(['raven','harpy','phoenix','sylph','djinn','ember','wisp','shade','shardling','asterion']);
   const frames=new Map(), size=114, anchorX=57, anchorY=104;
   function frame(kind,dir,form,phase,step,hit,attack){
     const key=[kind,dir,form,phase,step,hit,attack].join('/');

@@ -577,7 +577,7 @@
     ctx.fillRect(x-7,y-left+1,Math.max(1,Math.round(14*p.hp/p.maxHp)),2);
   }
   function standing(ctx,n,at,t,active,p){
-    ActorArt.draw(ctx,n.race,at.x,at.y,{t,dir:active?.dir||'down',moving:active?.moving||false,attack:active?.swing>.07,evolution:n.evolution||0});
+    ActorArt.draw(ctx,n.race,at.x,at.y,{t,dir:active?.dir||'down',moving:active?.moving||false,attack:active?.swing>.07,evolution:n.evolution||0,resident:true});
     if(p)marker(ctx,at.x,at.y,30,p);
   }
   function actors(s,t=0){

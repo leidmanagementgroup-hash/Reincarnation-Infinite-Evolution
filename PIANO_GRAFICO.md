@@ -55,7 +55,7 @@ Censimento da `Game.races` nella build `cf2d551`, alimentata da `engine.js`, `ex
 | Originali | Slime, Goblin, Lupo, Elfo, Spirito, Vampiro, Demone, Draconide, Eclisse | 45 forme protette. Dettagli di ramo nelle prime forme e ascensioni della Fase 2. |
 | Piani dedicati | Scheletro, Orso, Viverna, Grifone, Fata, Elementale | 30 forme protette. Analisi della Fase 2 e confronto Canvas. |
 | Volatili | Corvide, Arpia, Fenice | 15 forme aggiornate. Il vecchio disegno condivideva ala, tronco e cresta. Corvide con penne di bronzo, Arpia con spalle e artigli prensili, Fenice con coda di brace e ventagli solari. |
-| Acquatici | Naga, Leviatano | 10 forme prioritarie. Il disegno a spira presta a entrambe le stirpi il busto, gli oggetti e gli stessi cristalli terminali. |
+| Acquatici | Naga, Leviatano | 10 forme aggiornate. Il Naga conserva la spira e sviluppa pinne, scuti e una stele. Il Leviatano nuota e cresce lungo i rami della cresta abissale e del dorso a cupola. |
 | Bestie | Leporide, Volpe, Salamandra, Chimera | Masse e passi condivisi. Salvare orecchie, macchie e seconda testa dove già caratterizzano bene la forma. Riesaminare arti e rami superiori. |
 | Gusci | Testuggine, Scarabide | Carapace generico nei due rami. Separare zampa, elitra mobile e profilo del guscio. |
 | Artropodi | Aracnide, Mantide | Conservare il piano di base e verificare le forme che aggiungono solo cresta, lame o cristalli. |
@@ -64,7 +64,9 @@ Censimento da `Game.races` nella build `cf2d551`, alimentata da `engine.js`, `ex
 | Bipedi dell'espansione | Coboldo, Orco, Gnomo, Fauno, Driade, Tritone, Troll, Golem, Yeti, Minotauro | Dettagli biologici già presenti. Revisionare prima i rami con arma, mantello e corona generici. |
 | Residenti | Umano, Nano | Ultimi. Separare forme giocabili e aspetto dei residenti verificando mercante, fabbro e sprite della popolazione. |
 
-[Tavola del Corvide](tavole/world-visual-evolution-fase-3/raven-prima-dopo.png) · [Tavola dell’Arpia](tavole/world-visual-evolution-fase-3/harpy-prima-dopo.png) · [Tavola della Fenice](tavole/world-visual-evolution-fase-3/phoenix-prima-dopo.png)
+[Tavola del Corvide](tavole/world-visual-evolution-fase-3/raven-prima-dopo.png) · [Tavola dell’Arpia](tavole/world-visual-evolution-fase-3/harpy-prima-dopo.png) · [Tavola della Fenice](tavole/world-visual-evolution-fase-3/phoenix-prima-dopo.png) · [Tavola del Naga](tavole/world-visual-evolution-fase-3/naga-prima-dopo.png) · [Tavola del Leviatano](tavole/world-visual-evolution-fase-3/leviathan-prima-dopo.png)
+
+I due gruppi coprono 25 forme. Nei confronti dei residenti, Rava mantiene il disegno precedente anche quando evolve. Le 120 forme degli altri 24 tipi sono ancora da riesaminare. Il censimento indica dove il disegno di base ha già identità propria.
 
 ## Stato di approvazione (registrato 2026-11-21)
 

@@ -63,7 +63,7 @@
 - [x] Sprite dedicati per un campione di stirpi (Scheletro errante, Orso dei larici, Viverna di brina) e metodo riutilizzabile (fase 4 B, stesso branch).
 - [x] **World Visual Evolution · 1–2**. Grifone, Fata ed Elementale con cinque forme dedicate e riflessi in tutti i continenti. Integrato su `main` con `13a1b60`. [Verifiche](PROGRESS.md#world-visual-evolution).
 - [x] **World Visual Evolution — Fase 2** su `main` da `c6fa4fa`. Diciotto ascensioni delle nove stirpi originali, forme intermedie del Goblin, ritratti e tavole prima/dopo. [Verifiche](PROGRESS.md#world-visual-evolution--fase-2).
-- [ ] **World Visual Evolution — Fase 3 · Complete Species Identity**. Censimento di 44 stirpi e 220 forme. Primo gruppo collaudato sul branch dedicato, Corvide, Arpia e Fenice. Prossimo gruppo Naga e Leviatano. Gli altri gruppi e il rinvio di Umano e Nano sono nel [piano grafico](PIANO_GRAFICO.md#world-visual-evolution--fase-3).
+- [ ] **World Visual Evolution — Fase 3 · Complete Species Identity**. Censimento di 44 stirpi e 220 forme. Due gruppi collaudati sul branch dedicato. Corvide, Arpia, Fenice, Naga e Leviatano per 25 forme. Prossimo gruppo, le bestie del disegno condiviso. Gli altri gruppi e il rinvio di Umano e Nano sono nel [piano grafico](PIANO_GRAFICO.md#world-visual-evolution--fase-3).
 - [ ] Arricchire foreste, montagne, deserti, fiumi, laghi e vegetazione. Mantenere pennelli e cache esistenti per ombre, luce e particelle per bioma.
 - [x] Effetti di combattimento per elemento, colpo forte, schivata, impatti, boss e trasformazioni (fase 4 C, `combat-fx.js` ed etichetta visiva `fxTag` in `engine.js`, stesso branch, unita a `main`).
 - [ ] Seguiti della fase C: elemento per singola tecnica dove il nome lo chiede più della stirpe; suono per elemento.

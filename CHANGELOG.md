@@ -2,11 +2,20 @@
 
 Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGENTS.md` §6. Ogni voce indica l'agente (`Claude`, `Codex`, `Umano`).
 
+## [2026-11-29] Dai un corpo distinto a Naga e Leviatano — Codex
+
+### Aggiunto
+- Dieci forme acquatiche. Naga con spire, scuti, pinne taglienti e stele. Leviatano con pinne, creste abissali o dorso a cupola. Ritratti e due tavole comparative (file: `species-art.js`, `Reincarnation.html`, `tavole/world-visual-evolution-fase-3/`).
+- In scena e nei ritratti, i residenti mantengono la resa precedente dei cinque tipi aggiornati (file: `ascension-art.js`, `expansion-art.js`, `society.js`, `npc-conflicts.js`, `urban-life.js`, `urban-districts.js`, `panels.js`, `interface.js`).
+
+### Documentazione
+- Aggiornati catalogo, verifiche, benchmark e prossimo gruppo (file: `PIANO_GRAFICO.md`, `PROGRESS.md`, `ROADMAP.md`, `GAME_DESIGN.md`). Ripetibilità del collaudo e tutela dello sprite di Rava in `tests/prova-browser-ascensioni.cjs`.
+
 ## [2026-11-29] Distingui Corvide, Arpia e Fenice — Codex
 
 ### Aggiunto
 - Avviata la Fase 3, Complete Species Identity. Censite 44 stirpi e 220 forme dal catalogo del gioco. Nuovi piani corporei e 15 forme volatili, con ritratti e due rami leggibili a scala di gioco. Una cache e gli stessi ingressi Canvas della Fase 2 servono anche le cinque forme di ciascuna stirpe aggiornata (file: `species-art.js`, `ascension-art.js`, `expansion-art.js`, `build.py`, `Reincarnation.html`).
-- Tre tavole prima/dopo e collaudo per gruppo con `--species` (file: `tavole/world-visual-evolution-fase-3/`, `tests/scatti-creature.cjs`, `tests/prova-browser-ascensioni.cjs`). Censimento e passaggio di consegne nei documenti principali.
+- Commit `d43fa92`. Tre tavole prima/dopo e collaudo per gruppo con `--species` (file: `tavole/world-visual-evolution-fase-3/`, `tests/scatti-creature.cjs`, `tests/prova-browser-ascensioni.cjs`). Censimento e passaggio di consegne nei documenti principali.
 
 ## [2026-11-29] Integra la Fase 2 di World Visual Evolution — Codex
 

@@ -431,7 +431,7 @@
             }
             progress-=d;
           }
-          list.push({...p,draw:c=>ActorArt.draw(c,worker.skin,p.x,p.y,{dir,moving,t:t+i*.27})});
+          list.push({...p,draw:c=>ActorArt.draw(c,worker.skin,p.x,p.y,{dir,moving,t:t+i*.27,resident:true})});
         }
         return list;
       };
@@ -588,7 +588,7 @@
       if(s.region===id)return create(id,s.seed).actors(s,t);
       const map=create(s.region,s.seed),kind=roomKind(s.region);
       if(kind==='house'||kind==='store'||kind==='shop'&&window.Calendar&&!Calendar.view(s.calendar,s.time,s.region).shopOpen)return [];
-      return map.npcLocations.map((o,i)=>({x:o.x,y:o.y,draw:c=>ActorArt.draw(c,o.race,o.x,o.y,{dir:'down',t:t+i*.2})}));
+      return map.npcLocations.map((o,i)=>({x:o.x,y:o.y,draw:c=>ActorArt.draw(c,o.race,o.x,o.y,{dir:'down',t:t+i*.2,resident:true})}));
     }
     return {id,origin,market,palette,enter,regions,roomKind,route,use,actors,guide,buildMap,mark:profile.entrance.mark,
       ...(profile.junctions?{districtAt:s=>create(id,s.seed).layout.districtAt(s.player.x,s.player.y)}:{})};

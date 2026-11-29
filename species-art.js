@@ -1,7 +1,7 @@
 /* Piani corporei della Fase 3. Coordinate intere relative al punto d'appoggio. */
 (() => {
   'use strict';
-  window.ActorArt.extendSpecies(({px,line,poly,oval,local,spark,facet,eyes,ink,ivory}) => {
+  window.ActorArt.extendSpecies(({px,line,poly,oval,local,spark,eyes,ink,ivory}) => {
     function raven(p,q) {
       const [d,m,l,h,e] = p, f = q.form, adult = f >= 3;
       const x = q.side ? 5 + q.reach : 0, y = -17 - q.hover, reach = [8,12,11,19,16][f];
@@ -131,6 +131,136 @@
       });
     }
 
+    function naga(p,q) {
+      const [d,m,l,h,e] = p, f = q.form, adult = f >= 3;
+      const tailX = q.side ? -4 : 0, wave = q.flex + q.stretch, x = q.side ? 5+q.reach : 0;
+      const y = [ -20,-24,-23,-29,-27 ][f] + q.crouch;
+      // Spire pesanti. Il profilo allunga la coda e la vista posteriore mette in mostra gli scuti.
+      const tail = q.side
+        ? [tailX+5,-12,tailX+5,-7,tailX,-4,tailX-8,-4,tailX-12,-7,tailX-16,-6-wave,tailX-16,-2-wave,tailX-10,0,tailX+2,0,tailX+8,-4,tailX+10,-8]
+        : [0,-13,6,-12,9+wave,-9,9+wave,-4,6,0,-8,0,-13,-4,-12,-9,-8,-10,-7,-7,-9,-5,-5,-4,3,-4,4,-6,0,-8];
+      poly(d,tail);
+      if (q.side) {
+        line(m,[tailX+6,-10,tailX+5,-6,tailX,-3,tailX-9,-3,tailX-14,-5-wave],2);
+        line(h,[tailX+4,-6,tailX+1,-4,tailX-6,-4,tailX-9,-5]);
+      } else {
+        line(m,[-10,-6,-9,-3,-5,-2,5,-2,8+wave,-5,8+wave,-7,5,-9,1,-11],2);
+        line(h,[-8,-4,-4,-3,4,-3,7,-5]);
+      }
+      if (adult) {
+        line(q.branch?l:h,q.side ? [-13,-3,-8,-1,0,-1,6,-3,9,-6] : [-11,-3,-6,-1,5,-1,9,-3,10+wave,-6]);
+        for (const n of [-7,-4,-1,2,5]) px(l,n,-3-(n%2),2,1);
+      }
+
+      const joint = q.side ? tailX+7 : 2;
+      line(d,[x-2,y+9,x-2,-13,joint-1,-9],5);
+      line(m,[x-1,y+10,x-1,-13,joint,-10],2);
+      px(l,joint,-11,2,1);
+      const hood = [5,9,7,13,11][f], brow = q.branch ? 8 : 3;
+      local(x,y,false,() => {
+        poly(d,[-4,-4,3,-4,6,0,6,7,4,13,1,15,-4,13,-6,9,-5,4,-7,0]);
+        poly(m,[-3,-2,3,-2,5,1,5,6,3,12,0,14,-3,12,-4,8,-4,3]);
+        if (q.back) {
+          line(l,[0,-2,-1,2,1,5,0,8,1,12],2);
+          px(h,-1,5,1,2);
+        } else for (let n = 3; n < 13; n += 3) px(n === 6 ? h : l,-2,n,5,1);
+        if (q.branch) {
+          const arm = q.side?5:-6, relief = q.reach>2 ? -2 : 0;
+          poly('#554e55',[arm-3,-1+relief,arm+3,-2+relief,arm+5,0+relief,arm+4,6,arm+1,10,arm-3,8]);
+          poly('#938c77',[arm-2,-1+relief,arm+2,-1+relief,arm+3,1+relief,arm+2,6,arm,8,arm-2,7]);
+          line(h,[arm-1,1+relief,arm+1,1+relief,arm,3,arm+2,3,arm,5]); px(e,arm,2+relief);
+          if (adult) line(e,[arm-2,6,arm,7,arm+2,5]);
+        } else if (f) {
+          const arm = 5+q.reach;
+          line(d,[1,2,arm,3,arm+2,0,arm+2,-3],2); line(h,[arm+1,1,arm+3,-1,arm+2,-4]);
+        }
+        for (const s of (q.side ? [-1] : [-1,1])) local(0,0,s<0,() => {
+          if (q.branch) {
+            poly(d,[3,-3,4,-brow,hood-2,-brow-2,hood,-brow,hood-1,1,5,3]);
+            poly(l,[4,-3,5,-brow+1,hood-2,-brow-1,hood-1,-brow,hood-2,0,5,1]);
+            line(h,[6,-brow+1,hood-2,-brow,hood-3,0]);
+            if (adult) { px(e,hood-3,-5,2,1); px(m,hood-3,-3,1,2); }
+          } else {
+            poly(d,[3,-5,hood-1,-7,hood,-4,hood-2,0,hood-4,0,hood-5,4,2,3]);
+            poly(l,[3,-4,hood-1,-6,hood-1,-3,hood-4,0,hood-5,2,3,2]);
+            line(h,[4,-3,hood-1,-5,hood-2,-2]);
+            if (adult) line(h,[8,-6,10,-9,12,-9]);
+          }
+        });
+        poly(d,[-5,0,-5,-4,-1,-7,3,-6,5,-4,q.side?7:5,0,4,3,0,4,-3,2]);
+        poly(l,[-4,-1,-3,-4,-1,-6,3,-5,4,-2,4,1,1,3,-2,2]);
+        if (q.back) line(m,[-3,-4,-2,-2,-3,0,0,2,2,1]);
+        else {
+          eyes(0,-2,q.side,e); px(d,1,1,3);
+          if (q.attack && !q.branch) { px(e,q.side?6:3,1,2,1); px(ivory,q.side?6:3,2); }
+        }
+      });
+    }
+
+    function leviathan(p,q) {
+      const [d,m,l,h,e] = p, f = q.form, adult = f >= 3;
+      const y = -16-q.hover, x = q.side ? 8+q.reach : 0;
+      const tailX = q.side ? -13-q.stretch : -8;
+      const wide = [10,13,12,15,16][f], tide = q.flex+q.stretch;
+      poly(d,[tailX+8,y+9,tailX+3,y+9,tailX-1,y+6,tailX-4,y+4,tailX-7,y-1-tide,tailX-3,y-1-tide,tailX-1,y-4-tide,tailX+1,y+3,tailX+5,y+4,tailX+10,y+5]);
+      line(m,[tailX-5,y-tide,tailX-2,y+3,tailX+2,y+6,tailX+8,y+7],2);
+      line(h,[tailX-4,y-tide,tailX-2,y+1,tailX+1,y+3]);
+      // Pinne basse sulla risacca, frange ascendenti nel ramo abissale.
+      for (const s of (q.side ? [-1,1] : [1,-1])) local(q.side&&s===1?-5:0,y,s<0,() => {
+        if (q.branch) {
+          poly(d,[3,2,7,1,wide+3,3+tide,wide+1,8,wide-3,10,6,8]);
+          poly(m,[5,3,8,2,wide+2,4+tide,wide,7,wide-4,8,7,7]);
+          line(l,[7,3,wide-3,4,wide+1,5+tide]); line(h,[wide-4,7,wide-1,6]);
+        } else {
+          const tip = f ? -4-q.reach-tide : -2-tide;
+          poly(d,[3,3,7,0,wide-2,tip-2,wide+2,tip,wide,tip+6,wide-3,tip+7,6,9]);
+          poly(m,[6,3,8,0,wide-2,tip-1,wide,tip,wide-2,tip+4,wide-4,tip+7,7,7]);
+          line(l,[8,2,wide-3,tip,wide-1,tip]); if (adult) line(h,[wide-1,tip+2,wide-4,tip+6]);
+        }
+      });
+      const crown = q.branch ? [4,4,12,4,16][f] : [6,9,6,14,6][f];
+      if (q.branch) {
+        poly(d,[-12,y+3,-11,y-4,-6,y-crown+3,-1,y-crown-1,5,y-crown,10,y-7,13,y,13,y+5,8,y+9,-7,y+9]);
+        poly(m,[-10,y+3,-9,y-4,-5,y-crown+4,0,y-crown,5,y-crown+1,9,y-6,11,y,10,y+5,6,y+8,-6,y+7]);
+        poly(l,[-8,y-4,-3,y-crown+2,2,y-crown+1,6,y-crown+4,6,y-4,2,y,0,y-3,-5,y-1]);
+        line(h,[-7,y-4,-3,y-crown+3,1,y-crown+2,5,y-crown+4]);
+        if (adult) {
+          line(h,[-7,y-2,-3,y-4,0,y-3,1,y+2,5,y,8,y+1]);
+          line(m,[-6,y-8,-4,y-5,-3,y-4]); line(m,[1,y-crown+3,3,y-9,6,y-6]);
+          px(e,1,y-crown+2,2,1);
+        }
+      } else {
+        poly(d,[-13,y+3,-13,y-2,-7,y-5,-4,y-crown,-2,y-crown-2,1,y-crown+3,6,y-9,8,y-4,12,y+1,12,y+7,3,y+10,-9,y+8]);
+        poly(m,[-11,y+2,-10,y-2,-6,y-4,-4,y-crown+2,-2,y-crown,1,y-crown+5,5,y-7,7,y-3,10,y+1,10,y+5,2,y+8,-7,y+7]);
+        line(l,[-9,y-1,-6,y-3,-3,y-crown+2,-2,y-crown+1,0,y-crown+5]);
+        if (adult) {
+          line(h,[-2,y-crown,0,y-crown+5,3,y-7,6,y-8]);
+          for (const [dx,dy] of [[-8,0],[-4,1],[-5,4],[-2,4],[1,6]]) px(l,dx,y+dy,2,1);
+        }
+      }
+      local(x,y+q.crouch,false,() => {
+        const muzzle = q.side ? 7 : 5, back = q.back;
+        poly(d,[-7,-3,-5,-6,2,-6,6,-3,muzzle+1,0,muzzle+1,4,muzzle-2,6,-4,6,-7,3]);
+        poly(l,[-5,-2,-3,-5,2,-5,5,-2,muzzle,0,muzzle,3,muzzle-3,5,-3,5,-5,3]);
+        if (back) {
+          line(h,[-3,-4,0,-5,3,-3,4,1]); line(m,[-4,2,1,4,4,3]);
+        } else {
+          eyes(1,0,q.side,e); line(d,[0,4,muzzle-2,4,muzzle,3]);
+          if (f === 3) {
+            line(ink,[-4,2,-2,3,muzzle-1,3,muzzle+1,2]);
+            for (const a of [-2,1,4]) px(e,a,3,1,q.attack ? 2 : 1);
+            px(h,muzzle-1,0,2,1);
+          }
+          for (const a of q.side ? [-4,-3,-2] : [-4,5]) px(h,a,1,1,2);
+          if (q.attack && !q.branch) { px(ink,muzzle-3,3,4,2); px(ivory,muzzle-1,3); }
+        }
+      });
+      if (q.attack && q.branch) {
+        const dx = q.side ? 13+q.reach : 8;
+        line(l,[dx-2,y+4,dx+1,y+2,dx+2,y]); px(e,dx,y+1,2,1);
+      }
+    }
+
     return {
       raven:{paint:raven,radius:8,floats:true,portraitTrim:3,elements:['shade','quartz','star','quartz','star'],colors:[
         ['#282b3d','#4b5166','#768080','#b4926d','#f9dd9a'],['#342d45','#65526a','#a28273','#cba36d','#fff0b0'],
@@ -146,6 +276,16 @@
         ['#582e40','#a75048','#de9055','#f8bd67','#ffe6ab'],['#632e3f','#ae453d','#ef824e','#ffc364','#fff2b4'],
         ['#53364b','#9c5d73','#e5a493','#f2c493','#fff0c7'],['#63303e','#af4a3c','#ed814a','#ffd36d','#fff4b7'],
         ['#533751','#a46679','#dda299','#f5d1ab','#fff5ce']
+      ]},
+      naga:{paint:naga,radius:12,floats:false,portraitTrim:2,elements:['water','water','quartz','water','quartz'],colors:[
+        ['#283c40','#41695d','#79a88d','#b4ca90','#eef3bc'],['#253e42','#366c5c','#72ab8c','#bbdc9d','#eff9c5'],
+        ['#394344','#576f5b','#91a17f','#c4c39a','#f3efc5'],['#253c49','#317966','#71bfa6','#b4e2a1','#f5fbb2'],
+        ['#35474a','#607d71','#9db4a6','#c9cdae','#f0efc7']
+      ]},
+      leviathan:{paint:leviathan,radius:13,floats:true,portraitTrim:0,elements:['water','shade','water','shade','water'],colors:[
+        ['#2c344d','#49567a','#6e97b6','#a5c8d7','#e6f3e0'],['#2e304f','#444b7a','#6573ac','#a1a7dc','#f0e3b4'],
+        ['#263f54','#446883','#76a8bc','#a9d3d8','#e3f7df'],['#292a43','#3e456b','#6565a4','#a29fd6','#f1e6c1'],
+        ['#2b455c','#567897','#8eb7c6','#baebdc','#f2f4ce']
       ]}
     };
   });

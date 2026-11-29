@@ -622,9 +622,14 @@ function drake(p, q) {
     if (!calm && (action === 'run' || (index === 1 && action !== 'walk'))) motes(c,plan,form,x,y,dir,action,index);
   }
 
+  function planFor(kind, opts) {
+    const plan = plans.get(kind);
+    return opts.resident && plan?.firstForm === 0 ? undefined : plan;
+  }
+
   function draw(c,kind,x,y,opts={}) {
     const morph = opts.morph, form = Number(opts.evolution) || 0;
-    const plan = plans.get(kind);
+    const plan = planFor(kind,opts);
     if (!morph || !plan) {
       drawForm(c,kind,plan,x,y,opts,form);
       return;
@@ -655,7 +660,7 @@ function drake(p, q) {
   const portraits = new Map();
   function portrait(c,kind,x,y,size,opts={}) {
     const form = Number(opts.evolution) || 0;
-    const plan = plans.get(kind);
+    const plan = planFor(kind,opts);
     if (!hasArt(plan,form)) return base.portrait(c,kind,x,y,size,opts);
     const key = kind+'/'+form;
     let card = portraits.get(key);

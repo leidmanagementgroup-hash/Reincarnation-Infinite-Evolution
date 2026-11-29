@@ -211,8 +211,8 @@
   }
   function actors(s,t){
     const items=activeEntries(s).filter(a=>!window.Conflicts?.takesOver(s,a.id)).map(a=>({x:a.location.x,y:a.location.y,draw:c=>{
-      if(a.adult)ActorArt.draw(c,a.race,a.location.x,a.location.y,{t,dir:a.location.dir||'down',moving:a.location.moving,evolution:a.evolution});
-      else{c.save();c.translate(a.location.x,a.location.y);c.scale(.78,.78);ActorArt.draw(c,a.race,0,0,{t,dir:'down'});c.restore();}
+      if(a.adult)ActorArt.draw(c,a.race,a.location.x,a.location.y,{t,dir:a.location.dir||'down',moving:a.location.moving,evolution:a.evolution,resident:true});
+      else{c.save();c.translate(a.location.x,a.location.y);c.scale(.78,.78);ActorArt.draw(c,a.race,0,0,{t,dir:'down',resident:true});c.restore();}
       c.fillStyle='#e0c789';c.fillRect(a.location.x-1,a.location.y-27,3,3);
     }}));
     const town=s.society.towns[s.region],site=World.regions[s.region]?.settlement;

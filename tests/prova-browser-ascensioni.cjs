@@ -36,7 +36,7 @@ function sample({ kinds, allForms, saves, updated }) {
     }
     return { hash, mask, width: right - left + 1, height: bottom - top + 1, bottom };
   }
-  const samples = {}, fixtures = {};
+  const samples = {}, fixtures = {}, residents = {};
   const art = (kind, form, dir, opt) => pixel(() => ActorArt.draw(ctx, kind, 32, 54, { dir, evolution: form, ...opt }));
   const catalogue = Game.races.map(r => ({
     id:r.id, names:[r.name,...r.forms.map(f => f.name),...r.forms.map(f => f.next.name)]
@@ -53,6 +53,10 @@ function sample({ kinds, allForms, saves, updated }) {
         portrait: pixel(() => ActorArt.portrait(ctx, kind, 4, 4, 56, { evolution: form })).hash
       };
       if (!kinds.includes(kind)) continue;
+      if (allForms && (!saves || updated)) residents[key] = {
+        sprites: ['down','up','right','left'].map(dir => opts.map(opt => art(kind,form,dir,{...opt,resident:true}).hash)),
+        portrait: pixel(() => ActorArt.portrait(ctx,kind,4,4,56,{evolution:form,resident:true})).hash
+      };
       if (!saves) {
         const random = Math.random;
         Math.random = () => .00045;
@@ -105,11 +109,29 @@ function sample({ kinds, allForms, saves, updated }) {
       transition[kind + '/' + form] = { stage: p.evolutionStage, morph, first, middle, last };
     }
   }
-  return { samples, fixtures, transition, catalogue };
+  const rava = [];
+  if (allForms && (!saves || updated)) {
+    const state = Game.s, region = 'root-sanctuary', id = region + '-0';
+    if (!World.setRegion(region,state.seed)) throw new Error('Santuario delle Radici');
+    state.region = region;
+    for (const training of [0,18,30]) {
+      state.society.people[id].training = training;
+      const at = Society.entry(state,id).location;
+      const actor = Society.actors(state,0).find(a => a.x === at.x && a.y === at.y);
+      if (!actor) throw new Error('Rava assente');
+      rava.push(pixel(() => {
+        ctx.save();
+        ctx.translate(32-at.x,54-at.y);
+        actor.draw(ctx);
+        ctx.restore();
+      }).hash);
+    }
+  }
+  return { samples, fixtures, transition, catalogue, residents, rava };
 }
 
 // Misura la rasterizzazione a freddo, le pose in cache e il giro reale di disegno del mondo.
-async function measure({ kinds, allForms }) {
+async function measure({ kinds, allForms, sceneKind }) {
   Game.onEvent = null;
   const rng = Math.random;
   Math.random = () => .00045;
@@ -144,7 +166,7 @@ async function measure({ kinds, allForms }) {
   }
 
   const s = Game.s, p = s.player;
-  Object.assign(p,{race:allForms ? kinds.at(-1) : 'drake',form:0,evolutionStage:2});
+  Object.assign(p,{race:sceneKind,form:0,evolutionStage:2});
   p.growth = Growth.create(Game.races.find(r => r.id === p.race),s.seed,p);
   const cam = {x:Math.round(Math.max(0,p.x-320)),y:Math.round(Math.max(0,p.y-180)),w:640,h:360};
   const raf = [], work = [];
@@ -165,7 +187,7 @@ async function measure({ kinds, allForms }) {
     if (i >= 30) { raf.push(ts-prev); work.push(performance.now()-start); }
     prev = ts;
   }
-  return { coldMs:measures(cold), warmMsPerActor:measures(warm), rafMs:measures(raf), sceneMs:measures(work) };
+  return { scene:sceneKind, coldMs:measures(cold), warmMsPerActor:measures(warm), rafMs:measures(raf), sceneMs:measures(work) };
 }
 
 
@@ -179,7 +201,8 @@ async function measure({ kinds, allForms }) {
       const samples = [[],[]];
       for (const i of [0,1,1,0]) {
         await page.goto(urls[i]);
-        samples[i].push(await page.evaluate(measure,{ kinds, allForms }));
+        const sceneKind = allForms ? (samples[i].length === 0 ? kinds[0] : kinds.at(-1)) : 'drake';
+        samples[i].push(await page.evaluate(measure,{ kinds, allForms, sceneKind }));
       }
       assert.deepEqual(errors, [], 'Console Edge nel benchmark');
       console.log(JSON.stringify({ prima:samples[0],dopo:samples[1] },null,2));
@@ -191,6 +214,8 @@ async function measure({ kinds, allForms }) {
     await page.goto(urls[1]);
     const after = await page.evaluate(sample, { kinds, allForms, saves: base.fixtures, updated: true });
     assert.deepEqual(after.catalogue, base.catalogue, 'Catalogo delle stirpi e delle forme');
+    assert.deepEqual(after.residents, base.residents, 'Aspetto e ritratti dei residenti');
+    assert.deepEqual(after.rava, base.rava, 'Rava nella scena del Santuario');
     assert.deepEqual(after.fixtures, original.fixtures, 'Posizioni, statistiche e forme dai salvataggi v7');
     let poses = 0, kept = 0;
     for (const [key, before] of Object.entries(base.samples)) {
@@ -248,6 +273,7 @@ async function measure({ kinds, allForms }) {
     assert.ok(reduced, 'Metamorfosi e attesa con movimento ridotto');
     assert.deepEqual(errors, [], 'Console Edge');
     console.log('Catalogo: %d stirpi, %d forme giocabili.', after.catalogue.length, after.catalogue.reduce((n,r) => n+r.names.length,0));
+    if (allForms) console.log('Residenti: %d forme e ritratti identici.',Object.keys(after.residents).length);
     console.log('OK: %d pose, %d voci del renderer immutate, %d v7, %d metamorfosi, movimento ridotto e console pulita.',
       poses,kept,Object.keys(base.fixtures).length,Object.keys(after.transition).length);
   } finally {

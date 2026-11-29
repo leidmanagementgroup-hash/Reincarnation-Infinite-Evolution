@@ -680,7 +680,7 @@
   function actors(s,t=0){
     return localActors(s).map(({p,point,status})=>{
       return {x:point.x,y:point.y,draw:ctx=>ActorArt.draw(ctx,p.skin,point.x,point.y,
-        {t:t+(p.planBias%15)*.13,dir:status.dir||'down',moving:status.moving})};
+        {resident:true,t:t+(p.planBias%15)*.13,dir:status.dir||'down',moving:status.moving})};
     });
   }
   function use(s,id){

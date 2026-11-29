@@ -31,7 +31,7 @@
     root.querySelectorAll('canvas[data-art]').forEach(c=>{
       const g=c.getContext('2d'),w=c.width;
       g.clearRect(0,0,w,c.height);g.imageSmoothingEnabled=false;
-      if(c.dataset.art==='portrait')ActorArt.portrait(g,c.dataset.kind,0,0,w,{evolution:Number(c.dataset.evo||0)});
+      if(c.dataset.art==='portrait')ActorArt.portrait(g,c.dataset.kind,0,0,w,{evolution:Number(c.dataset.evo||0),resident:c.dataset.resident==='true'});
       else ActorArt.icon(g,c.dataset.kind,0,0,w);
     });
   }

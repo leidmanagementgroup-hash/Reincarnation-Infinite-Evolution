@@ -59,8 +59,8 @@
     return h(who.name+' ricorda')+who.episodes.map(e=>row('Giorno '+e.day,(e.bad?'⚠ ':'')+e.text+(e.source==='witness'?' (l’ha visto di persona)':e.source==='rumor'?' (per sentito dire)':''))).join('');
   }
   function cmd(label,action,value='',off=false,style='') {return '<button class="btn '+style+'" data-cmd="'+esc(action)+'" data-value="'+esc(typeof value==='object'?JSON.stringify(value):value)+'"'+disabled(off)+'>'+esc(label)+'</button>';}
-  const picture=(kind,n=64,evo=0)=>'<canvas data-art="portrait" data-kind="'+esc(kind)+'" data-evo="'+evo+'" width="'+n+'" height="'+n+'"></canvas>';
-  const portrait=(kind,n=64,evo=0)=>'<div class="portraitCell">'+picture(kind,n,evo)+'</div>';
+  const picture=(kind,n=64,evo=0,resident=false)=>'<canvas data-art="portrait" data-kind="'+esc(kind)+'" data-evo="'+evo+'"'+(resident?' data-resident="true"':'')+' width="'+n+'" height="'+n+'"></canvas>';
+  const portrait=(kind,n=64,evo=0,resident=false)=>'<div class="portraitCell">'+picture(kind,n,evo,resident)+'</div>';
   const icon=(kind)=>'<canvas class="itemArt" width="32" height="32" data-art="icon" data-kind="'+esc(kind)+'"></canvas>';
   const stat=(name,val)=>'<div class="stat"><small>'+esc(name)+'</small><b>'+esc(val)+'</b></div>';
   const h=(text)=>'<h3 class="sectionTitle">'+esc(text)+'</h3>';
@@ -671,6 +671,6 @@
     }
     count.textContent=visible?visible+' / '+total:'Nessun risultato';
   }
-  function npc(kind,name,text){return '<div class="npcFeature">'+portrait(kind,60)+'<div><h3>'+esc(name)+'</h3><p class="lead">«'+esc(text)+'»</p></div></div>';}
+  function npc(kind,name,text){return '<div class="npcFeature">'+portrait(kind,60,0,true)+'<div><h3>'+esc(name)+'</h3><p class="lead">«'+esc(text)+'»</p></div></div>';}
   window.GamePanels={render,filterCatalog,pendingSave:null};
 })();
