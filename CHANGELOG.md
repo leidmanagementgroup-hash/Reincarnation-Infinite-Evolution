@@ -8,7 +8,7 @@ Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGEN
 - Spada con guardia distinta per Spadaccino e Campione. Tavola e build aggiornate (file: `catalogue-art.js`, `Reincarnation.html`, `tavole/world-visual-evolution-fase-3/human-prima-dopo.png`).
 
 ### Documentazione
-- Verificate tutte le 100 forme residue. Ridisegnate 91, conservate nove. Verifica Edge su 3.276 pose, 100 importazioni v7, 49 metamorfosi, residenti e movimento ridotto. Integrazione Node e v7 incrociati superati (file: `PROGRESS.md`, `PIANO_GRAFICO.md`, `ROADMAP.md`, `GAME_DESIGN.md`).
+- Commit `6b41545`. Verificate tutte le 100 forme residue. Ridisegnate 91, conservate nove. Verifica Edge su 3.276 pose, 100 importazioni v7, 49 metamorfosi, residenti e movimento ridotto. Integrazione Node e v7 incrociati superati (file: `PROGRESS.md`, `PIANO_GRAFICO.md`, `ROADMAP.md`, `GAME_DESIGN.md`).
 
 ## [2026-11-29] Distingui Umano e Nano giocabili — Codex
 
