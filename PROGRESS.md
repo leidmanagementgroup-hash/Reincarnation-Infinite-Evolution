@@ -1,6 +1,6 @@
 # PROGRESS.md — Stato del progetto
 
-> Ultimo aggiornamento 2026-11-29, Codex. World Visual Evolution, incrementi 1–2, è su `main` da `13a1b60`. La Fase 2 è integrata su `main` da `c6fa4fa`. La revisione della Fase 3 è conclusa sul branch `codex/world-visual-evolution-fase-3`.
+> Ultimo aggiornamento 2026-11-29, Codex. World Visual Evolution, incrementi 1–2, è su `main` da `13a1b60`. La Fase 2 è integrata su `main` da `c6fa4fa`. La Fase 3 è integrata su `main` per fast-forward a `e093bbf`.
 
 ## In corso
 I primi due incrementi di World Visual Evolution sono integrati su `main`.
@@ -8,7 +8,7 @@ L’estensione di Medieval Fantasy Cities a Filoni e Calis è conclusa e integra
 Il lavoro su Confluenza in campagna è concluso. WorldSim, WorldLod, WorldPopulation e LivingEconomy sono presenti nei sorgenti e si provano separatamente dal ciclo di gioco.
 
 ## Prossimo passo
-0. **World Visual Evolution — Fase 3**. La revisione delle 44 stirpi e 220 forme è conclusa sul branch `codex/world-visual-evolution-fase-3`. Le forme dei sei gruppi finali sono registrate in `catalogue-art.js` sul raster di `ascension-art.js`. Conservare le pose precedenti per gli abitanti e tenere il raster su richiesta. Le tavole usano `82c2587` come riferimento per i gruppi finali. L’integrazione su `main` richiede autorizzazione. Restano misure su dispositivi meno potenti e GPU a finestra. [Catalogo e 29 tavole](PIANO_GRAFICO.md#world-visual-evolution--fase-3).
+0. **World Visual Evolution — Fase 4**. Avviare sul branch dedicato il lavoro su vegetazione, terreni, acque e atmosfera naturale dei cinque continenti. Conservare città, salvataggi e moduli di simulazione. Usare questa build come riferimento per i confronti.
 0. **Medieval Fantasy Cities**. Filoni, Calis e le nove piante sono disponibili su `main`. Per estendere altri profili, riusare `surfaces` e `interior` in `urban-profiles.js`, conservare chiavi e soglie e ripetere le misure in movimento su hardware meno potente. [Collaudo](#medieval-fantasy-cities--filoni-e-calis).
 0. **Generatore urbano**. Ripartire da `main` con Confluenza raggiungibile dalla Via dell’Ambra. `urban-confluenza.js` condivide planimetria e mercati fra campagna e taglio `120`. Conservare gli ID di regione distinti, le soglie già pubblicate e gli slot v7. Prima di aumentare ancora la scala, ripetere `tests/prova-browser-scala-urbana.cjs` con taglio `120` su un dispositivo meno potente. [Collaudo](#confluenza-nella-campagna).
 0. **PERF-005** (Claude, 2026-11-24, branch `claude/perf-005`, commit `8d8286a`, `e9d690a`, `445df5f`, `889d431`, pubblicati su `origin/claude/perf-005` il 2026-11-24 con l'autorizzazione dell'utente; **uniti a `main`** il 2026-11-25, avanzamento lineare `0bcfa34` → `e61fc13` con l'autorizzazione dell'utente, insieme a RISK-013, BUG-012, residenti ed economia in ombra): progetto in `SIMULATION_LOD.md` (cinque livelli, principi, rischi, criteri di accettazione, piano in fasi 1–6) e due prove non invasive. Fase 1: nucleo `world-sim.js` pronto in ombra (piano approvato dall'utente il 2026-11-24). Prossimo: collegarlo al motore (tre chiamate in `engine.js`, `s.world` nel salvataggio, riga in `build.py`) dalla base integrata di Confluenza. Fase 2 fatta sul branch (borghi e conflitti continui durante il sonno, regola prudente nella regione del giocatore; vedi *Test e verifiche*). Piano del collegamento pronto in `PIANO_INTEGRAZIONE_WORLDSIM.md` (da applicare in un intervento successivo). Restano: collegamento della fase 1 (passi C1–C6 del piano; C4 chiude RISK-012), da fare su un branch nuovo da `main`; parametri provvisori da approvare; convivenza di `LivingEconomy` con `MarketFlows` (ora anche con i mercati registrabili di ECO-002).
@@ -168,6 +168,8 @@ Risultati: (1) con il tempo che scorre normalmente il costo resta lontano dal bi
 
 
 ### World Visual Evolution — Fase 3
+
+**Integrazione su main, 2026-11-29 (Codex).** Fast-forward al commit autorizzato `e093bbf`. Build riprodotta, suite di integrazione Node e due prove Edge di importazione v7 incrociate superate. Sul riferimento `82c2587`, Edge ha verificato 3276 pose, 100 salvataggi, 49 metamorfosi, movimento ridotto e residenti identici. Il confronto cumulativo con la Fase 2 mostra differenze nei soli campioni dei compagni delle nove stirpi dei primi incrementi, campionati anche in forme che la gilda non disegna. I campioni residenti e i relativi ritratti sono identici.
 
 - ✅ **Costo del primo disegno**. Profilo su 48 pose fredde per stirpe. Il percorso precedente usava 24.474 chiamate `fillRect` per Leporide e 40.242 per Chimera, più 48 letture `getImageData` a testa. Il buffer RGBA riutilizzato elimina le letture e lascia solo 180 rettangoli per le decorazioni a valle. Nei campioni strumentati, 20,6 → 8,7 ms e 31,4 → 9,3 ms. Nel benchmark alternato delle bestie, mediana per primo disegno 1,9–2,1 → 1,7 ms e p95 3,6–8,1 → 2,3–2,4 ms. La cache conserva il limite di 384 pose e il caricamento su richiesta. Con `node tests/prova-browser-ascensioni.cjs PRIMA.html DOPO.html --pixels-only` Edge ha confrontato 236 voci con impronte RGBA identiche. Integrazione Node superata.
 

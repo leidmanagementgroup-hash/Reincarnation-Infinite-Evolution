@@ -2,6 +2,12 @@
 
 Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGENTS.md` §6. Ogni voce indica l'agente (`Claude`, `Codex`, `Umano`).
 
+## [2026-11-29] Integrazione della Fase 3 su main — Codex
+
+### Documentazione
+
+- Registra il fast-forward a `e093bbf` e il collaudo della build offline, del catalogo finale e dei salvataggi v7 in entrambe le direzioni (file: `PROGRESS.md`, `PIANO_GRAFICO.md`, `ROADMAP.md`).
+
 ## [2026-11-29] Chiudi il catalogo della Fase 3 — Codex
 
 ### Corretto
