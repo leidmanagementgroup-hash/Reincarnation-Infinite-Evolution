@@ -3,6 +3,7 @@
 > Ultimo aggiornamento 2026-11-29, Codex. World Visual Evolution, incrementi 1–2, è su `main` da `13a1b60`. La Fase 2 è integrata su `main` da `c6fa4fa`. La Fase 3 è parziale sul branch `codex/world-visual-evolution-fase-3`, con 43 forme aggiornate e collaudate.
 
 ## In corso
+Fase 3 · Revisione del catalogo residuo su `codex/world-visual-evolution-fase-3`. Ordine: gusci, artropodi, micelio e scrigni, aerei, bipedi dell'espansione, Umano e Nano. Piani Canvas in `catalogue-art.js`, raster e cache in `ascension-art.js`. Verificare per gruppo, poi a catalogo intero e con salvataggi incrociati.
 I primi due incrementi di World Visual Evolution sono integrati su `main`.
 L’estensione di Medieval Fantasy Cities a Filoni e Calis è conclusa e integrata su `main`.
 Il lavoro su Confluenza in campagna è concluso. WorldSim, WorldLod, WorldPopulation e LivingEconomy sono presenti nei sorgenti e si provano separatamente dal ciclo di gioco.
@@ -168,6 +169,8 @@ Risultati: (1) con il tempo che scorre normalmente il costo resta lontano dal bi
 
 
 ### World Visual Evolution — Fase 3
+
+- ✅ **Costo del primo disegno**. Profilo su 48 pose fredde per stirpe. Il percorso precedente usava 24.474 chiamate `fillRect` per Leporide e 40.242 per Chimera, più 48 letture `getImageData` a testa. Il buffer RGBA riutilizzato elimina le letture e lascia solo 180 rettangoli per le decorazioni a valle. Nei campioni strumentati, 20,6 → 8,7 ms e 31,4 → 9,3 ms. Nel benchmark alternato delle bestie, mediana per primo disegno 1,9–2,1 → 1,7 ms e p95 3,6–8,1 → 2,3–2,4 ms. La cache conserva il limite di 384 pose e il caricamento su richiesta. Con `node tests/prova-browser-ascensioni.cjs PRIMA.html DOPO.html --pixels-only` Edge ha confrontato 236 voci con impronte RGBA identiche. Integrazione Node superata.
 
 - ✅ **Censimento**. Il catalogo runtime di `cf2d551` contiene 220 forme per 44 stirpi. Il [piano grafico](PIANO_GRAFICO.md#world-visual-evolution--fase-3) elenca i gruppi con i motivi di revisione. I 75 sprite delle originali e delle sei stirpi a piano dedicato sono protetti.
 - ✅ **Volatili**. Corvide, Arpia e Fenice hanno 15 forme. Le ali articolano penne metalliche, piume con artigli e penne infuocate. Ogni ramo ha una propria evoluzione di sagoma. Tavole con nomi, animazioni, ritratti e due istanti della metamorfosi.

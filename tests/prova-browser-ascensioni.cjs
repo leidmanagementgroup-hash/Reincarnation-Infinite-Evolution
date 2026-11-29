@@ -11,10 +11,12 @@ const preserveArg = process.argv.find(arg => arg.startsWith('--preserve-base='))
 const preserveBase = new Set(preserveArg ? preserveArg.slice('--preserve-base='.length).split(',') : []);
 const kinds = allForms ? speciesArg.slice(10).split(',') : originalKinds;
 const benchmark = process.argv.includes('--bench');
-const urls = process.argv.slice(2).filter(arg => arg !== '--bench' && arg !== speciesArg && arg !== preserveArg).map(file => pathToFileURL(path.resolve(file)).href);
+const pixelsOnly = process.argv.includes('--pixels-only');
+const subset = process.argv.includes('--group-only');
+const urls = process.argv.slice(2).filter(arg => !['--bench','--pixels-only','--group-only'].includes(arg) && arg !== speciesArg && arg !== preserveArg).map(file => pathToFileURL(path.resolve(file)).href);
 assert.equal(urls.length, 2, 'Servono due build HTML');
 
-function sample({ kinds, allForms, saves, updated, preserved = [] }) {
+function sample({ kinds, allForms, saves, updated, preserved = [], subset = false }) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -43,8 +45,8 @@ function sample({ kinds, allForms, saves, updated, preserved = [] }) {
   const catalogue = Game.races.map(r => ({
     id:r.id, names:[r.name,...r.forms.map(f => f.name),...r.forms.map(f => f.next.name)]
   }));
-  const acts = catalogue.map(r => r.id);
-  if (allForms) acts.push('elder','merchant','smith','moth','thorn','feral','boss','ember','sentinel','scarab',
+  const acts = subset ? kinds : catalogue.map(r => r.id);
+  if (allForms && !subset) acts.push('elder','merchant','smith','moth','thorn','feral','boss','ember','sentinel','scarab',
     'shardling','shade','crystalguard','kharun','syrava','asterion');
   for (const kind of acts) {
     for (let form = 0; form <= (catalogue.some(r => r.id === kind) ? 4 : 0); form++) {
@@ -113,7 +115,7 @@ function sample({ kinds, allForms, saves, updated, preserved = [] }) {
     }
   }
   const rava = [];
-  if (allForms && (!saves || updated)) {
+  if (kinds.length && allForms && !subset && (!saves || updated)) {
     const state = Game.s, region = 'root-sanctuary', id = region + '-0';
     if (!World.setRegion(region,state.seed)) throw new Error('Santuario delle Radici');
     state.region = region;
@@ -200,6 +202,18 @@ async function measure({ kinds, allForms, sceneKind }) {
     const page = await browser.newPage(), errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
+    if (pixelsOnly) {
+      const builds = [];
+      for (const url of urls) {
+        await page.goto(url);
+        builds.push(await page.evaluate(sample,{ kinds:[], allForms:true }));
+      }
+      assert.deepEqual(builds[1].catalogue,builds[0].catalogue);
+      assert.deepEqual(builds[1].samples,builds[0].samples,'Pixel e ritratti identici');
+      assert.deepEqual(errors,[],'Console Edge');
+      console.log('OK: %d voci del renderer identiche.',Object.keys(builds[0].samples).length);
+      return;
+    }
     if (benchmark) {
       const samples = [[],[]];
       for (const i of [0,1,1,0]) {
@@ -212,10 +226,10 @@ async function measure({ kinds, allForms, sceneKind }) {
       return;
     }
     await page.goto(urls[0]);
-    const base = await page.evaluate(sample, { kinds, allForms });
-    const original = await page.evaluate(sample, { kinds, allForms, saves: base.fixtures });
+    const base = await page.evaluate(sample, { kinds, allForms, subset });
+    const original = await page.evaluate(sample, { kinds, allForms, subset, saves: base.fixtures });
     await page.goto(urls[1]);
-    const after = await page.evaluate(sample, { kinds, allForms, saves: base.fixtures, updated: true, preserved: [...preserveBase] });
+    const after = await page.evaluate(sample, { kinds, allForms, subset, saves: base.fixtures, updated: true, preserved: [...preserveBase] });
     assert.deepEqual(after.catalogue, base.catalogue, 'Catalogo delle stirpi e delle forme');
     assert.deepEqual(after.residents, base.residents, 'Aspetto e ritratti dei residenti');
     assert.deepEqual(after.rava, base.rava, 'Rava nella scena del Santuario');

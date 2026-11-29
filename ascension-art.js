@@ -17,11 +17,26 @@
   };
   const skin = { goblin: ['#46613a','#91ad63','#c7d480'], elf: ['#9b6256','#d39773','#f0ba92'],
     vampire: ['#8b6375','#c59ba2','#f0d0bf'], demon: ['#713b4e','#ad555d','#e28072'] };
-  let g;
-
+  let pixels, words, originX, originY, facing;
+  const packedColors = new Map();
+  function packedColor(color) {
+    let value = packedColors.get(color);
+    if (value === undefined) {
+      const rgb = parseInt(color.slice(1), 16);
+      value = new Uint32Array(Uint8Array.of(rgb >> 16, rgb >> 8, rgb, 255).buffer)[0];
+      packedColors.set(color, value);
+    }
+    return value;
+  }
+  // Solo rettangoli opachi e coordinate intere. Le pose sono preparate su richiesta.
   function px(color, x, y, w = 1, h = 1) {
-    g.fillStyle = color;
-    g.fillRect(x, y, w, h);
+    const at = facing === 1 ? originX + x : originX - x - w;
+    const left = Math.max(0, at), right = Math.min(W, at + w), top = originY + y;
+    if (right <= left) return;
+    const value = packedColor(color);
+    for (let row = Math.max(0, top); row < Math.min(H, top + h); row++) {
+      words.fill(value, row * W + left, row * W + right);
+    }
   }
   function line(color, points, w = 1) {
     for (let i = 2; i < points.length; i += 2) {
@@ -58,11 +73,14 @@
     }
   }
   function local(x, y, flip, draw) {
-    g.save();
-    g.translate(x, y);
-    if (flip) g.scale(-1, 1);
+    const oldX = originX, oldY = originY, oldFacing = facing;
+    originX += facing * x;
+    originY += y;
+    if (flip) facing = -facing;
     draw();
-    g.restore();
+    originX = oldX;
+    originY = oldY;
+    facing = oldFacing;
   }
   function spark(color, x, y) {
     px(color, x - 1, y, 3, 1); px(color, x, y - 1, 1, 3);
@@ -497,21 +515,20 @@ function drake(p, q) {
     const key = kind + '/' + form + '/' + dir + '/' + action + '/' + index + '/' + Number(hit);
     const cached = poses.get(key);
     if (cached) return cached;
-    if (!g) {
-      const work = document.createElement('canvas');
-      work.width = W; work.height = H;
-      g = work.getContext('2d', { willReadFrequently: true });
+    const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+    if (!pixels) {
+      pixels = ctx.createImageData(W,H);
+      words = new Uint32Array(pixels.data.buffer);
     }
+    words.fill(0);
     const [a,b,flex,stretch,reach,lift] = cycles[action][index];
     const side = dir === 'right', back = dir === 'up', branch = form === 2 || form === 4;
     const attack = action === 'attack', moving = action === 'walk' || action === 'run';
     const hover = plan.floats ? flex + lift : 0;
-    g.clearRect(0,0,W,H);
-    g.save(); g.translate(AX,AY-(moving ? lift : 0));
+    originX = AX; originY = AY - (moving ? lift : 0); facing = 1;
     plan.paint(plan.colors[form], {a,b,flex,stretch,reach,hover,side,back,form,branch,attack,moving,fast:action === 'run',crouch:attack ? 2-index : 0});
-    g.restore();
 
-    const data = g.getImageData(0,0,W,H), rgba = data.data;
+    const rgba = pixels.data;
     let left = W, right = 0, top = H, bottom = 0;
     for (let i = 0; i < MASK.length; i++) MASK[i] = rgba[i*4+3] > 0 ? 1 : 0;
     for (let y = 1; y < H-1; y++) for (let x = 1; x < W-1; x++) {
@@ -525,9 +542,8 @@ function drake(p, q) {
       } else continue;
       left = Math.min(x,left); right = Math.max(x,right); top = Math.min(y,top); bottom = Math.max(y,bottom);
     }
-    const cv = document.createElement('canvas');
     cv.width = right-left+1; cv.height = bottom-top+1;
-    cv.getContext('2d').putImageData(data,-left,-top,left,top,cv.width,cv.height);
+    ctx.putImageData(pixels,-left,-top,left,top,cv.width,cv.height);
     const frame = { cv, x:left-AX, y:top-AY };
     // Cache ritagliata, con un limite anche quando il giocatore cambia stirpe più volte.
     if (poses.size >= 384) poses.delete(poses.keys().next().value);

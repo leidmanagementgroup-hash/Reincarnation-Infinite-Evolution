@@ -2,6 +2,11 @@
 
 Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGENTS.md` §6. Ogni voce indica l'agente (`Claude`, `Codex`, `Umano`).
 
+## [2026-11-29] Riduci il costo di preparazione delle pose — Codex
+
+### Modificato
+- Raster opaco su buffer riutilizzato, con un solo trasferimento al Canvas ritagliato per posa. Cache a 384 pose, popolata su richiesta. Verificata l'identità di 236 voci grafiche (file: `ascension-art.js`, `Reincarnation.html`, `tests/prova-browser-ascensioni.cjs`, `PROGRESS.md`).
+
 ## [2026-11-29] Distingui Leporide, Volpe, Salamandra e Chimera — Codex
 
 ### Aggiunto
