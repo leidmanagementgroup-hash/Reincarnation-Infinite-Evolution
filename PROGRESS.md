@@ -193,6 +193,8 @@ Risultati: (1) con il tempo che scorre normalmente il costo resta lontano dal bi
 
 - ✅ **Aerei**. Dieci forme di Silfide e Genio, 360 pose, dieci importazioni v7 e quattro metamorfosi. Disegno e ritratti dei residenti coincidono. Tavole in Edge entro il riquadro.
 
+- ✅ **Bipedi dell'espansione**. Dieci stirpi, 45 forme aggiornate e cinque basi conservate. Edge: 1.620 pose, 50 importazioni v7 e 25 metamorfosi. Identici 50 disegni e ritratti dei residenti. Dieci tavole in riquadri entro il limite del collaudo.
+
 ### Medieval Fantasy Cities · Filoni e Calis
 
 **Integrazione autorizzata, 2026-11-28.** Avanzamento lineare `4750564` → `77ca2e1`. Controllati `origin/main`, i quattro moduli di Claude, `git diff --check` e `node tests/verifica-integrazione.cjs`. Le build rigenerate sono identiche a quelle già collaudate. Il confronto SHA-256 collega la campagna alle 36 visite in Edge e al benchmark precedenti. Restano valide le verifiche del laboratorio da 120 edifici e delle nove piante.

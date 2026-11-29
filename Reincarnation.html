@@ -7949,6 +7949,283 @@ function drake(p, q) {
       });
     }
 
+    // I bipedi condividono la cadenza e le articolazioni. Testa, proporzioni, piedi e strumenti
+    // derivano dalla stirpe. La posa d'attacco agisce solo sulle coordinate del disegno.
+    function biped(p,q,rig) {
+      const [d,m,l,h,e]=p, f=q.form, adult=f>=3, gear=q.branch && f;
+      const w=rig.width+[0,1,2,3,2][f], x=q.side?3+Math.min(2,q.reach):0;
+      const y=-rig.height+[0,-1,1,-3,-2][f]+q.crouch;
+      const shoulder=y+5, waist=-9, front=!q.back;
+      if (rig.back) rig.back(p,q,x,y,w);
+      for (const s of sides) {
+        const lift=s===1?q.a:q.b, foot=q.side?s*2+q.stretch:s*Math.max(3,w-4);
+        const haunch=rig.feet==='hoof' ? s*2 : 0, floor=-1-lift;
+        poly(d,[foot-3,waist,foot+2,waist,foot+haunch+2,floor-4,foot+4,floor-1,foot+3,floor,foot-3,floor,foot-3,floor-3]);
+        line(m,[foot-1,waist+2,foot+haunch,floor-4,foot+1,floor-2],2);
+        if (rig.feet==='hoof') {px(h,foot-2,floor-1,5);px(d,foot,floor-1,1,2);}
+        else if (rig.feet==='root' || rig.feet==='web') line(l,[foot-4,floor-1,foot-1,floor-2,foot+4,floor]);
+        else px(l,foot-2,floor-2,4,1);
+      }
+      if (rig.feet==='joint') {
+        for (const s of sides) local(0,0,s<0,() => {
+          poly(d,[1,shoulder,w-2,shoulder-1,w,-15,w-2,-11,2,-11]);
+          poly(m,[2,shoulder+1,w-3,shoulder,w-1,-15,w-3,-12,2,-12]);
+          px(l,w-4,shoulder+2,2,2);
+        });
+        px(h,-2,-13,5,2); px(m,-4,-9,9,2);
+      } else {
+        poly(d,[-w,shoulder+1,-w+3,shoulder-2,-2,shoulder-2,5,shoulder-2,w,shoulder+2,w-2,-13,w-3,waist,-w+3,waist-1,-w+2,-14]);
+        poly(m,[-w+2,shoulder+2,-w+4,shoulder-1,3,shoulder-1,w-2,shoulder+2,w-4,-13,w-4,waist-1,-w+4,waist-2,-w+3,-14]);
+        line(l,[-w+4,shoulder+1,-3,shoulder+3,2,shoulder+5,w-4,-14]);
+        if (rig.feet==='pelt') {
+          for (const s of sides) local(0,0,s<0,() => {
+            poly(l,[4,shoulder-2,w-2,shoulder-1,w+1,shoulder+3,w,shoulder+8,w-3,shoulder+9,w-4,shoulder+6,w-6,shoulder+8]);
+            line(h,[5,shoulder,w-3,shoulder,w-1,shoulder+3]); px(m,w-4,shoulder+6,2,1);
+          });
+        } else if (gear) {
+          line(h,[-w+3,-14,-4,-15,1,-14,4,-15,w-3,-15]);
+          px(l,-2,-12,5,1);
+        }
+      }
+      for (const s of sides) local(q.side&&s===1?-3:0,0,s<0,() => {
+        const reach=s===1 ? Math.min(3,q.reach) : 0, end=w+1+reach;
+        const cuff=rig.feet==='joint'?3:2, elbow=shoulder+5;
+        poly(d,[w-3,shoulder-1,w+1,shoulder,w+2,elbow,end+1,-11-reach,end,-8-reach,end-cuff-1,-9-reach,w-4,elbow+1]);
+        poly(m,[w-2,shoulder,w,shoulder+1,w+1,elbow,end,-11-reach,end-1,-9-reach,end-cuff,-10-reach,w-2,elbow]);
+        px(l,end-cuff,-10-reach,2,1);
+        if (adult && !gear) px(h,w-1,shoulder,2,2);
+      });
+      const rw=rig.head, jaw=rig.feet==='hoof' ? 4 : 3;
+      local(x,y,false,() => {
+        poly(d,[-rw,-2,-rw+1,-6,-3,-8,3,-8,rw-1,-5,rw,0,rw-2,3,2,6,-3,5,-rw+1,2]);
+        poly(l,[-rw+1,-2,-rw+2,-5,-3,-7,2,-7,rw-2,-5,rw-1,0,rw-3,2,1,5,-3,4,-rw+2,1]);
+        if (front) {
+          eyes(0,-1,q.side,e); px(d,1,jaw,3,1); px(h,-2,1,2,1);
+        } else line(m,[-rw+2,-4,-2,-5,2,-5,rw-2,-3]);
+      });
+      rig.features(p,q,x,y,w);
+    }
+
+    function hood(p,x,y,size,tip) {
+      const [d,m,l,h]=p;
+      poly(d,[x-size,y-4,x-4,y-9,x+tip,y-size-8,x+4,y-8,x+size,y-4,x+size-2,y-2,x-size+2,y-2]);
+      poly(m,[x-size+2,y-5,x-3,y-9,x+tip,y-size-7,x+3,y-8,x+size-2,y-5]);
+      line(l,[x-size+2,y-5,x-2,y-6,x+size-2,y-5]); px(h,x-2,y-5,3,1);
+    }
+    function disk(p,x,y,r) {
+      const [d,m,l,h,e]=p;
+      oval(d,x,y,r,r); oval(m,x,y,r-1,r-1);
+      line(l,[x-r+1,y,x-3,y-r+2,x+2,y-r+1,x+r-2,y-1]);
+      line(h,[x-r+2,y,x+r-2,y]); line(l,[x,y-r+2,x,y+r-2]); px(e,x,y,2,2);
+    }
+    function bladeTool(p,x,y,reach,style) {
+      const [d,m,l,h,e]=p, a=x+Math.min(3,reach);
+      line(d,[x-2,-5,a,y+4],2); line(l,[x-1,-6,a+1,y+4]);
+      if (style==='pick') {
+        line(d,[a-5,y+6,a-3,y+2,a+3,y+1,a+6,y+3],3);line(h,[a-4,y+6,a-2,y+3,a+4,y+2]);px(e,a+5,y+3);
+      } else {
+        poly(d,[a-2,y+8,a-1,y+2,a+2,y-2,a+4,y+3,a+1,y+8]);
+        line(h,[a,y+6,a+2,y,a+3,y+3]);px(e,a+2,y);
+      }
+    }
+    function scroll(p,x,y,tall) {
+      const [d,m,l,h,e]=p;
+      poly(d,[x-5,y-3,x+5,y-4,x+7,y-1,x+6,y+tall,x+3,y+tall+3,x-5,y+tall+2]);
+      poly(l,[x-4,y-2,x+5,y-2,x+5,y+tall,x+3,y+tall+1,x-4,y+tall+1]);
+      for (let row=1;row<tall;row+=3) px(m,x-2,y+row,5-(row%2),1);
+      px(e,x-2,y-1,4,1); px(h,x+2,y+tall,3,1);
+    }
+    function bells(p,x,y,large) {
+      const [d,m,l,h,e]=p, r=large?5:3;
+      line(h,[x-2,y-r-6,x,y-r-8,x+2,y-r-6,x+1,y-r-3]);
+      poly(d,[x-r-1,y+2,x-r,y-2,x-2,y-r,x+2,y-r,x+r,y-2,x+r+1,y+2]);
+      poly(m,[x-r,y+1,x-r+1,y-1,x-1,y-r+1,x+2,y-r+1,x+r-1,y+1]);
+      line(e,[x-r+1,y+1,x+r-1,y+1]);px(h,x,y+3,2,1);
+    }
+
+    const bipeds = {
+      kobold:{height:19,width:7,head:6,feet:'claw',
+        back(p,q,x,y) {
+          const [d,m,l,h]=p;
+          line(d,[-2,-7,-9,-8,-14,-11-q.flex,-18,-10-q.flex],3);
+          line(h,[-6,-8,-11,-9,-15,-11-q.flex,-17,-10-q.flex]);
+        },
+        features(p,q,x,y,w) {
+          const [d,m,l,h,e]=p;
+          for (const s of sides) local(x,y,s<0,() => {
+            poly(d,[2,-4,6,-12,9,-9,7,-4,4,1]); line(h,[4,-5,6,-10,7,-9]);
+          });
+          if (!q.back) {
+            poly(d,[x-4,y+2,x-3,y,x+4,y-1,x+(q.side?10:6),y+1,x+5,y+5,x-4,y+5]);
+            line(l,[x-3,y+2,x+3,y+1,x+(q.side?9:5),y+1]);px(e,x+4,y+3);
+          }
+          if (q.branch) {
+            hood(p,x,y,7,q.form===4?3:-1); disk(p,-w-3,-13,q.form===4?6:3);
+          } else if (q.form) {
+            bladeTool(p,w-1,q.form===3?-36:-29,q.reach,'pick');
+            if (q.form===3) {px(h,x-5,y-9,11,3);px(e,x,y-10,2,2);}
+          }
+        }},
+      orc:{height:22,width:9,head:7,feet:'boot',
+        features(p,q,x,y,w) {
+          const [d,m,l,h,e]=p;
+          if (!q.back) {px(m,x-5,y+2,10,3);px(ivory,x-4,y+1,1,4);px(ivory,x+4,y+1,1,4);}
+          line(h,[x-6,y-6,x-3,y-9,x+4,y-9,x+6,y-6],2);
+          if (q.branch) {
+            const a=-w-2, r=q.form===4?8:5;
+            poly(d,[a-r,-18,a,-22,a+r,-18,a+r-1,-7,a,-3,a-r+1,-7]);
+            poly(m,[a-r+1,-17,a,-21,a+r-1,-17,a+r-2,-8,a,-5,a-r+2,-8]);
+            line(h,[a,-19,a-2,-15,a+1,-12,a-1,-8]);px(e,a-1,-18,3,1);
+          } else if (q.form) {
+            const top=q.form===3?-39:-32;
+            bladeTool(p,w,top,q.reach,'spear');
+            if (q.form===3) {poly(m,[-w-2,-23,-w-2,-32,2,-31,-3,-28,2,-25]);line(h,[-w-2,-32,2,-31]);}
+          }
+        }},
+      gnome:{height:18,width:6,head:5,feet:'boot',
+        features(p,q,x,y,w) {
+          const [d,m,l,h,e]=p;
+          hood(p,x,y,6,q.branch?-2:2);
+          if (!q.back) {px(d,x-5,y-1,10,2);px(e,x-4,y-1,3);px(e,x+2,y-1,3);}
+          if (q.branch) {
+            const r=q.form===4?8:5;
+            disk(p,-w-3,-13,r);
+            line(h,[-w,-8,-w+3,-5,2,-5,w,-9]);px(e,w,-11,2);
+          } else {
+            bladeTool(p,w+2,q.form===3?-34:-27,q.reach,'spear');
+            disk(p,-w-2,-17,q.form===3?5:3);
+          }
+        }},
+      satyr:{height:22,width:7,head:6,feet:'hoof',
+        features(p,q,x,y,w) {
+          const [d,m,l,h,e]=p;
+          for (const s of sides) local(x,y,s<0,() => {
+            const r=q.form===3?12:8;
+            line(d,[3,-4,6,-8,r,-11,r-1,-15,5,-14,4,-11],2);
+            line(h,[4,-5,7,-9,r,-11,r-2,-14,5,-13]);
+            if (!q.back) px(l,1,3,4,1);
+          });
+          if (q.branch) {
+            bells(p,-w-4,-15-q.flex,q.form===4);
+            if (q.form===4) {line(l,[3,y-5,6,y-12,13,y-14]);px(e,12,y-13,3,2);}
+          } else {
+            line(h,[w+1,-12,w+4+q.reach,-18,w+4,-23],2);
+            if (q.form===3) spark(e,w+5,-24);
+          }
+        }},
+      dryad:{height:22,width:6,head:5,feet:'root',
+        features(p,q,x,y,w) {
+          const [d,m,l,h,e]=p, adult=q.form>=3;
+          for (const s of sides) local(x,y,s<0,() => {
+            const r=adult?14:9;
+            line(m,[2,1,3,-8,7,-10,r-1,-15],2);
+            poly(l,[5,-8,7,-13,r,-15,r-1,-11,r-5,-8]);
+            line(h,[7,-9,r-1,-14]);
+          });
+          if (q.branch) {
+            for (const [a,b] of (adult?[[-w-4,-17],[-w-6,-23],[w+4,-23]]:[[-w-3,-19]])) {
+              line(m,[a,b+5,a,b-5],2); oval(h,a,b,3,3); px(e,a-1,b-1);
+            }
+          } else for (const s of sides) local(0,0,s<0,() => {
+            poly(d,[w-2,-14,w,-22,w+3,-26,w+3,-21,w+6,-20,w+2,-15]);
+            line(h,[w,-18,w+3,-24]);
+          });
+        }},
+      triton:{height:21,width:7,head:6,feet:'web',
+        features(p,q,x,y,w) {
+          const [d,m,l,h,e]=p;
+          for (const s of sides) local(x,y,s<0,() => {
+            const fin=q.form===3?14:q.form===4?11:9;
+            poly(d,[2,-2,5,-7,fin,-10,fin-3,-5,fin,-2,8,0,5,3]);
+            poly(l,[4,-2,6,-6,fin-2,-8,fin-4,-5,fin-2,-3,7,-1]);
+            line(h,[5,-3,fin-2,-8]); px(e,fin-3,-5);
+          });
+          if (q.branch) {
+            for (const [i,a] of [-w-6,-w-3,-w].entries()) {
+              const top=(q.form===4?-33:-27)+i*3+q.flex;
+              line(h,[a+1,-5,a,top],2); px(l,a-1,top,4,2);
+            }
+          } else {
+            bladeTool(p,w+1,q.form===3?-36:-31,q.reach,'spear');
+            if (q.form===3) line(h,[w,-25,w+4,-34,w+5,-36]);
+          }
+        }},
+      troll:{height:23,width:10,head:7,feet:'pelt',
+        features(p,q,x,y,w) {
+          const [d,m,l,h,e]=p, r=q.form>=3?7:4;
+          if (!q.back) {px(m,x-5,y+2,11,3);px(e,x-4,y+3);px(e,x+4,y+3);}
+          for (const s of sides) local(0,0,s<0,() => {
+            if (q.branch) {
+              line(d,[w,-8,w-2,-19,w+2,-23],3); oval(m,w+1,-21,r,r-2);
+              line(l,[w-r,-20,w,-25,w+r-1,-23]); px(h,w+1,-24,2);
+            } else {
+              poly(d,[w-4,-17,w-5,-24,w-2,-24-r,w+3,-24-r,w+6,-23,w+5,-17,w,-14]);
+              poly(m,[w-3,-18,w-4,-24,w-1,-23-r,w+2,-23-r,w+5,-23,w+4,-19,w,-16]);
+              line(l,[w-4,-24,w-1,-23-r,w+2,-23-r]); px(h,w-1,-23-r,3);
+            }
+          });
+        }},
+      golem:{height:21,width:9,head:6,feet:'joint',
+        features(p,q,x,y,w) {
+          const [d,m,l,h,e]=p;
+          line(d,[x-5,y-3,x-1,y-5,x-2,y-2,x+2,y,x+1,y+3]);
+          if (q.branch) {
+            hood(p,x,y,7,2);
+            for (const s of sides) local(0,0,s<0,() => {
+              const r=q.form===4?7:4;
+              poly(d,[w-r,-20,w+r,-20,w+3,-13,w-2,-12]);
+              poly(l,[w-r+1,-19,w+r-1,-19,w+2,-14,w-2,-14]);px(h,w-r+2,-19,r,1);
+            });
+          } else {
+            for (const s of sides) local(0,0,s<0,() => {
+              if (q.form===3) {poly(d,[w-2,-23,w,-32,w+4,-30,w+6,-24,w+2,-21]);px(e,w+1,-30,2,3);}
+              line(h,[w-3,-21,w,-19,w+1,-16,w+3,-14]);px(l,w+1,-15,2);
+            });
+            if (!q.back) disk(p,0,-13,q.form===3?4:3);
+          }
+        }},
+      frostkin:{height:24,width:10,head:7,feet:'pelt',
+        features(p,q,x,y,w) {
+          const [d,m,l,h,e]=p;
+          poly(d,[x-7,y-7,x-6,y-10,x-3,y-9,x,y-12,x+2,y-9,x+6,y-11,x+7,y-6]);
+          line(h,[x-6,y-8,x-3,y-8,x,y-11,x+2,y-8,x+5,y-9]);
+          if (!q.back) {px(m,x-5,y-2,10,6);eyes(x,y-1,q.side,e);px(d,x-2,y+2,5);}
+          for (const s of sides) local(0,0,s<0,() => {
+            const peak=q.form===3?-35:q.form===4?-32:-25;
+            if (q.form) {
+              poly(d,[w-5,-25,w-3,peak+2,w-1,peak,w+1,peak+5,w+4,peak+2,w+5,-23,w,-20]);
+              line(q.branch?l:h,[w-4,-25,w-1,peak+1,w+1,peak+6,w+4,peak+4]);
+              if (q.form===4) px(e,w+3,peak+4,2,2);
+            }
+          });
+        }},
+      minotaur:{height:24,width:10,head:7,feet:'hoof',
+        features(p,q,x,y,w) {
+          const [d,m,l,h,e]=p;
+          for (const s of sides) local(x,y,s<0,() => {
+            const r=q.form===3?15:11, rise=q.branch?-14:-11;
+            line(d,[3,-4,7,-8,r-2,rise+1,r,rise-2],3);
+            line(h,[4,-5,8,-9,r-2,rise,r,rise-2]); px(e,r,rise-2);
+          });
+          if (!q.back) {
+            poly(d,[x-5,y+1,x+6,y,x+(q.side?10:7),y+4,x+5,y+7,x-4,y+6]);
+            px(m,x-3,y+3,8,2);px(ink,x-2,y+3,2);px(ink,x+4,y+3,2);px(e,x+1,y+5,2);
+          }
+          if (q.branch) {
+            bells(p,-w-3,-17-q.flex,q.form===4); if (q.form===4) bells(p,w+3,-16+q.flex,false);
+          } else {
+            poly(m,[-w-3,-13,-w-1,-22,-w+3,-23,-w+4,-17,-w+1,-12]);
+            line(h,[-w-2,-14,-w,-21,-w+3,-22]); if (q.form===3) px(e,-w,-21,2,3);
+          }
+        }}
+    };
+    function bipedPlan(kind, firstForm, colorSets, assault, guard) {
+      const rig=bipeds[kind], [basic,charged,protectedColors]=colorSets;
+      return {paint:(p,q)=>biped(p,q,rig),firstForm,radius:rig.width,floats:false,portraitTrim:4,
+        elements:[assault,assault,guard,assault,guard],
+        colors:[basic,charged,protectedColors,charged,protectedColors]};
+    }
+
     return {
       terrapin:{paint:terrapin,radius:12,floats:false,portraitTrim:1,elements:['water','water','water','ice','leaf'],colors:[
         ['#293e3e','#476b58','#78a46f','#bbcc87','#f7e9b0'],['#284354','#386a7b','#5b9b9d','#9adbd1','#eaefbf'],
@@ -7985,7 +8262,47 @@ function drake(p, q) {
         ['#4d344a','#8d5267','#bd7883','#eab493','#fff0bd'],['#503145','#994754','#ce6d65','#f0a777','#fff1b5'],
         ['#4c3c55','#8f667c','#bc929e','#ecc8a6','#fff0be'],['#523044','#a34b56','#df7666','#ffb774','#fff0ae'],
         ['#453b57','#806884','#baa0af','#e4c8b0','#fff3cb']
-      ]}
+      ]},
+      kobold:bipedPlan('kobold',0,[
+        ['#483941','#885e4d','#bc895d','#e6b87c','#fff1b6'],['#4d393d','#97624d','#be875d','#e7b276','#ffeab2'],
+        ['#414048','#776453','#a69577','#c9b48c','#f4e9ba']
+      ],'dust','quartz'),
+      orc:bipedPlan('orc',0,[
+        ['#394536','#657f4f','#91a969','#c6c17c','#fae7a4'],['#434637','#768650','#9db268','#d8b977','#fff0b6'],
+        ['#374638','#586b49','#829b60','#adba80','#f5e7b1']
+      ],'dust','quartz'),
+      gnome:bipedPlan('gnome',1,[
+        null,['#4b3c51','#976279','#ca9b83','#e7bd79','#fff0b7'],
+        ['#4c434d','#81685d','#aea179','#e4ba7a','#fff0b9']
+      ],'star','water'),
+      satyr:bipedPlan('satyr',1,[
+        null,['#4c3946','#976251','#c99469','#e9c379','#fff0b7'],
+        ['#4c4043','#916958','#c89975','#e0be78','#fff0b7']
+      ],'star','leaf'),
+      dryad:bipedPlan('dryad',1,[
+        null,['#39473b','#6b7e4b','#9fb065','#d3c179','#fff0bc'],
+        ['#35483e','#678256','#99b171','#d2c77f','#f7ecbd']
+      ],'leaf','leaf'),
+      triton:bipedPlan('triton',1,[
+        null,['#30465a','#4c7a95','#80bec4','#b0ded7','#f3ffd5'],
+        ['#354856','#557b80','#8cafae','#c0d5ad','#f9eac0']
+      ],'water','leaf'),
+      troll:bipedPlan('troll',0,[
+        ['#414542','#667158','#8d9b71','#b4b682','#eddfa7'],['#42474a','#6e755d','#9ca47b','#ccbf91','#f5e4b1'],
+        ['#364b41','#5b7c56','#8eae74','#bed38c','#f4ebbd']
+      ],'dust','leaf'),
+      golem:bipedPlan('golem',0,[
+        ['#503844','#965d54','#c68769','#eaac7d','#ffe4ab'],['#5d3c48','#9f6155','#d49774','#ebb582','#ffedb2'],
+        ['#48434a','#816961','#ab8a7a','#cea68e','#f0d5ae']
+      ],'quartz','dust'),
+      frostkin:bipedPlan('frostkin',0,[
+        ['#34495e','#628aa8','#9fc5d6','#d2e7e6','#efffe9'],['#354a65','#577fa6','#a0c7dc','#d2eff2','#f7ffeb'],
+        ['#364c5c','#5e899f','#9cc4ce','#c7e7dd','#f8ffe8']
+      ],'ice','water'),
+      minotaur:bipedPlan('minotaur',1,[
+        null,['#473744','#87574d','#ba8366','#e7b581','#fff0ba'],
+        ['#483d46','#856659','#af8d70','#debc7d','#fff0b9']
+      ],'dust','quartz')
     };
   });
 })();
