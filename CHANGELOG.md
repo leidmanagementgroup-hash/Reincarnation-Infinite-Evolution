@@ -2,7 +2,7 @@
 
 Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGENTS.md` §6. Ogni voce indica l'agente (`Claude`, `Codex`, `Umano`).
 
-## [2026-11-29] Integrazione della Fase 3 su main — Codex
+## [2026-11-29] Integrazione della Fase 3 su main — Codex (4168620)
 
 ### Documentazione
 
