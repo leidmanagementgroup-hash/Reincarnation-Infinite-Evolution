@@ -187,6 +187,8 @@ Risultati: (1) con il tempo che scorre normalmente il costo resta lontano dal bi
 
 - ✅ **Gusci**. Dieci forme di Testuggine e Scarabide, 360 pose, dieci v7, quattro metamorfosi. Identiche le dieci varianti dei residenti. Tavole senza tagli. Il controllo dei ritratti usa tele indipendenti per evitare che una scala precedentemente usata falsi il confronto.
 
+- ✅ **Artropodi**. Otto evoluzioni di Aracnide e Mantide, 288 pose, dieci importazioni v7 e sei metamorfosi. Basi, sprite e ritratti dei residenti identici nel confronto.
+
 ### Medieval Fantasy Cities · Filoni e Calis
 
 **Integrazione autorizzata, 2026-11-28.** Avanzamento lineare `4750564` → `77ca2e1`. Controllati `origin/main`, i quattro moduli di Claude, `git diff --check` e `node tests/verifica-integrazione.cjs`. Le build rigenerate sono identiche a quelle già collaudate. Il confronto SHA-256 collega la campagna alle 36 visite in Edge e al benchmark precedenti. Restano valide le verifiche del laboratorio da 120 edifici e delle nove piante.
