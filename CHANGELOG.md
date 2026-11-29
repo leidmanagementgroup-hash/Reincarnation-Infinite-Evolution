@@ -5,7 +5,7 @@ Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGEN
 ## [2026-11-29] Integra la Fase 2 di World Visual Evolution — Codex
 
 ### Documentazione
-- Avanzamento autorizzato di `main` da `5ba4b3e` a `c6fa4fa`. Build identica alla ricostruzione. Ripetuti integrazione Node, salvataggi v7 in entrambe le direzioni, 648 pose, 18 metamorfosi, 45 importazioni e nove prove di combattimento in Edge (file: `CHANGELOG.md`, `PROGRESS.md`, `ROADMAP.md`, `PIANO_GRAFICO.md`).
+- Commit `87db96a`. Avanzamento autorizzato di `main` da `5ba4b3e` a `c6fa4fa`. Build identica alla ricostruzione. Ripetuti integrazione Node, salvataggi v7 in entrambe le direzioni, 648 pose, 18 metamorfosi, 45 importazioni e nove prove di combattimento in Edge (file: `CHANGELOG.md`, `PROGRESS.md`, `ROADMAP.md`, `PIANO_GRAFICO.md`).
 
 ## [2026-11-29] Completa le ascensioni delle nove stirpi originali — Codex
 
