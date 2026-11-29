@@ -129,7 +129,8 @@ Dalla cartella dei sorgenti esegui `python build.py Reincarnation.html`. Lo scri
 | `continental-species.js` | Otto stirpi aggiuntive e loro profili biologici |
 | `creature-art.js` | Sprite dedicati di Scheletro errante, Orso dei larici, Viverna di brina, Grifone di sabbia, Fata del polline ed Elementale di scoria, con cinque forme per stirpe |
 | `ascension-art.js` | Ascensioni delle nove stirpi originali, ritratti, animazioni di scatto e passaggio fra forme |
-| `species-art.js` | Anatomie, pose e ritratti delle stirpi riviste nella Fase 3 |
+| `species-art.js` | Anatomie, pose e ritratti dei primi tre gruppi della Fase 3 |
+| `catalogue-art.js` | Piani corporei e progressione visiva delle stirpi rimanenti della Fase 3 |
 | `lantern.js` | Evento serale della valle, animazione e ricompensa |
 | `growth.js` | Biologia fantasy, predisposizioni, innata evolutiva, allenamento e metamorfosi |
 | `world-life.js` | Mestieri, luoghi di lavoro, routine degli NPC, eventi, continenti e rinascita |

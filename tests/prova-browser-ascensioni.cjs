@@ -25,10 +25,10 @@ function sample({ kinds, allForms, saves, updated, preserved = [], subset = fals
     { moving: true, fast: true, t: .10 }, { moving: true, fast: true, t: .19 },
     { attack: true, attackTime: .19 }, { attack: true, attackTime: .08 }, { hit: true }
   ];
-  function pixel(read) {
-    ctx.clearRect(0, 0, 64, 64);
+  function pixel(read, target = ctx) {
+    target.clearRect(0, 0, 64, 64);
     read();
-    const rgba = ctx.getImageData(0, 0, 64, 64).data;
+    const rgba = target.getImageData(0, 0, 64, 64).data;
     let hash = 2166136261, mask = '', left = 64, right = -1, top = 64, bottom = -1;
     for (let i = 0; i < rgba.length; i += 4) {
       for (let ch = 0; ch < 4; ch++) hash = Math.imul(hash ^ rgba[i + ch], 16777619);
@@ -39,6 +39,13 @@ function sample({ kinds, allForms, saves, updated, preserved = [], subset = fals
       mask += i / 4 + ',';
     }
     return { hash, mask, width: right - left + 1, height: bottom - top + 1, bottom };
+  }
+  function portraitPixel(kind, evolution, resident = false) {
+    // Isola la scalatura del ritratto dalla sequenza di sprite disegnati nella stessa tela.
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 64;
+    const target = tile.getContext('2d', { willReadFrequently:true });
+    return pixel(() => ActorArt.portrait(target,kind,4,4,56,{evolution,resident}),target).hash;
   }
   const samples = {}, fixtures = {}, residents = {};
   const art = (kind, form, dir, opt) => pixel(() => ActorArt.draw(ctx, kind, 32, 54, { dir, evolution: form, ...opt }));
@@ -54,12 +61,12 @@ function sample({ kinds, allForms, saves, updated, preserved = [], subset = fals
       const active = kinds.includes(kind) && (allForms || form >= 3);
       if (!saves || updated) samples[key] = {
         views: ['down', 'up', 'left', 'right'].map(dir => active ? opts.map(opt => art(kind, form, dir, opt)) : opts.map(opt => art(kind, form, dir, opt).hash)),
-        portrait: pixel(() => ActorArt.portrait(ctx, kind, 4, 4, 56, { evolution: form })).hash
+        portrait: portraitPixel(kind,form)
       };
       if (!kinds.includes(kind)) continue;
       if (allForms && (!saves || updated)) residents[key] = {
         sprites: ['down','up','right','left'].map(dir => opts.map(opt => art(kind,form,dir,{...opt,resident:true}).hash)),
-        portrait: pixel(() => ActorArt.portrait(ctx,kind,4,4,56,{evolution:form,resident:true})).hash
+        portrait: portraitPixel(kind,form,true)
       };
       if (!saves) {
         const random = Math.random;

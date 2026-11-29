@@ -43,6 +43,7 @@ Titolo della campagna principale: **"Dal Borgo al Varco"**.
 | 10 | `creature-art.js` | `ActorArt` | Sprite dedicati di Scheletro errante, Orso dei larici, Viverna di brina, Grifone di sabbia, Fata del polline ed Elementale di scoria (metodo in §4.2) |
 | 10a | `ascension-art.js` | `ActorArt` | Diciotto ascensioni delle nove stirpi originali. Pose su griglia, ritratti e passaggio visivo fra forme (§4.2) |
 | 10b | `species-art.js` | `ActorArt` | Piani corporei per le forme riviste nella Fase 3 |
+| 10c | `catalogue-art.js` | `ActorArt` | Piani del catalogo residuo della Fase 3 sul raster delle ascensioni |
 | 11 | `legendary-land.js` | `LegendaryLand`, `World` | Area del Santuario della Marea Muta (`nadir-vault`): bacino sommerso, piattaforme, colonne e rune in cache, strato emissivo e luci per `WorldLight` |
 | 12 | `urban-exterior.js` | `UrbanExterior` | Quartieri, edifici, canale, ponti e percorsi deterministici di Velaris (tratti verificati in modo esatto per il raggio del corpo); luce dal calendario, finestre, cristalli, riflessi, ombre e vegetazione animata (movimento ridotto rispettato) |
 | 13 | `urban-interiors.js` | `UrbanInteriors` | Sette interni visitabili e cache delle superfici |

@@ -185,6 +185,8 @@ Risultati: (1) con il tempo che scorre normalmente il costo resta lontano dal bi
 - ✅ **Prestazioni delle bestie**. Stesso comando di collaudo Edge con `--bench`, a 640×360 nel giro di disegno della Valle di Vela. Con Leporide e Chimera evoluti, p95 CPU **0,6 ms** prima e **0,5 ms** dopo in entrambe le scene. p95 per posa in cache **0,004 ms** prima e **0,008–0,010 ms** dopo. Mediana a freddo dei 20 disegni **0,3 ms** prima e **2,0–2,1 ms** dopo. Due passaggi alternati per build in Edge headless sullo stesso PC. Dispositivi più lenti e GPU a finestra da verificare.
 - 🟡 **Seguito**. Tre gruppi sono collaudati. Proseguire con i gusci di Testuggine e Scarabide, quindi i restanti gruppi del piano grafico.
 
+- ✅ **Gusci**. Dieci forme di Testuggine e Scarabide, 360 pose, dieci v7, quattro metamorfosi. Identiche le dieci varianti dei residenti. Tavole senza tagli. Il controllo dei ritratti usa tele indipendenti per evitare che una scala precedentemente usata falsi il confronto.
+
 ### Medieval Fantasy Cities · Filoni e Calis
 
 **Integrazione autorizzata, 2026-11-28.** Avanzamento lineare `4750564` → `77ca2e1`. Controllati `origin/main`, i quattro moduli di Claude, `git diff --check` e `node tests/verifica-integrazione.cjs`. Le build rigenerate sono identiche a quelle già collaudate. Il confronto SHA-256 collega la campagna alle 36 visite in Edge e al benchmark precedenti. Restano valide le verifiche del laboratorio da 120 edifici e delle nove piante.
