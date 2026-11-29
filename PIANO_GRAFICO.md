@@ -26,9 +26,25 @@ Il riferimento è `main` `661a97a`. Si confrontano seme, ora, camera e forma. Lo
 |---|---|
 | 1 · Creature | Grifone quadrupede piumato, Fata sospesa dalle ali a petalo, Elementale di scoria con nucleo visibile. Cinque forme per stirpe e pose legate ai segnali già esposti dal motore. Verifiche a 1:1, tavole e prova in gioco. |
 | 2 · Rive | Riflessi ambrati sulle acque di Vaelthoria e Azheryon, freddi a Nordharyn, arcani a Myrathen e verdi a Voryndhal. Nessuna nuova sorgente di luce. Verificati movimento ridotto, geometria e costo in cammino. |
-| Seguito | Inventario delle 44 stirpi e forme da completare, partendo da `advancedLegacy`. Nuovi dettagli per chiome, crinali e dune. Usare le cache dei suoli e preservare la leggibilità degli avvisi di combattimento. |
+| Fase 2 | Forme avanzate delle nove stirpi originali. [Catalogo e confronto](#world-visual-evolution--fase-2). |
 
 [Stato e collaudo](PROGRESS.md#world-visual-evolution)
+
+## World Visual Evolution — Fase 2
+
+Riferimento grafico `main` a `5ba4b3e`. Il catalogo deriva da `engine.js` e `expansion-species.js`. Ogni tavola mostra le cinque forme, tre viste, passo, scatto, attesa, attacco e metamorfosi alla stessa scala. L'assegnazione ai rami segue l'ordine del gioco.
+
+| Stirpe | Ramo d’assalto | Ramo di custodia | Tavola |
+|---|---|---|---|
+| Slime di rugiada | Slime delle maree → Sovrano degli Slime, cresta a onda e corpo largo | Slime di quarzo → Slime del prisma, tre masse sfaccettate | [Prima e dopo](tavole/world-visual-evolution-fase-2/slime-prima-dopo.png) |
+| Goblin dei rovi | Hobgoblin → Condottiero Hobgoblin, falce, stendardo e corazza a lamelle | Goblin Sciamano → Guardiano dei roveti, corna di ramo, spine e mantello di radici | [Prima e dopo](tavole/world-visual-evolution-fase-2/goblin-prima-dopo.png) |
+| Lupo runico | Lupo della tramontana → Alfa della tramontana, muso basso e collare di pelo a ciocche | Lupo polare → Lupo dell’aurora, gorgiera alta e riflessi verdi | [Prima e dopo](tavole/world-visual-evolution-fase-2/wolf-prima-dopo.png) |
+| Elfo del salice | Arciere del plenilunio → Occhio del plenilunio, arco lunare e faretra | Custode di linfa → Voce del salice antico, bastone ramificato e vesti di foglie | [Prima e dopo](tavole/world-visual-evolution-fase-2/elf-prima-dopo.png) |
+| Spirito di lume | Fuoco delle comete → Cometa vivente, coda diagonale e nucleo arancio | Lanterna ancestrale → Lanterna del firmamento, gabbia d’ottone e stelle sospese | [Prima e dopo](tavole/world-visual-evolution-fase-2/spirit-prima-dopo.png) |
+| Vampiro del vespro | Ala di granato → Araldo di granato, membrane rubino e artigli | Principe del crepuscolo → Sire del vespro eterno, collo rialzato e mantello lungo | [Prima e dopo](tavole/world-visual-evolution-fase-2/vampire-prima-dopo.png) |
+| Demone di brace | Araldo di cenere → Arcidemone di cinerite, corna alte e crepe ardenti | Sentinella cremisi → Guardiano del magma, spalle massicce e corazza vulcanica | [Prima e dopo](tavole/world-visual-evolution-fase-2/demon-prima-dopo.png) |
+| Draconide d’ambra | Drago della fornace → Drago solare adulto, ali alte, collo lungo e soffio dorato | Drago di geode → Drago della geode antica, corpo basso e scaglie minerali | [Prima e dopo](tavole/world-visual-evolution-fase-2/drake-prima-dopo.png) |
+| Eclisse nascente | Astrale del vuoto → Eclisse compiuta, mezzaluna scura e nocciolo schermato | Seme dell’eternità → Entità primordiale, nucleo affusolato e orbite sovrapposte | [Prima e dopo](tavole/world-visual-evolution-fase-2/secret-prima-dopo.png) |
 
 ## Stato di approvazione (registrato 2026-11-21)
 

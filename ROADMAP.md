@@ -62,7 +62,8 @@
 - [x] Cripta delle Soglie con materiali per sala, arredi narrativi, bracieri e penombra propria (fase 4 A, branch `claude/world-art-fase4`, unita a `main` il 2026-11-22).
 - [x] Sprite dedicati per un campione di stirpi (Scheletro errante, Orso dei larici, Viverna di brina) e metodo riutilizzabile (fase 4 B, stesso branch).
 - [x] **World Visual Evolution · 1–2**. Grifone, Fata ed Elementale con cinque forme dedicate e riflessi in tutti i continenti. Integrato su `main` con `13a1b60`. [Verifiche](PROGRESS.md#world-visual-evolution).
-- [ ] Completare la verifica visiva delle 44 stirpi. Sostituire le forme 3–4 condivise delle nove stirpi originali (`advancedLegacy`), le sagome provvisorie e le animazioni mancanti delle altre famiglie. Umano e Nano per ultimi, insieme alla verifica degli sprite dei residenti.
+- [x] **World Visual Evolution — Fase 2** sul branch `codex/world-visual-evolution-fase-2`. Diciotto ascensioni delle nove stirpi originali, forme intermedie del Goblin, ritratti e tavole prima/dopo. [Verifiche](PROGRESS.md#world-visual-evolution--fase-2).
+- [ ] Completare la revisione visiva delle altre stirpi con sagome provvisorie e animazioni mancanti. Umano e Nano insieme alla verifica degli sprite dei residenti.
 - [ ] Arricchire foreste, montagne, deserti, fiumi, laghi e vegetazione. Mantenere pennelli e cache esistenti per ombre, luce e particelle per bioma.
 - [x] Effetti di combattimento per elemento, colpo forte, schivata, impatti, boss e trasformazioni (fase 4 C, `combat-fx.js` ed etichetta visiva `fxTag` in `engine.js`, stesso branch, unita a `main`).
 - [ ] Seguiti della fase C: elemento per singola tecnica dove il nome lo chiede più della stirpe; suono per elemento.

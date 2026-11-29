@@ -285,13 +285,14 @@
 
   // Stato degli effetti propri (si azzerano col cambio di regione e con resetTransient del motore).
   const live = [];
-  let serial = 1, ghosts = [], dashUntil = -1, lastGhost = -1;
+  let serial = 1, ghosts = [], dashUntil = -1, lastGhost = -1, metamorphosis;
   const ghostCache = new Map();
   function emit(type, d, s) {
     if (!s || !d || !Number.isFinite(d.x) || !Number.isFinite(d.y)) return;
     const t = s.time;
     if (type === 'dash') { dashUntil = t + .2; lastGhost = -1; return; }
     if (!Object.hasOwn(LIFE, type)) return;
+    if (type === 'evolve') metamorphosis = { from:d.from,to:d.to,race:d.race,region:s.region,t0:t };
     const el = d.tag ? d.tag.el : d.type ? MONSTER[d.type] || 'physical' : d.race ? RACE[d.race] || 'physical' : 'physical';
     const strong = !!d.tag?.strong;
     live.push({type, t0: t, life: LIFE[type] * (strong ? 1.35 : 1) * (type === 'defeat' && d.boss ? 2.4 : 1), x: d.x, y: d.y,
@@ -299,7 +300,14 @@
       shield: !!d.shield, phase: d.phase || 0});
     if (live.length > 48) live.splice(0, live.length - 48);
   }
-  function reset() { live.length = 0; ghosts = []; dashUntil = -1; }
+  function reset() { live.length = 0; ghosts = []; dashUntil = -1; metamorphosis = undefined; }
+
+  function evolutionPose(t, region, race, form) {
+    const m = metamorphosis;
+    if (!m || m.region !== region || m.race !== race || m.to !== form || !Number.isInteger(m.from)) return;
+    const time = t - m.t0;
+    if (time >= 0 && time < .68 && !calm()) return { from:m.from,time };
+  }
 
   function ghostImage(p) {
     const form = p.form === null || p.form === undefined ? 0 : (p.evolutionStage - 1) * 2 + p.form + 1;
@@ -666,7 +674,7 @@
 
   const elementOf = src => tag(src)?.el || null;
   window.CombatFX = Object.freeze({
-    palette: PAL, races: RACE, monsters: MONSTER, tag, emit, reset, draw, effect, shot, label, elementOf, calm,
+    palette: PAL, races: RACE, monsters: MONSTER, tag, emit, reset, draw, effect, shot, label, elementOf, calm, evolutionPose,
     debug: () => ({live: live.map(f => f.type + ':' + f.el), ghosts: ghosts.length, tags: tags.size})
   });
 })();

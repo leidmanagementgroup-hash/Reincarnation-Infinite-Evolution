@@ -270,14 +270,14 @@
     if(p.evolutionStage>=2||s.monsters.some(m=>m.hp>0&&m.engaged&&codex[m.type].boss))return false;
     const plan=evolution();
     if(!plan.ready)return false;
-    const previous=formFor(p)?.skill||raceBook[p.race].start;
+    const previous=formFor(p)?.skill||raceBook[p.race].start, previousSprite=spriteForm(p);
     p.form=plan.branch;p.evolutionStage++;p.inventory.essence-=plan.essence;
     const form=formFor(p),notes=Growth.transform(p.growth,plan);
     learn(p,form.skill);
     const equippedSlot=p.slots.indexOf(previous);
     if(equippedSlot>=0&&!p.slots.includes(form.skill))p.slots[equippedSlot]=form.skill;
     p.hp=stats().hpMax;p.mp=stats().mpMax;
-    ring(p.x,p.y,60,'#eec482',null);spark(p.x,p.y,'#ffd5e8',32,null);fx('evolve',{x:p.x,y:p.y,race:p.race});
+    ring(p.x,p.y,60,'#eec482',null);spark(p.x,p.y,'#ffd5e8',32,null);fx('evolve',{x:p.x,y:p.y,race:p.race,from:previousSprite,to:spriteForm(p)});
     // La tecnica della nuova forma viene nominata con il suo tasto (prima era appresa e assegnata in silenzio).
     const slotNow=p.slots.indexOf(form.skill),learned='Nuova tecnica · '+skills[form.skill].name+(slotNow>=0?' · tasto '+(slotNow+1):' · assegnala con K');
     emit('sound','evolve');announce(['Evoluzione · '+form.name,learned,...(notes||[])]);
@@ -1215,7 +1215,9 @@
         if(extras)extras(ctx,x,y);
       }});
     }
-    sprite(p.race,p,{evolution:spriteForm(p)},(ctx,x,y)=>{
+    const evolution=spriteForm(p);
+    const morph=window.CombatFX?.evolutionPose(s.time,s.region,p.race,evolution);
+    sprite(p.race,p,{evolution,morph,attackTime:p.swing},(ctx,x,y)=>{
       if(p.ward>0){ctx.save();ctx.strokeStyle='#a3dfff';ctx.globalAlpha=.45+.2*Math.sin(t*4);ctx.beginPath();ctx.ellipse(x,y-10,12,15,0,0,Math.PI*2);ctx.stroke();ctx.restore();}
     });
     for(const id of ['elder','merchant','smith']){

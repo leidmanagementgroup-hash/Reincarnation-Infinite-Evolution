@@ -31,7 +31,6 @@
     chimera:['#3d4e4e','#637b64','#afaa69','#edd994'],
     phoenix:['#67394d','#bb645d','#f4a460','#ffeeac'],
     leviathan:['#333b67','#4a71a8','#79b8c5','#dfffe5'],
-    goblin:['#394c3c','#75874e','#9fbe79','#f3e2a6'],
     ember:['#522e3d','#995256','#e98560','#ffd892'],
     scarab:['#493948','#956449','#cc9564','#f9d57d'],
     crawler:['#4c3e44','#996848','#ca9564','#ffe3b6'],
@@ -220,12 +219,6 @@
       case 'troll':
         oval(c,p[3],-8,-18,4,2);box(c,p[1],-9,-17,2,4);
         oval(c,p[2],7,-19,5,2);box(c,p[3],5,-20,2);
-        break;
-      case 'goblin':
-        polygon(c,p[1],[-6,-head+2,-11,-head-4,-7,-head-3,-4,-head]);
-        polygon(c,p[2],[5,-head+2,11,-head-4,7,-head-3,4,-head]);
-        box(c,p[3],f-5,-head-3,9);
-        if(ev>2){box(c,p[0],-12,-21,1,22);polygon(c,'#a16060',[-20,-23,-11,-23,-11,-15,-19,-15,-17,-19]);stroke(c,p[3],[-20,-23,-11,-23]);}
         break;
     }
     if(ev>0||attack){
@@ -526,7 +519,7 @@
   }
   const paintByKind={
     kobold:humanoid,orc:humanoid,gnome:humanoid,satyr:humanoid,dryad:humanoid,triton:humanoid,
-    troll:humanoid,golem:humanoid,frostkin:humanoid,minotaur:humanoid,goblin:humanoid,
+    troll:humanoid,golem:humanoid,frostkin:humanoid,minotaur:humanoid,
     sentinel:humanoid,crystalguard:humanoid,
     hare:beast,fox:beast,salamander:beast,chimera:beast,
     terrapin:shell,scarabkin:shell,scarab:shell,crawler:shell,
@@ -537,24 +530,7 @@
   };
   const bossPaint={kharun,syrava,asterion};
   const floating=new Set(['raven','harpy','phoenix','sylph','djinn','ember','wisp','shade','shardling','asterion']);
-  const legacy=new Set(['slime','wolf','elf','demon','drake','spirit','vampire','secret']);
   const frames=new Map(), size=114, anchorX=57, anchorY=104;
-  function advancedLegacy(c,kind,dir,step,form,attack){
-    const p=form===3?['#473a50','#ba7f59','#e3af8d','#ffde91']:['#394254','#587e92','#a2d6ce','#e4f8d2'];
-    const float=['spirit','secret','slime'].includes(kind);
-    const y=float?-19:['wolf','drake'].includes(kind)?-24:-32;
-    const w=kind==='drake'?14:kind==='wolf'?12:10;
-    for(const s of [-1,1]){
-      if(form===3)polygon(c,p[0],[s*3,-12,s*w,-21,s*(w+3),-24-step,s*(w+2),-18,s*(w+1),-13,s*5,-8]);
-      else stroke(c,p[1],[s*5,-11,s*w,-18,s*(w+3),-17,s*(w+4),-13,s*(w+2),-9],2);
-    }
-    original.draw(c,kind,0,0,{dir,moving:!!step,t:step*.19,evolution:form===3?1:2,attack});
-    crest(c,p,0,y,form,kind==='slime'?4:6);
-    for(const s of [-1,1]){
-      if(form===3)spark(c,p[3],s*(w+2),y+12-step,2);
-      else gem(c,s*(w+2),y+14-step,p[2],3);
-    }
-  }
   function frame(kind,dir,form,phase,step,hit,attack){
     const key=[kind,dir,form,phase,step,hit,attack].join('/');
     if(frames.has(key))return frames.get(key);
@@ -565,7 +541,6 @@
     if(dir==='left')c.scale(-1,1);
     const orientation=dir==='left'?'right':dir, p=palettes[kind]&&palette(kind,form,phase);
     if(bossPaint[kind])bossPaint[kind](c,p,orientation,step,phase,attack);
-    else if(legacy.has(kind))advancedLegacy(c,kind,orientation,step,form,attack);
     else paintByKind[kind](c,kind,p,orientation,step,form,attack);
     c.restore();
     const pixels=c.getImageData(0,0,size,size);
@@ -591,13 +566,10 @@
       }
     }
   }
-  function supported(kind,form){
-    if(kind==='goblin')return form>0;
-    return !!bossPaint[kind]||!!paintByKind[kind]||(legacy.has(kind)&&form>2);
-  }
+  const supported=kind=>Object.hasOwn(bossPaint,kind)||Object.hasOwn(paintByKind,kind);
   function draw(c,kind,x,y,opts={}){
     const form=Number(opts.evolution)||0;
-    if(!supported(kind,form))return original.draw(c,kind,x,y,opts);
+    if(!supported(kind))return original.draw(c,kind,x,y,opts);
     const hover=floating.has(kind);
     const step=opts.moving||hover?Math.floor((opts.t||0)*(opts.moving?7:3.6))%2:0;
     const phase=Number(opts.phase)||1, sprite=frame(kind,opts.dir||'down',form,phase,step,!!opts.hit,!!opts.attack);
@@ -611,7 +583,7 @@
   }
   function portrait(c,kind,x,y,sz,opts={}){
     const form=Number(opts.evolution)||0;
-    if(!supported(kind,form))return original.portrait(c,kind,x,y,sz,opts);
+    if(!supported(kind))return original.portrait(c,kind,x,y,sz,opts);
     const sprite=frame(kind,'down',form,opts.phase||1,0,false,false);
     const zoom=sz*.91/Math.max(sprite.w,sprite.h);
     const sw=Math.max(1,Math.round(sprite.w*zoom)),sh=Math.max(1,Math.round(sprite.h*zoom));

@@ -1,0 +1,239 @@
+/* Edge, con playwright-core esterno: node tests/prova-browser-ascensioni.cjs prima.html dopo.html */
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require(process.env.PW_CORE || 'playwright-core');
+
+const kinds = ['slime', 'goblin', 'wolf', 'elf', 'spirit', 'vampire', 'demon', 'drake', 'secret'];
+const benchmark = process.argv.includes('--bench');
+const urls = process.argv.slice(2).filter(arg => arg !== '--bench').map(file => pathToFileURL(path.resolve(file)).href);
+assert.equal(urls.length, 2, 'Servono due build HTML');
+
+function sample({ kinds, saves, updated }) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const opts = [
+    { t: 0 }, { t: .55 }, { moving: true, t: .16 }, { moving: true, t: .29 },
+    { moving: true, fast: true, t: .10 }, { moving: true, fast: true, t: .19 },
+    { attack: true, attackTime: .19 }, { attack: true, attackTime: .08 }, { hit: true }
+  ];
+  function pixel(read) {
+    ctx.clearRect(0, 0, 64, 64);
+    read();
+    const rgba = ctx.getImageData(0, 0, 64, 64).data;
+    let hash = 2166136261, mask = '', left = 64, right = -1, top = 64, bottom = -1;
+    for (let i = 0; i < rgba.length; i += 4) {
+      for (let ch = 0; ch < 4; ch++) hash = Math.imul(hash ^ rgba[i + ch], 16777619);
+      if (rgba[i + 3] <= 200) continue;
+      const x = (i / 4) % 64, y = Math.floor(i / 256);
+      left = Math.min(left, x); right = Math.max(right, x);
+      top = Math.min(top, y); bottom = Math.max(bottom, y);
+      mask += i / 4 + ',';
+    }
+    return { hash, mask, width: right - left + 1, height: bottom - top + 1, bottom };
+  }
+  const samples = {}, fixtures = {};
+  const art = (kind, form, dir, opt) => pixel(() => ActorArt.draw(ctx, kind, 32, 54, { dir, evolution: form, ...opt }));
+  const acts = Game.races.map(r => r.id);
+  for (const kind of acts) {
+    for (let form = 0; form <= 4; form++) {
+      const key = kind + '/' + form;
+      const active = kinds.includes(kind) && form >= 3;
+      samples[key] = {
+        views: ['down', 'up', 'left', 'right'].map(dir => active ? opts.map(opt => art(kind, form, dir, opt)) : opts.map(opt => art(kind, form, dir, opt).hash)),
+        portrait: pixel(() => ActorArt.portrait(ctx, kind, 4, 4, 56, { evolution: form })).hash
+      };
+      if (!kinds.includes(kind)) continue;
+      if (!saves) {
+        const random = Math.random;
+        Math.random = () => .00045;
+        try { Game.newGame(); } finally { Math.random = random; }
+        const p = Game.s.player;
+        p.race = kind;
+        p.form = form ? (form - 1) % 2 : null;
+        p.evolutionStage = form ? (form > 2 ? 2 : 1) : 0;
+        p.growth = Growth.create(Game.races.find(r => r.id === kind), Game.s.seed);
+        for (let stage = 1; stage <= p.evolutionStage; stage++) {
+          Growth.transform(p.growth, { stage: stage - 1, ready: true, branch: p.form, memory: 'Prova', mutation: null });
+        }
+        fixtures[key] = Game.exportSave();
+      } else {
+        if (!Game.importSave(saves[key])) throw new Error('Importazione v7: ' + key);
+        const state = Game.s.player;
+        if (state.race !== kind || state.evolutionStage !== (form ? (form > 2 ? 2 : 1) : 0) ||
+            state.form !== (form ? (form - 1) % 2 : null)) throw new Error('Forma v7: ' + key);
+        const before = Game.view({ detailed: false });
+        const origin = [state.x, state.y];
+        for (const [x, y] of [[1, 0], [0, 1], [-1, 0]]) {
+          for (let i = 0; i < 16; i++) Game.step(1 / 60, { x, y });
+        }
+        if (!Math.hypot(state.x - origin[0], state.y - origin[1])) throw new Error('Movimento: ' + key);
+        fixtures[key] = { x: state.x, y: state.y, hpMax: before.hpMax, mpMax: before.mpMax, speed: before.speed, name: before.formName };
+      }
+    }
+  }
+  const transition = {};
+  if (updated) {
+    for (const kind of kinds) for (const form of [1, 2]) {
+      Game.importSave(saves[kind + '/' + form]);
+      const s = Game.s, p = s.player;
+      Object.assign(p, { level: 5, moving: false });
+      p.inventory.essence = 6;
+      p.growth.acts.harvest = 32;
+      for (let i = 0; i < 30 && p.evolutionStage < 2; i++) Game.step(1 / 60, {});
+      const look = () => pixel(() => {
+        ctx.save();
+        ctx.translate(32 - p.x, 54 - p.y);
+        Game.actors(s.time)[0].draw(ctx);
+        ctx.restore();
+      }).hash;
+      const morph = CombatFX.evolutionPose(s.time, s.region, kind, form + 2);
+      const first = look();
+      for (let i = 0; i < 20; i++) Game.step(1 / 60, {});
+      const middle = look();
+      for (let i = 0; i < 66; i++) Game.step(1 / 60, {});
+      const last = look();
+      transition[kind + '/' + form] = { stage: p.evolutionStage, morph, first, middle, last };
+    }
+  }
+  return { samples, fixtures, transition };
+}
+
+// Misura la rasterizzazione a freddo, le pose in cache e il giro reale di disegno del mondo.
+async function measure(kinds) {
+  Game.onEvent = null;
+  const rng = Math.random;
+  Math.random = () => .00045;
+  try { Game.newGame(); } finally { Math.random = rng; }
+  const canvas = document.createElement('canvas');
+  canvas.width = 640; canvas.height = 360;
+  const c = canvas.getContext('2d');
+  c.imageSmoothingEnabled = false;
+  const percentile = (samples, p) => [...samples].sort((a,b) => a-b)[Math.floor((samples.length-1)*p)];
+  const rounded = n => Number(n.toFixed(3));
+  const measures = samples => ({ p50:rounded(percentile(samples,.5)), p95:rounded(percentile(samples,.95)), max:rounded(Math.max(...samples)) });
+  const flush = () => c.getImageData(28,32,1,1);
+  const poses = kinds.flatMap(kind => [3,4].map(evolution => ({ kind,evolution })));
+  const cold = [];
+  for (const { kind,evolution } of poses) {
+    const start = performance.now();
+    ActorArt.draw(c,kind,32,50,{ dir:'right',evolution,t:0 });
+    flush();
+    cold.push(performance.now()-start);
+  }
+  const run = t => {
+    for (const { kind,evolution } of poses) ActorArt.draw(c,kind,32,50,{ dir:'right',evolution,t,moving:true,fast:(t%1)<.5 });
+  };
+  for (let i = 0; i < 60; i++) run(i/60);
+  flush();
+  const warm = [];
+  for (let i = 0; i < 12; i++) {
+    const start = performance.now();
+    for (let f = 0; f < 60; f++) run(f/60);
+    flush();
+    warm.push((performance.now()-start)/(60*poses.length));
+  }
+
+  const s = Game.s, p = s.player;
+  Object.assign(p,{race:'drake',form:0,evolutionStage:2});
+  p.growth = Growth.create(Game.races.find(r => r.id === p.race),s.seed,p);
+  const cam = {x:Math.round(Math.max(0,p.x-320)),y:Math.round(Math.max(0,p.y-180)),w:640,h:360};
+  const raf = [], work = [];
+  let prev;
+  for (let i = 0; i < 200; i++) {
+    const ts = await new Promise(resolve => requestAnimationFrame(resolve));
+    const start = performance.now();
+    const t = s.time, mode = i % 90;
+    const input = i % 120 < 60 ? { x:1,y:0 } : { x:-1,y:0 };
+    if (mode === 0) Game.action('dash',input);
+    Game.step(1/60,{ ...input, attack:mode === 27 || mode === 60 });
+    c.save();
+    c.translate(-cam.x,-cam.y);
+    World.drawGround(c,cam,t);
+    World.drawFront(c,cam,t,Game.actors(t));
+    Game.drawFX(c);
+    c.restore();
+    if (i >= 30) { raf.push(ts-prev); work.push(performance.now()-start); }
+    prev = ts;
+  }
+  return { coldMs:measures(cold), warmMsPerActor:measures(warm), rafMs:measures(raf), sceneMs:measures(work) };
+}
+
+
+(async () => {
+  const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'msedge', headless: true });
+  try {
+    const page = await browser.newPage(), errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
+    if (benchmark) {
+      const samples = [[],[]];
+      for (const i of [0,1,1,0]) {
+        await page.goto(urls[i]);
+        samples[i].push(await page.evaluate(measure,kinds));
+      }
+      assert.deepEqual(errors, [], 'Console Edge nel benchmark');
+      console.log(JSON.stringify({ prima:samples[0],dopo:samples[1] },null,2));
+      return;
+    }
+    await page.goto(urls[0]);
+    const base = await page.evaluate(sample, { kinds });
+    const original = await page.evaluate(sample, { kinds, saves: base.fixtures });
+    await page.goto(urls[1]);
+    const after = await page.evaluate(sample, { kinds, saves: base.fixtures, updated: true });
+    assert.deepEqual(after.fixtures, original.fixtures, 'Posizioni, statistiche e forme dai 45 salvataggi v7');
+    let poses = 0, kept = 0;
+    for (const [key, before] of Object.entries(base.samples)) {
+      const [kind, raw] = key.split('/'), form = Number(raw);
+      const candidate = after.samples[key];
+      if (!kinds.includes(kind) || form === 0 || (form < 3 && kind !== 'goblin')) {
+        assert.deepEqual(candidate, before, 'Sprite e ritratto conservati: ' + key);
+        kept++;
+        continue;
+      }
+      assert.notEqual(candidate.portrait, before.portrait, 'Ritratto aggiornato: ' + key);
+      if (form < 3) continue;
+      assert.notEqual(candidate.views[0][0].mask, before.views[0][0].mask, 'Sagoma aggiornata: ' + key);
+      for (const view of candidate.views) {
+        for (const pose of view) {
+          assert.ok(pose.width >= 10 && pose.width <= 48 && pose.height >= 12 && pose.height <= 46 && pose.bottom <= 56, key + ' ingombro ' + pose.width + ' x ' + pose.height + ', base ' + pose.bottom);
+          poses++;
+        }
+        for (const [a, b] of [[0, 1], [2, 3], [4, 5], [2, 4], [6, 7], [0, 8]]) {
+          assert.notEqual(view[a].hash, view[b].hash, key + ' posa ' + a + '/' + b);
+        }
+      }
+    }
+    for (const kind of kinds) {
+      for (let i = 0; i < 4; i++) {
+        assert.notEqual(after.samples[kind + '/3'].views[i][0].mask, after.samples[kind + '/4'].views[i][0].mask, 'Silhouette dei rami: ' + kind);
+      }
+      for (const form of [1, 2]) {
+        const result = after.transition[kind + '/' + form];
+        assert.equal(result.stage, 2, 'Ascensione reale: ' + kind);
+        assert.equal(result.morph?.from, form, 'Apertura della metamorfosi: ' + kind);
+        assert.equal(new Set([result.first, result.middle, result.last]).size, 3, 'Metamorfosi visibile: ' + kind);
+      }
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const reduced = await page.evaluate(raw => {
+      Game.importSave(raw);
+      const s = Game.s, p = s.player;
+      CombatFX.emit('evolve',{x:p.x,y:p.y,race:p.race,from:1,to:3},s);
+      const skipped = !CombatFX.evolutionPose(s.time,s.region,p.race,3);
+      const c = document.createElement('canvas').getContext('2d');
+      const draw = t => {
+        c.clearRect(0,0,60,60);
+        ActorArt.draw(c,p.race,30,50,{ t,evolution:3 });
+        return c.canvas.toDataURL();
+      };
+      return CombatFX.calm() && skipped && draw(0) === draw(.55);
+    },base.fixtures['slime/3']);
+    assert.ok(reduced, 'Metamorfosi e attesa con movimento ridotto');
+    assert.deepEqual(errors, [], 'Console Edge');
+    console.log('OK: %d pose, %d forme immutate, 45 v7, 18 metamorfosi, movimento ridotto e console pulita.', poses, kept);
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

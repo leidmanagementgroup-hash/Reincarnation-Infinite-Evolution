@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 MODULES = (
     "world-light.js", "world.js", "expansion-world.js", "city-families.js", "continents.js",
-    "sprites.js", "expansion-species.js", "expansion-art.js", "continental-species.js", "creature-art.js", "legendary-land.js",
+    "sprites.js", "expansion-species.js", "expansion-art.js", "continental-species.js", "creature-art.js", "ascension-art.js", "legendary-land.js",
     "urban-exterior.js", "urban-interiors.js", "filoni-sprites.js", "urban-profiles.js", "urban-confluenza.js",
     "urban-sector-layout.js", "urban-districts.js", "urban-world.js",
     "calendar.js", "inventory.js", "lantern.js", "growth.js", "world-life.js",
