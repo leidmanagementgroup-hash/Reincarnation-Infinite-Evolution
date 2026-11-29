@@ -62,7 +62,7 @@ Censimento da `Game.races` nella build `cf2d551`, alimentata da `engine.js`, `ex
 | Micelio e scrigni | Micòide, Mimico | Otto evoluzioni aggiornate. Lamelle e ripiani di micelio, cerniere mobili e rami da cassaforte o reliquiario. Conservati cappello e scrigno delle basi. |
 | Aerei | Silfide, Genio | Dieci forme aggiornate. La Silfide si sviluppa in nastri e correnti, il Genio in fumo, bracieri, coppe e sigilli. |
 | Bipedi dell'espansione | Coboldo, Orco, Gnomo, Fauno, Driade, Tritone, Troll, Golem, Yeti, Minotauro | 45 forme aggiornate. Articolazioni e posture leggibili, due rami per biologia. Conservate le basi di Gnomo, Fauno, Driade, Tritone e Minotauro. |
-| Residenti | Umano, Nano | Ultimi. Separare forme giocabili e aspetto dei residenti verificando mercante, fabbro e sprite della popolazione. |
+| Residenti | Umano, Nano | Dieci forme giocabili aggiornate per ultime. Viandante con guardie e pergamene, Nano compatto con lampada, martello e incisioni. Conservati sprite e ritratti degli abitanti. |
 
 [Tavola del Corvide](tavole/world-visual-evolution-fase-3/raven-prima-dopo.png) · [Tavola dell’Arpia](tavole/world-visual-evolution-fase-3/harpy-prima-dopo.png) · [Tavola della Fenice](tavole/world-visual-evolution-fase-3/phoenix-prima-dopo.png) · [Tavola del Naga](tavole/world-visual-evolution-fase-3/naga-prima-dopo.png) · [Tavola del Leviatano](tavole/world-visual-evolution-fase-3/leviathan-prima-dopo.png)
 
@@ -77,6 +77,8 @@ Micelio e scrigni · [Micòide](tavole/world-visual-evolution-fase-3/fungus-prim
 Aerei · [Silfide](tavole/world-visual-evolution-fase-3/sylph-prima-dopo.png) · [Genio](tavole/world-visual-evolution-fase-3/djinn-prima-dopo.png)
 
 Bipedi dell'espansione · [Coboldo](tavole/world-visual-evolution-fase-3/kobold-prima-dopo.png) · [Orco](tavole/world-visual-evolution-fase-3/orc-prima-dopo.png) · [Gnomo](tavole/world-visual-evolution-fase-3/gnome-prima-dopo.png) · [Fauno](tavole/world-visual-evolution-fase-3/satyr-prima-dopo.png) · [Driade](tavole/world-visual-evolution-fase-3/dryad-prima-dopo.png) · [Tritone](tavole/world-visual-evolution-fase-3/triton-prima-dopo.png) · [Troll](tavole/world-visual-evolution-fase-3/troll-prima-dopo.png) · [Golem](tavole/world-visual-evolution-fase-3/golem-prima-dopo.png) · [Yeti](tavole/world-visual-evolution-fase-3/frostkin-prima-dopo.png) · [Minotauro](tavole/world-visual-evolution-fase-3/minotaur-prima-dopo.png)
+
+Residenti · [Umano](tavole/world-visual-evolution-fase-3/human-prima-dopo.png) · [Nano](tavole/world-visual-evolution-fase-3/dwarf-prima-dopo.png)
 
 I tre gruppi coprono 43 forme aggiornate. Nei confronti dei residenti, Rava mantiene il disegno precedente anche quando evolve. Restano da riesaminare 100 forme delle altre 20 stirpi. Il censimento indica dove il disegno di base ha già identità propria.
 

@@ -567,11 +567,11 @@ function drake(p, q) {
       elements:[fire,fire,ward,fire,ward], radius:shadows[kind], floats:floating.has(kind),
       portraitTrim:kind === 'slime' || floating.has(kind) ? 0 : 5}];
   }));
-  function extendSpecies(build) {
+  function extendSpecies(build, { preserveCompanions = false } = {}) {
     const additions = build({px,line,poly,oval,local,spark,facet,eyes,ink:INK,ivory:IVORY});
     for (const [kind, plan] of Object.entries(additions)) {
       if (plans.has(kind)) throw new Error('Sprite già registrato: ' + kind);
-      plans.set(kind,{firstForm:0,...plan,residentsUseBase:true});
+      plans.set(kind,{firstForm:0,...plan,residentsUseBase:true,companionUsesBase:preserveCompanions});
     }
   }
 
@@ -640,7 +640,8 @@ function drake(p, q) {
 
   function planFor(kind, opts) {
     const plan = plans.get(kind);
-    return opts.resident && plan?.residentsUseBase ? undefined : plan;
+    if ((opts.resident && plan?.residentsUseBase) || (opts.companion && plan?.companionUsesBase)) return;
+    return plan;
   }
 
   function draw(c,kind,x,y,opts={}) {

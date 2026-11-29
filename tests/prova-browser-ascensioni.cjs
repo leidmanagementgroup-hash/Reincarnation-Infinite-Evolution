@@ -66,7 +66,8 @@ function sample({ kinds, allForms, saves, updated, preserved = [], subset = fals
       if (!kinds.includes(kind)) continue;
       if (allForms && (!saves || updated)) residents[key] = {
         sprites: ['down','up','right','left'].map(dir => opts.map(opt => art(kind,form,dir,{...opt,resident:true}).hash)),
-        portrait: portraitPixel(kind,form,true)
+        portrait: portraitPixel(kind,form,true),
+        companion: art(kind,form,'right',{ moving:true,t:.16,companion:true }).hash
       };
       if (!saves) {
         const random = Math.random;
@@ -121,25 +122,28 @@ function sample({ kinds, allForms, saves, updated, preserved = [], subset = fals
       transition[kind + '/' + form] = { stage: p.evolutionStage, morph, first, middle, last };
     }
   }
-  const rava = [];
+  const residentScenes = {};
   if (kinds.length && allForms && !subset && (!saves || updated)) {
-    const state = Game.s, region = 'root-sanctuary', id = region + '-0';
-    if (!World.setRegion(region,state.seed)) throw new Error('Santuario delle Radici');
-    state.region = region;
-    for (const training of [0,18,30]) {
-      state.society.people[id].training = training;
-      const at = Society.entry(state,id).location;
-      const actor = Society.actors(state,0).find(a => a.x === at.x && a.y === at.y);
-      if (!actor) throw new Error('Rava assente');
-      rava.push(pixel(() => {
-        ctx.save();
-        ctx.translate(32-at.x,54-at.y);
-        actor.draw(ctx);
-        ctx.restore();
-      }).hash);
+    const state = Game.s;
+    for (const [region,index] of [['root-sanctuary',0],['frost-pass',0],['dune-port',1]]) {
+      const id = region + '-' + index;
+      if (!World.setRegion(region,state.seed)) throw new Error('Regione assente: ' + region);
+      state.region = region;
+      residentScenes[id] = [0,18,30].map(training => {
+        state.society.people[id].training = training;
+        const at = Society.entry(state,id).location;
+        const actor = Society.actors(state,0).find(a => a.x === at.x && a.y === at.y);
+        if (!actor) throw new Error('Residente assente: ' + id);
+        return pixel(() => {
+          ctx.save();
+          ctx.translate(32-at.x,54-at.y);
+          actor.draw(ctx);
+          ctx.restore();
+        }).hash;
+      });
     }
   }
-  return { samples, fixtures, transition, catalogue, residents, rava };
+  return { samples, fixtures, transition, catalogue, residents, residentScenes };
 }
 
 // Misura la rasterizzazione a freddo, le pose in cache e il giro reale di disegno del mondo.
@@ -239,7 +243,7 @@ async function measure({ kinds, allForms, sceneKind }) {
     const after = await page.evaluate(sample, { kinds, allForms, subset, saves: base.fixtures, updated: true, preserved: [...preserveBase] });
     assert.deepEqual(after.catalogue, base.catalogue, 'Catalogo delle stirpi e delle forme');
     assert.deepEqual(after.residents, base.residents, 'Aspetto e ritratti dei residenti');
-    assert.deepEqual(after.rava, base.rava, 'Rava nella scena del Santuario');
+    assert.deepEqual(after.residentScenes, base.residentScenes, 'Rava, Heda e Darun nelle rispettive scene');
     assert.deepEqual(after.fixtures, original.fixtures, 'Posizioni, statistiche e forme dai salvataggi v7');
     let poses = 0, kept = 0;
     for (const [key, before] of Object.entries(base.samples)) {

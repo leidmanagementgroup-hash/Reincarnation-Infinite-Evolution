@@ -195,6 +195,8 @@ Risultati: (1) con il tempo che scorre normalmente il costo resta lontano dal bi
 
 - ✅ **Bipedi dell'espansione**. Dieci stirpi, 45 forme aggiornate e cinque basi conservate. Edge: 1.620 pose, 50 importazioni v7 e 25 metamorfosi. Identici 50 disegni e ritratti dei residenti. Dieci tavole in riquadri entro il limite del collaudo.
 
+- ✅ **Residenti**. Dieci forme giocabili di Umano e Nano, 360 pose, dieci v7 e quattro metamorfosi in Edge. Identiche le dieci varianti dei residenti e il disegno di prova da compagno. I cantieri e la gilda passano il contesto grafico al renderer.
+
 ### Medieval Fantasy Cities · Filoni e Calis
 
 **Integrazione autorizzata, 2026-11-28.** Avanzamento lineare `4750564` → `77ca2e1`. Controllati `origin/main`, i quattro moduli di Claude, `git diff --check` e `node tests/verifica-integrazione.cjs`. Le build rigenerate sono identiche a quelle già collaudate. Il confronto SHA-256 collega la campagna alle 36 visite in Edge e al benchmark precedenti. Restano valide le verifiche del laboratorio da 120 edifici e delle nove piante.

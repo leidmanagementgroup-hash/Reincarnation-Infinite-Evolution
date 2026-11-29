@@ -2,10 +2,15 @@
 
 Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGENTS.md` §6. Ogni voce indica l'agente (`Claude`, `Codex`, `Umano`).
 
+## [2026-11-29] Distingui Umano e Nano giocabili — Codex
+
+### Aggiunto
+- Dieci forme giocabili di Umano e Nano. Viandante, guardie, pergamene, martelli e incisioni. Conservati anche gli abitanti dei cantieri e l’aspetto dei residenti assoldati. (file: `catalogue-art.js`, `Reincarnation.html`, `PIANO_GRAFICO.md`, `PROGRESS.md`, `tavole/world-visual-evolution-fase-3/`).
+
 ## [2026-11-29] Ridisegna i bipedi dell’espansione — Codex
 
 ### Aggiunto
-- Quarantacinque forme. Anatomie distinte con coda di selce, zoccoli, pinne, radici, giunti d’argilla, pelliccia e corna. Evoluzioni con strumenti e materiali della stirpe. (file: `catalogue-art.js`, `Reincarnation.html`, `PIANO_GRAFICO.md`, `PROGRESS.md`, `tavole/world-visual-evolution-fase-3/`).
+- Commit `99393a7`. Quarantacinque forme. Anatomie distinte con coda di selce, zoccoli, pinne, radici, giunti d’argilla, pelliccia e corna. Evoluzioni con strumenti e materiali della stirpe. (file: `catalogue-art.js`, `Reincarnation.html`, `PIANO_GRAFICO.md`, `PROGRESS.md`, `tavole/world-visual-evolution-fase-3/`).
 
 ## [2026-11-29] Distingui Silfide e Genio — Codex
 

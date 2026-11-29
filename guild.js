@@ -238,7 +238,7 @@
   }
   function actors(s,t){
     const members=companions(s).map(c=>({x:c.x,y:c.y,draw:ctx=>{
-      ActorArt.draw(ctx,c.race,c.x,c.y,{t,dir:c.dir,moving:c.moving,attack:c.cd>1.16});
+      ActorArt.draw(ctx,c.race,c.x,c.y,{t,dir:c.dir,moving:c.moving,attack:c.cd>1.16,companion:true});
       ctx.fillStyle='#192e31';ctx.fillRect(c.x-7,c.y-26,14,3);
       ctx.fillStyle='#a0d4ad';ctx.fillRect(c.x-6,c.y-25,Math.max(1,12*c.hp/c.maxHp),1);
     }}));

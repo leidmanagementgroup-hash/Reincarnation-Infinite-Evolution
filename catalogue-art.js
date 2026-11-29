@@ -559,6 +559,57 @@
         colors:[basic,charged,protectedColors,charged,protectedColors]};
     }
 
+    bipeds.human={height:24,width:7,head:5,feet:'boot',
+      features(p,q,x,y,w) {
+        const [d,m,l,h,e]=p, adult=q.form>=3;
+        if (!q.back) {
+          poly('#a16c59',[x-4,y-2,x-2,y-4,x+3,y-4,x+4,y,x+3,y+3,x-1,y+5,x-4,y+1]);
+          px('#e3ac86',x-2,y-3,5,1);eyes(x,y-1,q.side,ivory);
+        }
+        if (q.branch) {
+          hood(p,x,y,adult?8:6,adult?3:-2);
+          scroll(p,q.side?w+1:-w-2,-19,adult?13:7);
+          if (adult) {line(h,[-w+2,-14,-4,-12,-3,-8,1,-6,5,-9]);px(e,4,-10,2);}
+        } else if (q.form) {
+          bladeTool(p,w+1,adult?-35:-30,q.reach,'spear');
+          if (adult) {
+            poly(d,[-w-4,-25,-w,-31,-w+2,-27,-w+1,-16,-w-4,-17]);
+            line(h,[-w-4,-24,-w,-29,-w+1,-19]);
+          }
+          line(h,[x-5,y-4,x-4,y-8,x+3,y-8,x+5,y-4]);
+        } else {
+          hood(p,x,y,6,-4);
+          line(h,[-5,-19,-1,-16,3,-11],2);px(l,3,-13,2,2);
+        }
+      }
+    };
+    bipeds.dwarf={height:18,width:9,head:7,feet:'boot',
+      features(p,q,x,y,w) {
+        const [d,m,l,h,e]=p, adult=q.form>=3;
+        poly(d,[x-7,y-2,x-7,y-7,x-4,y-11,x+3,y-11,x+7,y-7,x+8,y-2]);
+        poly(m,[x-6,y-3,x-6,y-7,x-3,y-10,x+3,y-10,x+6,y-7,x+6,y-3]);
+        line(h,[x-6,y-4,x-2,y-5,x+2,y-5,x+6,y-4]);px(e,x,y-7,2,2);
+        if (!q.back) {
+          px('#cb8d68',x-5,y-2,10,4);eyes(x,y-1,q.side,ivory);
+          poly('#5d4145',[x-5,y+1,x-2,y+3,x+2,y+2,x+5,y+1,x+5,y+8,x+2,y+11,x,y+9,x-3,y+10,x-5,y+6]);
+          line('#ce9d78',[x-4,y+3,x-3,y+7,x-2,y+8]);line('#e7b78c',[x+4,y+3,x+3,y+7,x+2,y+8]);
+        } else line(h,[x-5,y,x-2,y+1,x+3,y+1,x+5,y]);
+        if (q.branch) {
+          scroll(p,q.side?w+1:-w-3,-20,adult?12:8);
+          if (adult) {
+            poly(d,[-5,y-9,-3,y-15,0,y-18,3,y-15,5,y-9]);
+            poly(l,[-3,y-10,-2,y-14,0,y-16,2,y-14,3,y-10]);px(e,0,y-15,1,3);
+          }
+        } else if (q.form) {
+          const a=w+Math.min(2,q.reach), top=adult?-35:-25;
+          line(d,[w-1,-6,a,top+3],3);line(h,[w,-8,a+1,top+3]);
+          poly(d,[a-7,top,a-4,top-4,a+7,top-4,a+8,top+1,a+5,top+4,a-6,top+3]);
+          poly(m,[a-6,top,a-3,top-3,a+6,top-3,a+7,top,a+5,top+2,a-5,top+2]);
+          line(e,[a-6,top,a-3,top-3,a+6,top-3]);px(h,a+5,top,2,2);
+        } else {px(h,w,-19,3,4);px(e,w,-19,1,2);}
+      }
+    };
+
     return {
       terrapin:{paint:terrapin,radius:12,floats:false,portraitTrim:1,elements:['water','water','water','ice','leaf'],colors:[
         ['#293e3e','#476b58','#78a46f','#bbcc87','#f7e9b0'],['#284354','#386a7b','#5b9b9d','#9adbd1','#eaefbf'],
@@ -635,7 +686,15 @@
       minotaur:bipedPlan('minotaur',1,[
         null,['#473744','#87574d','#ba8366','#e7b581','#fff0ba'],
         ['#483d46','#856659','#af8d70','#debc7d','#fff0b9']
+      ],'dust','quartz'),
+      human:bipedPlan('human',0,[
+        ['#37404c','#53677a','#87a1a7','#c2b28b','#ffedc4'],['#3a4556','#5d7690','#91bbbf','#d8d6ad','#fff0c8'],
+        ['#3b3c50','#63587b','#9b8ea8','#d5c5ab','#fff0c7']
+      ],'dust','star'),
+      dwarf:bipedPlan('dwarf',0,[
+        ['#473841','#805744','#b4825b','#e7b279','#fff0b7'],['#4a3d40','#8c6650','#c29366','#f3c687','#fff0b9'],
+        ['#3e444c','#636d77','#a09185','#e1bd84','#fff0ba']
       ],'dust','quartz')
     };
-  });
+  }, { preserveCompanions:true });
 })();

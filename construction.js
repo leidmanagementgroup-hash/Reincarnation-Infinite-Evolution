@@ -188,7 +188,7 @@
     if(s.build.districts[s.region]&&districtLevel(s,s.region)){
       for(const [i,o] of owned.filter(o=>o.plan==='house').slice(0,3).entries()){
         const x=o.x+Math.round((Math.sin(s.time*.9+i)*.5+.5)*(rect(o).w-12))+6,y=o.y+rect(o).h+9;
-        out.push({x,y,draw:c=>ActorArt.draw(c,i%2?'merchant':'human',x,y,{t:s.time,dir:'down',moving:true})});
+        out.push({x,y,draw:c=>ActorArt.draw(c,i%2?'merchant':'human',x,y,{t:s.time,dir:'down',moving:true,resident:true})});
       }
     }
     return out;
