@@ -9,7 +9,7 @@ Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGEN
 - In scena e nei ritratti, i residenti mantengono la resa precedente dei cinque tipi aggiornati (file: `ascension-art.js`, `expansion-art.js`, `society.js`, `npc-conflicts.js`, `urban-life.js`, `urban-districts.js`, `panels.js`, `interface.js`).
 
 ### Documentazione
-- Aggiornati catalogo, verifiche, benchmark e prossimo gruppo (file: `PIANO_GRAFICO.md`, `PROGRESS.md`, `ROADMAP.md`, `GAME_DESIGN.md`). Ripetibilità del collaudo e tutela dello sprite di Rava in `tests/prova-browser-ascensioni.cjs`.
+- Commit `edf97d2`. Aggiornati catalogo, verifiche, benchmark e prossimo gruppo (file: `PIANO_GRAFICO.md`, `PROGRESS.md`, `ROADMAP.md`, `GAME_DESIGN.md`). Ripetibilità del collaudo e tutela dello sprite di Rava in `tests/prova-browser-ascensioni.cjs`.
 
 ## [2026-11-29] Distingui Corvide, Arpia e Fenice — Codex
 
