@@ -555,7 +555,7 @@ function drake(p, q) {
     const additions = build({px,line,poly,oval,local,spark,facet,eyes,ink:INK,ivory:IVORY});
     for (const [kind, plan] of Object.entries(additions)) {
       if (plans.has(kind)) throw new Error('Sprite già registrato: ' + kind);
-      plans.set(kind,{...plan,firstForm:0});
+      plans.set(kind,{firstForm:0,...plan,residentsUseBase:true});
     }
   }
 
@@ -624,7 +624,7 @@ function drake(p, q) {
 
   function planFor(kind, opts) {
     const plan = plans.get(kind);
-    return opts.resident && plan?.firstForm === 0 ? undefined : plan;
+    return opts.resident && plan?.residentsUseBase ? undefined : plan;
   }
 
   function draw(c,kind,x,y,opts={}) {

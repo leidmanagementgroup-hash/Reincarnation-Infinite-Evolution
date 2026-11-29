@@ -2,6 +2,15 @@
 
 Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGENTS.md` §6. Ogni voce indica l'agente (`Claude`, `Codex`, `Umano`).
 
+## [2026-11-29] Distingui Leporide, Volpe, Salamandra e Chimera — Codex
+
+### Aggiunto
+- Fase 3, gruppo delle bestie. Diciotto nuove forme giocabili, con falcata o balzo, profili, ritratti, code di brace, gorgiere delle sorgenti e una terza fauce per la Chimera finale d'assalto. Conservati i due cuccioli riconoscibili di Leporide e Salamandra e tutti gli sprite degli abitanti (file: `species-art.js`, `ascension-art.js`, `Reincarnation.html`).
+- Quattro tavole prima/dopo etichettate con la revisione di partenza. Il collaudo confronta anche le forme iniziali preservate e la loro prima metamorfosi (file: `tavole/world-visual-evolution-fase-3/`, `tests/scatti-creature.cjs`, `tests/prova-browser-ascensioni.cjs`).
+
+### Documentazione
+- Allineati modulo di disegno, censimento, roadmap e passaggio di consegne (file: `GAME_DESIGN.md`, `PIANO_GRAFICO.md`, `ROADMAP.md`, `PROGRESS.md`).
+
 ## [2026-11-29] Dai un corpo distinto a Naga e Leviatano — Codex
 
 ### Aggiunto

@@ -7,12 +7,14 @@ const { chromium } = require(process.env.PW_CORE || 'playwright-core');
 const originalKinds = ['slime', 'goblin', 'wolf', 'elf', 'spirit', 'vampire', 'demon', 'drake', 'secret'];
 const speciesArg = process.argv.find(arg => arg.startsWith('--species='));
 const allForms = !!speciesArg;
+const preserveArg = process.argv.find(arg => arg.startsWith('--preserve-base='));
+const preserveBase = new Set(preserveArg ? preserveArg.slice('--preserve-base='.length).split(',') : []);
 const kinds = allForms ? speciesArg.slice(10).split(',') : originalKinds;
 const benchmark = process.argv.includes('--bench');
-const urls = process.argv.slice(2).filter(arg => arg !== '--bench' && arg !== speciesArg).map(file => pathToFileURL(path.resolve(file)).href);
+const urls = process.argv.slice(2).filter(arg => arg !== '--bench' && arg !== speciesArg && arg !== preserveArg).map(file => pathToFileURL(path.resolve(file)).href);
 assert.equal(urls.length, 2, 'Servono due build HTML');
 
-function sample({ kinds, allForms, saves, updated }) {
+function sample({ kinds, allForms, saves, updated, preserved = [] }) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -87,20 +89,21 @@ function sample({ kinds, allForms, saves, updated }) {
   }
   const transition = {};
   if (updated) {
-    for (const kind of kinds) for (const form of [1, 2]) {
+    for (const kind of kinds) for (const form of preserved.includes(kind) ? [0,1,2] : [1,2]) {
       Game.importSave(saves[kind + '/' + form]);
       const s = Game.s, p = s.player;
-      Object.assign(p, { level: 5, moving: false });
-      p.inventory.essence = 6;
+      const stage = form ? 2 : 1;
+      Object.assign(p, { level: form ? 5 : 2, moving: false });
+      p.inventory.essence = form ? 6 : 3;
       p.growth.acts.harvest = 32;
-      for (let i = 0; i < 30 && p.evolutionStage < 2; i++) Game.step(1 / 60, {});
+      for (let i = 0; i < 30 && p.evolutionStage < stage; i++) Game.step(1 / 60, {});
       const look = () => pixel(() => {
         ctx.save();
         ctx.translate(32 - p.x, 54 - p.y);
         Game.actors(s.time)[0].draw(ctx);
         ctx.restore();
       }).hash;
-      const morph = CombatFX.evolutionPose(s.time, s.region, kind, form + 2);
+      const morph = CombatFX.evolutionPose(s.time, s.region, kind, form ? form + 2 : p.form + 1);
       const first = look();
       for (let i = 0; i < 20; i++) Game.step(1 / 60, {});
       const middle = look();
@@ -212,7 +215,7 @@ async function measure({ kinds, allForms, sceneKind }) {
     const base = await page.evaluate(sample, { kinds, allForms });
     const original = await page.evaluate(sample, { kinds, allForms, saves: base.fixtures });
     await page.goto(urls[1]);
-    const after = await page.evaluate(sample, { kinds, allForms, saves: base.fixtures, updated: true });
+    const after = await page.evaluate(sample, { kinds, allForms, saves: base.fixtures, updated: true, preserved: [...preserveBase] });
     assert.deepEqual(after.catalogue, base.catalogue, 'Catalogo delle stirpi e delle forme');
     assert.deepEqual(after.residents, base.residents, 'Aspetto e ritratti dei residenti');
     assert.deepEqual(after.rava, base.rava, 'Rava nella scena del Santuario');
@@ -221,7 +224,7 @@ async function measure({ kinds, allForms, sceneKind }) {
     for (const [key, before] of Object.entries(base.samples)) {
       const [kind, raw] = key.split('/'), form = Number(raw);
       const candidate = after.samples[key];
-      if (!kinds.includes(kind) || (!allForms && (form === 0 || (form < 3 && kind !== 'goblin')))) {
+      if (!kinds.includes(kind) || (form === 0 && preserveBase.has(kind)) || (!allForms && (form === 0 || (form < 3 && kind !== 'goblin')))) {
         assert.deepEqual(candidate, before, 'Sprite e ritratto conservati: ' + key);
         kept++;
         continue;
@@ -249,9 +252,9 @@ async function measure({ kinds, allForms, sceneKind }) {
       for (let i = 0; i < 4; i++) {
         assert.notEqual(after.samples[kind + '/3'].views[i][0].mask, after.samples[kind + '/4'].views[i][0].mask, 'Silhouette dei rami: ' + kind);
       }
-      for (const form of [1, 2]) {
+      for (const form of preserveBase.has(kind) ? [0,1,2] : [1,2]) {
         const result = after.transition[kind + '/' + form];
-        assert.equal(result.stage, 2, 'Ascensione reale: ' + kind);
+        assert.equal(result.stage, form ? 2 : 1, 'Evoluzione reale: ' + kind);
         assert.equal(result.morph?.from, form, 'Apertura della metamorfosi: ' + kind);
         assert.equal(new Set([result.first, result.middle, result.last]).size, 3, 'Metamorfosi visibile: ' + kind);
       }

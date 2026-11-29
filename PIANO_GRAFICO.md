@@ -56,7 +56,7 @@ Censimento da `Game.races` nella build `cf2d551`, alimentata da `engine.js`, `ex
 | Piani dedicati | Scheletro, Orso, Viverna, Grifone, Fata, Elementale | 30 forme protette. Analisi della Fase 2 e confronto Canvas. |
 | Volatili | Corvide, Arpia, Fenice | 15 forme aggiornate. Il vecchio disegno condivideva ala, tronco e cresta. Corvide con penne di bronzo, Arpia con spalle e artigli prensili, Fenice con coda di brace e ventagli solari. |
 | Acquatici | Naga, Leviatano | 10 forme aggiornate. Il Naga conserva la spira e sviluppa pinne, scuti e una stele. Il Leviatano nuota e cresce lungo i rami della cresta abissale e del dorso a cupola. |
-| Bestie | Leporide, Volpe, Salamandra, Chimera | Masse e passi condivisi. Salvare orecchie, macchie e seconda testa dove già caratterizzano bene la forma. Riesaminare arti e rami superiori. |
+| Bestie | Leporide, Volpe, Salamandra, Chimera | 18 forme aggiornate. Il balzo del Leporide usa le zampe posteriori. La Volpe ha muso e coda riconoscibili in profilo. La Salamandra sviluppa una serpe di basalto o gorgiere da sorgente. La Chimera innesta una terza fauce o sviluppa un dorso di germogli. Conservate le basi di Leporide e Salamandra. |
 | Gusci | Testuggine, Scarabide | Carapace generico nei due rami. Separare zampa, elitra mobile e profilo del guscio. |
 | Artropodi | Aracnide, Mantide | Conservare il piano di base e verificare le forme che aggiungono solo cresta, lame o cristalli. |
 | Micelio e scrigni | Micòide, Mimico | Sagome di base riconoscibili. Verificare profilo, attacco e differenze fra rami. |
@@ -66,7 +66,9 @@ Censimento da `Game.races` nella build `cf2d551`, alimentata da `engine.js`, `ex
 
 [Tavola del Corvide](tavole/world-visual-evolution-fase-3/raven-prima-dopo.png) · [Tavola dell’Arpia](tavole/world-visual-evolution-fase-3/harpy-prima-dopo.png) · [Tavola della Fenice](tavole/world-visual-evolution-fase-3/phoenix-prima-dopo.png) · [Tavola del Naga](tavole/world-visual-evolution-fase-3/naga-prima-dopo.png) · [Tavola del Leviatano](tavole/world-visual-evolution-fase-3/leviathan-prima-dopo.png)
 
-I due gruppi coprono 25 forme. Nei confronti dei residenti, Rava mantiene il disegno precedente anche quando evolve. Le 120 forme degli altri 24 tipi sono ancora da riesaminare. Il censimento indica dove il disegno di base ha già identità propria.
+Il gruppo delle bestie è confrontato con `c08eb3a`. [Tavola del Leporide](tavole/world-visual-evolution-fase-3/hare-prima-dopo.png) · [Tavola della Volpe](tavole/world-visual-evolution-fase-3/fox-prima-dopo.png) · [Tavola della Salamandra](tavole/world-visual-evolution-fase-3/salamander-prima-dopo.png) · [Tavola della Chimera](tavole/world-visual-evolution-fase-3/chimera-prima-dopo.png)
+
+I tre gruppi coprono 43 forme aggiornate. Nei confronti dei residenti, Rava mantiene il disegno precedente anche quando evolve. Restano da riesaminare 100 forme delle altre 20 stirpi. Il censimento indica dove il disegno di base ha già identità propria.
 
 ## Stato di approvazione (registrato 2026-11-21)
 

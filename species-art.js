@@ -261,6 +261,249 @@
       }
     }
 
+    function hare(p,q) {
+      const [d,m,l,h,e] = p, f = q.form, adult = f >= 3;
+      const hx = q.side ? 6+q.reach : 0, hy = (q.branch ? -16 : -17)+q.crouch;
+      const hind = q.side ? -7-q.stretch : 5, fold = q.flex+(q.fast ? 2 : 0);
+      const tail = q.side ? -12-q.stretch : -6;
+      oval(d,tail,-8,4,4); oval(h,tail,-9,3,2);
+      if (q.branch && adult) {
+        // Il disco della veglia si legge anche da dietro, fra le due orecchie.
+        oval(d,hx,hy-8,10,10); oval(m,hx,hy-8,9,9);
+        line(h,[hx-8,hy-5,hx-8,hy-11,hx-4,hy-16,hx+2,hy-17,hx+7,hy-13]);
+        line(e,[hx-4,hy-16,hx-1,hy-17,hx+2,hy-17]);
+      }
+      if (q.side) {
+        poly(d,[-14,-7,-11,-13,-6,-16,1,-14,6,-11,9,-7,7,-3,-3,-1,-10,-2]);
+        poly(m,[-12,-7,-10,-12,-6,-14,1,-13,5,-10,7,-7,5,-4,-3,-3,-10,-4]);
+        oval(l,-7,-10,5,3);
+        poly(d,[hind-4,-10,hind+1,-11,hind+3,-7,hind+1,-5,hind+5,-3-q.a,hind+5,-1-q.a,hind-4,-1-q.a]);
+        line(h,[hind-3,-3-q.a,hind+2,-3-q.a,hind+4,-2-q.a]);
+        line(l,[3,-8,4,-5-q.b,8,-4-q.b],2);
+        if (!q.branch && q.attack) line(e,[5,-8,8+q.reach,-6,11+q.reach,-6],2);
+      } else {
+        oval(d,0,-8,q.branch ? 10 : 8,8); oval(m,0,-9,q.branch ? 9 : 7,6);
+        oval(l,0,-8,q.branch ? 6 : 5,4);
+        for (const s of [-1,1]) local(0,0,s<0,() => {
+          const lift = s===1 ? q.a : q.b;
+          poly(d,[2,-9,6,-10,8,-6,8,-2-lift,2,-1-lift,1,-4]);
+          line(h,[3,-4-lift,6,-3-lift,7,-3-lift]);
+        });
+        if (q.back) { oval(h,0,-7,4,3); px(e,0,-9,2); }
+      }
+      local(hx,hy,false,() => {
+        for (const s of [-1,1]) local(0,0,s<0,() => {
+          const tall = q.branch ? (adult ? 10 : 13) : (adult ? 17 : 14);
+          const bend = q.side ? (s === 1 ? -1-fold : fold-1) : fold;
+          poly(d,[2,-2,2,-7,3+bend,-tall+1,6+bend,-tall,8+bend,-tall+3,7+bend,-7,5,-3]);
+          poly(l,[3,-4,3,-8,4+bend,-tall+2,6+bend,-tall+2,6+bend,-7,5,-4]);
+          line(q.branch?'#cc9aa9':h,[4,-6,5+bend,-tall+3]);
+          if (!q.branch && adult) px(e,6+bend,-tall+1,2,1);
+        });
+        poly(d,[-7,2,-6,-4,-3,-7,3,-7,6,-4,q.side?9:7,1,7,5,3,8,-4,7,-6,5]);
+        poly(l,[-5,1,-4,-4,-2,-6,3,-6,5,-3,q.side?8:6,1,5,5,2,7,-3,6,-5,4]);
+        if (q.back) {
+          line(m,[-4,-4,-2,-5,2,-5,5,-2]); px(h,-1,2,3,1);
+        } else {
+          const snout = q.side ? 5 : 1;
+          oval(h,snout,4,3,2); eyes(0,-1,q.side,e);
+          px(d,snout+1,3,2); px(e,snout-1,5,2);
+          if (q.branch && !adult) spark(e,0,-6);
+          if (!q.branch) line(h,[-4,-2,-3,-4,-1,-4]);
+        }
+      });
+      if (q.branch && q.attack) spark(e,q.side ? 14+q.reach : 10,hy+4);
+    }
+
+    function paw(p,x,y,reach,lift,w=3) {
+      const [d,m,l] = p;
+      poly(d,[x-2,y-7,x+2,y-7,x+reach+2,y-3-lift,x+reach+w,y-lift,x+reach-2,y-lift,x+reach-3,y-2-lift]);
+      px(m,x+reach-1,y-2-lift,w+1,1);
+      px(l,x+reach,y-1-lift,w,1);
+    }
+
+    function fox(p,q) {
+      const [d,m,l,h,e] = p, f=q.form, adult=f>=3;
+      const x=q.side ? 8+q.reach : 0, y=(q.branch ? -17 : -15)+q.crouch;
+      const tailWidth=adult ? 20 : f===1 ? 19 : 17;
+      const tip=q.side ? -tailWidth-q.stretch : -(tailWidth-5);
+      const flick=-14-q.flex-q.stretch, plumes=adult && q.branch;
+      if (plumes) {
+        poly(d,[tip-1,flick-4,tip+3,flick-7,tip+6,flick-4,tip+10,-11,-3,-9,0,-6,-8,-5,tip+4,-8,tip,-11]);
+        poly(l,[tip+1,flick-4,tip+3,flick-5,tip+6,flick-2,tip+9,-12,-5,-9,-8,-7,tip+2,-10]);
+        line(e,[tip+3,flick-5,tip+5,flick-2,tip+8,-12]);
+      }
+      // La coda conserva la punta chiara anche quando diventa un pennacchio di brace.
+      if (f===3) {
+        poly(d,[tip-1,flick-5,tip+4,flick-2,tip+4,flick-6,tip+7,flick-3,tip+10,flick-4,tip+9,flick,tip+13,-9,-1,-7,-5,-4,tip+4,-6,tip+1,-8]);
+        poly(m,[tip+1,flick-4,tip+5,flick-1,tip+5,flick-4,tip+8,flick-1,tip+9,flick,tip+12,-9,-4,-7,-5,-6,tip+4,-7]);
+        line(e,[tip+2,flick-4,tip+4,flick-1,tip+5,flick-3,tip+8,flick]);
+      } else {
+        const up=q.branch ? -14-q.flex : flick-(f===1 ? 5 : 2);
+        poly(d,[tip,up,tip+3,up-2,tip+7,up,tip+10,-11,-2,-10,1,-7,-5,-4,tip+5,-6,tip+1,-9]);
+        poly(m,[tip+1,up,tip+3,up-1,tip+6,up+1,tip+9,-11,-4,-9,-5,-6,tip+5,-7,tip+2,-9]);
+        poly(h,[tip+1,up,tip+3,up-1,tip+6,up+1,tip+5,up+3,tip+5,-10,tip+3,-9]);
+        if (f===1) line(e,[tip+2,up,tip+3,up-1,tip+5,up+1]);
+      }
+      if (q.side) {
+        paw(p,-10,-1,-q.stretch,q.b); paw(p,3,-1,q.stretch,q.a);
+        poly(d,[-13,-9,-11,-15,-6,-17,1,-16,8,-18,11,-13,10,-7,7,-5,-1,-5,-8,-4,-12,-6]);
+        poly(m,[-11,-9,-9,-14,-5,-16,0,-15,7,-17,9,-12,8,-8,5,-6,-1,-7,-8,-6]);
+        poly(l,[-10,-12,-6,-15,-1,-14,3,-13,4,-11,-1,-11,-5,-12,-8,-10]);
+        paw(p,-7,-1,-q.stretch,q.a); paw(p,8,-1,q.stretch,q.b);
+      } else {
+        poly(d,[-9,-7,-9,-13,-6,-17,5,-17,9,-12,9,-6,6,-3,-6,-3]);
+        poly(m,[-7,-8,-8,-12,-4,-16,4,-16,8,-12,7,-7,4,-5,-5,-5]);
+        paw(p,-6,-1,-1,q.a); paw(p,5,-1,1,q.b);
+      }
+      if (q.branch) {
+        poly(d,[-9,-13,-8,-17,-5,-20,5,-20,8,-16,10,-12,6,-12,5,-7,1,-10,-1,-7,-3,-10,-7,-10]);
+        poly(h,[-7,-14,-6,-17,-3,-19,4,-19,7,-16,8,-14,5,-13,4,-9,1,-12,-1,-9,-3,-12,-6,-12]);
+        if (adult) line(l,[-6,-15,-2,-17,0,-16,5,-16,7,-14]);
+      } else if (f) {
+        if (f===1) {
+          poly(d,[-9,-14,-7,-19,-3,-17,-2,-20,0,-17,3,-19,5,-14]);
+          line(e,[-7,-17,-5,-17,-3,-16,-2,-18,0,-16,2,-17]);
+        }
+        line(h,[-8,-15,-5,-17,-2,-16,1,-17,5,-16]); px(e,-3,-17,2);
+        if (adult) line(l,[-7,-11,-4,-13,-2,-12,1,-13,4,-12]);
+      }
+      local(x,y,false,() => {
+        const ear=f===3 ? 13 : q.branch ? 8 : 10;
+        poly(d,[-7,-1,-7,-ear,-3,-ear+3,-1,-5,2,-5,5,-ear,8,-ear+1,7,-3,9,-1,q.side?10:6,3,4,6,-3,6,-6,4]);
+        poly(l,[-6,-1,-6,-ear+2,-3,-ear+4,-1,-5,2,-5,6,-ear+2,7,-ear+2,6,-3,8,0,6,3,3,5,-3,5,-5,3]);
+        line(m,[-6,-ear+3,-4,-5]); line(m,[6,-ear+3,5,-4]);
+        if (q.back) line(m,[-4,-3,-1,-4,3,-4,5,-2]);
+        else {
+          const bill=q.side ? 6 : 0;
+          poly(h,[bill-4,1,bill-1,1,bill+2,0,bill+4,1,bill+3,4,bill,5,bill-3,3]);
+          eyes(0,-2,q.side,e); px(ink,bill+2,2,2,1);
+          if (q.attack) { line(d,[bill-2,4,bill+2,4]); px(e,bill+1,5); }
+        }
+      });
+    }
+
+    function salamander(p,q) {
+      const [d,m,l,h,e]=p, f=q.form, serpent=f===3, adult=f>=3;
+      const stretch=q.stretch, x=q.side ? (serpent ? 11 : 6)+q.reach : 0;
+      const y=(q.branch ? -13 : -11)+q.crouch, tip=q.side ? -20-stretch+(q.attack ? 3 : 0) : -16;
+      const bend=-10-q.flex-q.stretch;
+      if (serpent) {
+        poly(d,[tip-1,bend-2,tip+5,bend-4,tip+9,bend-2,tip+12,-8,-3,-7,4,-8,8,-11,14,-12,15,-7,9,-3,2,-2,-6,-4,tip+7,-6,tip+1,-7]);
+        poly(m,[tip+1,bend-2,tip+5,bend-3,tip+8,bend-1,tip+11,-8,-2,-6,4,-7,8,-10,12,-10,13,-7,9,-5,2,-4,-6,-5,tip+7,-7,tip+2,-8]);
+        line(l,[tip+1,bend-2,tip+5,bend-3,tip+8,bend-1,tip+12,-7,1,-5]);
+        for (const [a,b] of [[-12,-10],[-8,-9],[-4,-9],[1,-9],[6,-10]]) {
+          poly(d,[a-2,b,a,b-4,a+3,b-4,a+4,b,a+2,b+2]); px(h,a,b-1,2);
+        }
+      } else {
+        poly(d,[tip,bend-4,tip+3,bend-7,tip+7,bend-4,tip+8,-9,-7,-8,-3,-6,-6,-4,tip+6,-5,tip+2,-8]);
+        line(l,[tip+2,bend-4,tip+3,bend-5,tip+6,bend-3,tip+8,-9,-6,-7],2);
+        if (q.branch) line(e,[tip+3,bend-5,tip+5,bend-3,tip+7,-11]);
+        else line(h,[tip+4,bend-5,tip+6,bend-2,tip+7,-11],2);
+        const w=adult ? 12 : 10, crown=adult ? -21 : q.branch ? -17 : -14;
+        poly(d,[-w,-5,-w,-11,-w+4,crown+3,-3,crown,3,crown,w-3,crown+4,w,-10,w,-5,7,-2,-6,-2]);
+        poly(m,[-w+2,-5,-w+1,-10,-w+4,crown+4,-3,crown+1,2,crown+1,w-4,crown+4,w-2,-10,w-2,-5,6,-3,-6,-3]);
+        if (q.branch) {
+          poly(l,[-w+3,-10,-w+5,crown+4,-3,crown+2,3,crown+2,w-4,crown+6,w-4,-10,2,-9,-1,-11,-5,-9]);
+          line(h,[-w+4,-11,-w+5,crown+4,-2,crown+2,3,crown+2]);
+          px(e,-3,crown+3,3); px(h,-7,-9,3,2); px(e,2,-11,2,2);
+        } else for (const [a,b] of [[-6,-11],[-2,-13],[3,-12],[6,-10]]) {
+          px(l,a,b,3,2); px(h,a,b,1,1);
+        }
+      }
+      const fore=q.side?8:6;
+      for (const s of [-1,1]) {
+        const lift=s===1 ? q.a : q.b, fx=q.side ? fore-s*2 : fore*s;
+        line(d,[fx,-7,fx+s*2,-5,fx+s*3,-2-lift],2);
+        px(h,fx+s*3,-2-lift,3,1);
+        if (!serpent) {
+          const rear=q.side ? -8+s*2 : s*8;
+          line(d,[rear,-6,rear+s,-4,rear+s,-1-lift],2); px(l,rear+s,-1-lift,3,1);
+        }
+      }
+      local(x,y,false,() => {
+        const width=serpent ? 9 : q.branch ? 8 : 7;
+        poly(d,[-width,0,-width+1,-4,-4,-6,2,-6,5,-4,width,-2,width,2,width-3,5,-4,5,-width,3]);
+        poly(l,[-width+2,0,-width+2,-3,-4,-5,2,-5,4,-3,width-1,-1,width-1,2,width-3,3,-3,4,-width+2,2]);
+        if (q.back) {
+          line(m,[-4,-4,-2,-3,1,-4,4,-2]); px(h,0,-4,2);
+        } else {
+          eyes(0,-2,q.side,e); px(d,q.side?width-2:1,2,2);
+          if (q.attack && !q.branch) {
+            const tongue = q.side ? Math.min(width+5,23-x) : 9;
+            line(h,[q.side?width-2:3,3,tongue-2,3,tongue,2],2);
+          }
+        }
+        if (q.branch && adult) for (const s of (q.side?[-1]:[-1,1])) local(0,0,s<0,() => {
+          poly(d,[4,-3,8,-7,11,-8,10,-4,12,-3,10,0,6,1]);
+          line(h,[6,-2,8,-4,10,-7]); line(l,[7,-1,11,-3]);
+        });
+      });
+    }
+
+    function chimera(p,q) {
+      const [d,m,l,h,e]=p, f=q.form, adult=f>=3;
+      const mainX=q.side ? 8+q.reach : 5, mainY=(q.branch?-17:-15)+q.crouch;
+      const sproutX=q.side ? -4 : -6, sproutY=(adult?-25:f?-22:-20)-q.flex;
+      const tail=-16-Math.min(1,q.stretch), curl=-15-q.flex;
+      line(d,[-5,-8,-11,-10,tail+1,curl+2,tail-1,curl-3],3);
+      line(m,[-6,-8,-11,-10,tail+1,curl+1,tail,curl-3],2);
+      if (f===3) {
+        // La terza fauce è in coda. Le due teste anteriori conservano i rispettivi profili.
+        poly(d,[tail-5,curl-7,tail-3,curl-11,tail+2,curl-11,tail+5,curl-8,tail+2,curl-4,tail-3,curl-4]);
+        poly(l,[tail-4,curl-8,tail-2,curl-10,tail+2,curl-10,tail+3,curl-8,tail+1,curl-6,tail-3,curl-6]);
+        if (!q.back) {
+          px(ink,tail-3,curl-8,2); px(e,tail-2,curl-8);
+          line(d,[tail-4,curl-6,tail-1,curl-6,tail,curl-7]); px(h,tail-4,curl-5,2);
+          if (q.attack) px(ivory,tail-3,curl-6,1,2);
+        }
+      } else if (q.branch) {
+        poly(d,[tail-2,curl-2,tail-5,curl-6,tail-4,curl-10,tail-1,curl-9,tail+1,curl-6,tail+5,curl-9,tail+5,curl-5,tail+2,curl-1]);
+        line(h,[tail-1,curl-3,tail-3,curl-7,tail-3,curl-9]); line(l,[tail,curl-3,tail+2,curl-5,tail+4,curl-7]);
+      }
+      const width=adult ? 12 : 9;
+      for (const [i,a] of (q.side?[-11,-6,4,8]:[-7, -4,4,7]).entries()) {
+        paw(p,a,-1,i<2 ? -q.stretch : q.stretch,i%2 ? q.b : q.a,adult?4:3);
+      }
+      poly(d,[-width,-9,-width+2,-16,-7,-19,0,-17,7,-19,width,-14,width+1,-8,7,-4,-6,-4]);
+      poly(m,[-width+2,-9,-width+3,-15,-7,-17,0,-15,7,-17,width-2,-13,width-1,-9,5,-6,-6,-6]);
+      line(l,[-width+3,-12,-7,-16,-3,-15,0,-14,3,-14]); px(h,-7,-14,2);
+      if (q.branch) {
+        for (const [a,b] of [[-8,-15],[-3,-13],[4,-16]]) {
+          poly(l,[a-2,b,a-4,b-4,a-2,b-7,a+1,b-4,a+2,b-1]);
+          line(h,[a,b-4,a+1,b]); if (adult) px(e,a-2,b-6,2);
+        }
+      } else if (adult) line(h,[-9,-12,-7,-10,-4,-11,-2,-9,1,-10]);
+      else if (f===1) {
+        poly(d,[-10,-13,-9,-18,-6,-21,-4,-17,-1,-19,1,-14]);
+        line(h,[-9,-17,-6,-19,-4,-16,-2,-17]);
+      }
+      line(d,[sproutX-1,sproutY+3,sproutX-2,-16],4);
+      line(l,[sproutX,sproutY+4,sproutX-1,-17],2);
+      local(sproutX,sproutY,false,() => {
+        poly(d,[-6,1,-8,-2,-8,-5,-4,-3,-3,-6,2,-6,4,-4,7,-6,7,-2,5,1,4,4,0,6,-4,3]);
+        poly(q.branch?'#758e6c':l,[-6,-3,-4,-2,-2,-5,2,-5,4,-3,6,-4,5,0,4,2,2,4,-1,4,-4,2]);
+        line(h,[-5,-2,-2,-3,0,-4,3,-3]); px(e,0,-4);
+        if (!q.back) {eyes(-1,-1,q.side,e);px(d,0,2,3);px(h,2,3,2,1);}
+        else line(m,[-2,-3,0,-1,2,-1]);
+        if (q.branch && adult) {
+          line(l,[-1,-5,-3,-9,-5,-10]); line(h,[2,-5,4,-8,6,-9]); px(e,6,-10,2);
+        }
+      });
+      local(mainX,mainY,false,() => {
+        const tusk=q.branch?7:adult?11:9;
+        poly(d,[-7,0,-8,-7,-5,-tusk,-2,-7,2,-7,5,-tusk,8,-8,7,-4,q.side?11:9,0,9,4,5,7,-4,6,-7,3]);
+        poly(l,[-6,0,-6,-6,-4,-tusk+2,-2,-6,3,-6,5,-tusk+2,7,-7,6,-3,q.side?9:7,0,8,3,4,5,-3,5]);
+        line(h,[-5,-3,-3,-5,1,-4,3,-4]); px(m,6,-6,1,2);
+        if (q.back) {line(m,[-5,-3,-2,-2,-1,1,3,3]);px(h,0,-4,2);}
+        else {
+          eyes(0,-2,q.side,e);
+          poly(h,[0,1,4,0,8,1,8,3,4,5,1,4]); px(ink,5,2,3,1);
+          if (q.attack) {px(d,2,4,6,1);px(ivory,3,4,1,2);px(ivory,7,4,1,2);}
+        }
+      });
+    }
+
     return {
       raven:{paint:raven,radius:8,floats:true,portraitTrim:3,elements:['shade','quartz','star','quartz','star'],colors:[
         ['#282b3d','#4b5166','#768080','#b4926d','#f9dd9a'],['#342d45','#65526a','#a28273','#cba36d','#fff0b0'],
@@ -286,6 +529,24 @@
         ['#2c344d','#49567a','#6e97b6','#a5c8d7','#e6f3e0'],['#2e304f','#444b7a','#6573ac','#a1a7dc','#f0e3b4'],
         ['#263f54','#446883','#76a8bc','#a9d3d8','#e3f7df'],['#292a43','#3e456b','#6565a4','#a29fd6','#f1e6c1'],
         ['#2b455c','#567897','#8eb7c6','#baebdc','#f2f4ce']
+      ]},
+      hare:{paint:hare,firstForm:1,radius:9,floats:false,portraitTrim:1,elements:[null,'ice','star','ice','star'],colors:[
+        null,['#32384f','#717d9d','#a7c9d5','#dbebdf','#fff1cf'],['#403a57','#766e8e','#b6abd0','#e8d4df','#fff1c7'],
+        ['#30384f','#647caa','#a9cbdc','#e4f4ec','#fff1ca'],['#45415e','#8b80a7','#cec0e0','#f4dfca','#fff6cb']
+      ]},
+      fox:{paint:fox,radius:11,floats:false,portraitTrim:2,elements:['dust','ember','ember','ember','shade'],colors:[
+        ['#453744','#975b51','#c98c63','#f5d09b','#fff0c9'],['#4d3444','#ad5346','#db8652','#ffd18b','#fff0b0'],
+        ['#57404b','#9c6557','#ca936e','#ecd1a2','#fff1c8'],['#512c3f','#b14441','#eb764a','#ffc56f','#fff0a5'],
+        ['#40334d','#805b75','#ad8d9d','#e1c6bd','#ffedc9']
+      ]},
+      salamander:{paint:salamander,firstForm:1,radius:13,floats:false,portraitTrim:0,elements:[null,'ember','ember','ember','water'],colors:[
+        null,['#563443','#a4514c','#db755b','#ffad68','#fff0b6'],['#53384a','#976455','#c59263','#efb773','#ffedb0'],
+        ['#373241','#59434d','#855761','#ef9a61','#ffdfa0'],['#38494b','#56766c','#8ea48b','#d7c08f','#fff2b6']
+      ]},
+      chimera:{paint:chimera,radius:13,floats:false,portraitTrim:1,elements:['leaf','leaf','leaf','leaf','leaf'],colors:[
+        ['#383c41','#636b52','#989966','#c9ba7d','#f4eaba'],['#394142','#657758','#9da16f','#dbc58a','#ffefb9'],
+        ['#3a4841','#526e55','#86a46d','#bfcc86','#f1ecb7'],['#323a42','#655f53','#a39660','#e4c179','#fff0b3'],
+        ['#35483d','#526f54','#8db378','#cada93','#fff0c1']
       ]}
     };
   });
