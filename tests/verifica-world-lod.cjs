@@ -1,5 +1,5 @@
 // PERF-005 (in ombra): livelli di dettaglio dei luoghi e transizioni fra i cinque livelli (`world-lod.js`), con i dati
-// reali del mondo (34 regioni, 5 continenti) caricati dal motore in Node. Il modulo non è nella build né collegato al motore.
+// reali della campagna sui 5 continenti caricati dal motore in Node. Il modulo non è nella build né collegato al motore.
 // Uso:   node tests/verifica-world-lod.cjs        (ONLY=2,5 per eseguire solo alcuni passi)
 // Contratto verificato: ogni luogo ha un solo livello (1 luogo corrente, 2 luoghi collegati e stanze della stessa città,
 // 3 stesso continente, 4 continenti confinanti, 5 continenti lontani); un viaggio produce esattamente le transizioni dei luoghi
@@ -53,9 +53,22 @@ const byId = Object.fromEntries(places.map(p => [p.id, p]));
 const levelsAt = id => L.levels(places, id);
 const count = lv => [1, 2, 3, 4, 5].map(k => Object.values(lv).filter(v => v === k).length);
 
-check('1. Luoghi dal mondo reale: 34 regioni, stanze con città madre, collegamenti simmetrici, dungeon riconosciuti', () => {
+check('1. Luoghi della campagna: esterni, stanze con città madre, collegamenti simmetrici, dungeon riconosciuti', () => {
   assert.equal(places.length, Object.keys(x.World.regions).length);
-  assert.equal(places.length, 34);
+  const rooms = { 'city-velaris': 8, 'city-filoni': 7, 'city-calis': 5, 'city-confluence': 120 };
+  assert.equal(places.filter(p => p.kind !== 'interior').length, 18);
+  assert.equal(places.length, 18 + Object.values(rooms).reduce((n, size) => n + size, 0));
+  assert(!places.some(p => p.id.startsWith('city-urban-lab')), 'laboratorio nella campagna');
+  for (const [city, size] of Object.entries(rooms)) {
+    assert.equal(byId[city].kind, 'city');
+    const children = places.filter(p => p.parent === city);
+    assert.equal(children.length, size, city);
+    for (const room of children) {
+      assert.equal(room.kind, 'interior', room.id);
+      assert.equal(room.continent, byId[city].continent, room.id);
+      assert(room.links.includes(city), 'uscita assente in ' + room.id);
+    }
+  }
   for (const p of places) {
     assert.match(p.continent, /^continent-[1-5]$/, p.id + ' senza continente');
     for (const q of p.links) assert(byId[q]?.links.includes(p.id), `collegamento non simmetrico ${p.id} → ${q}`);
@@ -64,7 +77,15 @@ check('1. Luoghi dal mondo reale: 34 regioni, stanze con città madre, collegame
   assert.equal(byId['city-filoni-larch-inn'].parent, 'city-filoni'); assert.equal(byId['city-calis-captain-home'].parent, 'city-calis');
   assert.equal(byId['ardel-crypt'].kind, 'dungeon'); assert.equal(byId['nadir-vault'].kind, 'dungeon');
   assert.equal(byId['city-velaris'].kind, 'city'); assert.equal(byId['frost-pass'].kind, 'town'); assert.equal(byId.valley.kind, 'wild');
-  eq(byId['ancient-valley'].links, ['ardel-crypt', 'dune-port', 'frost-pass', 'golden-savanna', 'valley', 'verdant-canopy']);
+  eq(byId['ancient-valley'].links, ['ardel-crypt', 'city-confluence', 'dune-port', 'frost-pass', 'golden-savanna', 'valley', 'verdant-canopy']);
+  const city = 'city-confluence';
+  const lots = ['arches', 'hammers', 'canopies', 'glass', 'salt', 'spindles'].flatMap(district =>
+    Array.from({ length: 20 }, (_, i) => city + '-' + district + '-lot-' + (i + 1)));
+  eq(byId[city].links, ['ancient-valley', ...lots].sort(), 'Via dell’Ambra e identificatori delle 120 porte');
+  assert.equal(levelsAt('ancient-valley')[city], 2);
+  const inside = levelsAt(lots[0]);
+  assert.equal(inside[city], 2);
+  for (const room of lots) assert.equal(inside[room], room === lots[0] ? 1 : 2, room);
   return `${places.length} luoghi, ${places.filter(p => p.kind === 'interior').length} stanze, ${places.filter(p => p.kind === 'dungeon').length} dungeon`;
 });
 
@@ -98,7 +119,8 @@ check('4. Dentro una stanza: città madre e stanze sorelle a livello 2, i varchi
   assert.equal(lv.valley, 4); assert.equal(lv['city-calis'], 5);
 });
 
-const tour = ['valley', 'ancient-valley', 'ardel-crypt', 'ancient-valley', 'frost-pass', 'city-filoni', 'city-filoni-larch-inn', 'city-filoni',
+const tour = ['valley', 'ancient-valley', 'city-confluence', 'city-confluence-arches-lot-1', 'city-confluence', 'ancient-valley',
+  'ardel-crypt', 'ancient-valley', 'frost-pass', 'city-filoni', 'city-filoni-larch-inn', 'city-filoni',
   'frost-pass', 'ancient-valley', 'verdant-canopy', 'city-velaris', 'city-velaris-guild', 'city-velaris', 'verdant-canopy', 'ancient-valley',
   'dune-port', 'city-calis', 'city-calis-tide-market', 'city-calis', 'dune-port', 'ancient-valley', 'golden-savanna', 'root-sanctuary', 'golden-savanna', 'ancient-valley', 'valley'];
 
@@ -193,7 +215,7 @@ check('10. Livelli indipendenti dall’ordine dei dati e luogo sconosciuto gesti
   assert.equal(r.promotions.length, places.length, 'dal luogo sconosciuto tutti i luoghi devono essere promossi');
 });
 
-check('11. Costo: 34 luoghi e un mondo sintetico di 5 000 luoghi', () => {
+check('11. Costo: ' + places.length + ' luoghi e un mondo sintetico di 5 000 luoghi', () => {
   const state = L.create(places, 'valley');
   let t = performance.now();
   for (let i = 0; i < 200; i++) L.travel(state, places, tour[i % tour.length]);

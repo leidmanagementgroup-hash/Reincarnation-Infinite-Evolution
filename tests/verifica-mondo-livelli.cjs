@@ -148,11 +148,13 @@ check('7. Luoghi reali del gioco: giro dei cinque continenti con materializzazio
   const pop = p => p.kind === 'city' ? 600 : p.kind === 'town' ? 140 : 0;
   const places = lp.map(p => ({ id: p.id, continent: p.continent, kind: p.kind, population: pop(p), links: p.links }));
   const s = G.newWorld(places), still = G.newWorld(places), lod = L.create(lp, 'valley');
-  const tour = ['ancient-valley', 'ardel-crypt', 'ancient-valley', 'frost-pass', 'city-filoni', 'city-filoni-larch-inn', 'city-filoni', 'frost-pass',
+  const tour = ['ancient-valley', 'city-confluence', 'city-confluence-arches-lot-1', 'city-confluence', 'ancient-valley',
+    'ardel-crypt', 'ancient-valley', 'frost-pass', 'city-filoni', 'city-filoni-larch-inn', 'city-filoni', 'frost-pass',
     'ancient-valley', 'verdant-canopy', 'city-velaris', 'city-velaris-guild', 'city-velaris', 'verdant-canopy', 'ancient-valley', 'dune-port', 'city-calis',
     'dune-port', 'ancient-valley', 'golden-savanna', 'root-sanctuary', 'golden-savanna', 'ancient-valley', 'valley'];
   let now = 0, promotions = 0;
   for (const to of tour) {
+    assert(lp.find(p => p.id === lod.current).links.includes(to), 'tratta non collegata verso ' + to);
     now += 3 * WEEK + 500;
     const r = L.travel(lod, lp, to, { resolve: () => G.WorldSim.tick(s, now, { budgetMs: Infinity }), promote: (id, a, b) => { if (b <= 2) P.materialize(s.pop, id); } });
     promotions += r.promotions.length;

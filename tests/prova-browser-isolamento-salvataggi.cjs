@@ -9,6 +9,41 @@ const key=n=>n?'reincarnation.urban-lab.'+n+'.save.v7':'reincarnation.lumora.sav
 async function readSlots(page){
   return page.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>k.includes('.save.'))));
 }
+// Oltre ai passaggi via interfaccia, esercita ogni coppia direttamente nel motore.
+// Una sola valutazione sincrona per pagina esclude salvataggi automatici tra due letture.
+async function checkMatrix(page,open,official,exports){
+  const files=[[campaign,official],...Array.from(exports,([size,raw])=>[lab(size),raw])];
+  for(const [target,own] of files){
+    await open(target);
+    const backup=JSON.parse(own);
+    await page.evaluate(({files,target,backup,slot})=>{
+      if(!Game.load())throw Error('Slot non ricaricabile in '+target);
+      const state=Game.s,original=Game.exportSave();
+      const slots=except=>JSON.stringify(Object.entries(localStorage).filter(([k])=>k.includes('.save.')&&k!==except).sort());
+      const before=slots(),others=slots(slot);
+      function reject(source,raw){
+        if(Game.importSave(raw)||state!==Game.s||original!==Game.exportSave()||slots()!==before)
+          throw Error('Importazione incompatibile o stato alterato da '+source+' in '+target);
+      }
+      for(const [source,raw] of files){
+        if(source!==target)reject(source,raw);
+        const legacy=JSON.parse(raw);
+        if(Object.hasOwn(legacy,'urbanLab')){
+          delete legacy.urbanLab;
+          reject(source+' senza taglio',JSON.stringify(legacy));
+        }
+      }
+      // Il seme è già quello del backup. Un valore diverso smaschera un import senza effetto.
+      backup.player.gold=state.player.gold+123;
+      const matches=s=>s?.seed===backup.seed&&s.region===backup.region&&s.player.gold===backup.player.gold;
+      if(!Game.importSave(JSON.stringify(backup))||!matches(Game.s)||!matches(JSON.parse(localStorage.getItem(slot)))||
+         !Game.load()||!matches(Game.s)||others!==slots(slot))
+        throw Error('Importazione non persistente o slot errato in '+target);
+    },{files,target,backup,slot:key(backup.urbanLab)});
+  }
+  console.log('OK: '+files.length+' importazioni valide, '+files.length*(files.length-1)+
+    ' incrociate e '+files.length*exports.size+' prive del taglio respinte senza alterare la partita.');
+}
 async function newLife(page){
   assert.equal(await page.locator('#playBtn').getAttribute('data-do'),'new');
   await page.locator('#playBtn').click();
@@ -130,6 +165,7 @@ async function importFile(page,raw,accepted,label){
     await page.locator('#playBtn').click();
     assert.equal(await page.evaluate(()=>Game.s.seed),legacy.seed);
     assert.equal(JSON.parse(await exportFile(page)).urbanLab,100,'Una vecchia partita locale ora esporta il taglio');
+    await checkMatrix(page,open,official,exports);
     assert.deepEqual(errors,[]);
     console.log('OK: campagna e '+sizes.length+' tagli su uno stesso localStorage, salvataggi, riaperture, esportazioni e importazioni isolate.');
   }finally{await browser.close();}

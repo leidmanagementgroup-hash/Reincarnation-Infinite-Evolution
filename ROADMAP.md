@@ -81,6 +81,8 @@
 - [x] Incremento 6: revisione, prove complete, sessione lunga, benchmark, rapporto finale.
 - [x] Integrazione su `main` (avanzamento rapido a `8a868a1`, autorizzazione dell'utente).
 - [x] Confluenza integrata sulla base PERF-005, ECO-002 ed ECO-003. Il collegamento dei moduli WorldSim può ripartire da questa revisione.
+- [x] **C0 · Confluenza e simulazione**. [Collaudo sui 158 luoghi della campagna](PROGRESS.md#confluenza-e-worldlod), migrazione dai cinque mercati e archivi separati per tutti i tagli del laboratorio.
+- [ ] **C1 · Prove del collegamento a WorldSim**. Seguire il [piano tecnico](PIANO_INTEGRAZIONE_WORLDSIM.md) su un branch dedicato. Prima di attivare i moduli nel gioco verificare la persistenza dello stato del mondo, la continuità del tempo e l’assenza di doppia contabilizzazione con `MarketFlows`.
 - Decisioni dell'utente: profilo termico della Viverna di brina (LW-SPC-01); canali a prezzo fisso (banco delle sementi, bottega della fattoria, residenti che comprano minerale); fama a buon mercato (rev-LW6-M4: che cosa conta come carenza).
 - Idee: voci che raggiungono gli abitanti di Society e Velaris; fama regionale che incide su prezzi o reputazione.
 - [x] Prove Edge per i contratti di Calis, la cambusa e gli attrezzi della squadra (`prova-browser-calis-lw`, `prova-browser-gilda-lw`).

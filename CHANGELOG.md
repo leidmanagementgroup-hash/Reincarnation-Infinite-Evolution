@@ -2,6 +2,20 @@
 
 Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGENTS.md` §6. Ogni voce indica l'agente (`Claude`, `Codex`, `Umano`).
 
+## [2026-12-17] Collaudo di Confluenza e passaggio a WorldSim — Codex
+
+### Corretto
+
+- La prova di WorldLod si fermava a 34 luoghi e ignorava il bivio della Via dell’Ambra. Ora verifica i 18 esterni e i 140 interni della campagna, inclusi i 120 identificatori di Confluenza. Anche il giro dei cinque continenti nella simulazione congiunta entra in città e visita un interno (`tests/verifica-world-lod.cjs`, `tests/verifica-mondo-livelli.cjs`).
+
+### Aggiunto
+
+- Prove Edge su tutte le coppie di archivi e sul contenuto completo di una partita v7 migrata da cinque a undici mercati (`tests/prova-browser-isolamento-salvataggi.cjs`, `tests/prova-browser-confluenza-campagna.cjs`).
+
+### Documentazione
+
+- Registrati collaudo, limiti delle vecchie versioni e prerequisiti di C1 in `PROGRESS.md`, `ROADMAP.md` e `PIANO_INTEGRAZIONE_WORLDSIM.md`. Motore e prodotto offline invariati.
+
 ## [2026-11-29] Integrazione della Fase 3 su main — Codex (4168620)
 
 ### Documentazione

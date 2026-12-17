@@ -1,5 +1,7 @@
 # Piano tecnico: collegare `world-sim.js` a `engine.js` (PERF-005, fase 1) e chiudere RISK-012
 
+**Verifica del 2026-12-17 su `153949b`.** C0 completato. Il prossimo intervento è C1 (§8). Il motore pubblicato non carica ancora i quattro moduli. La prova d’insieme ora passa anche dalla Via dell’Ambra a Confluenza. Usare [le prove aggiornate](PROGRESS.md#confluenza-e-worldlod) per controllare i 158 luoghi e i sei archivi separati. La città di campagna `city-confluence` e il laboratorio `city-urban-lab` da 120 condividono la pianta, ma devono mantenere chiavi e regioni distinte. Prima di C1 confrontare le eventuali modifiche locali al motore con il ramo pubblicato. I numeri di riga e i conflitti elencati sotto si riferiscono alla stesura originale.
+
 **Passaggio di consegne del 2026-11-28.** Il prerequisito C0 è soddisfatto con l’integrazione di Confluenza sul main contenente PERF-005, ECO-002 ed ECO-003. Per C1–C6 partire da questa versione di `engine.js` e `build.py`, mantenendo il controllo del campo `urbanLab` durante importazione e caricamento. Le indicazioni sul worktree in attesa descrivono la situazione del 24 novembre.
 
 
@@ -130,7 +132,7 @@ chiede: C1–C6 su `perf-005` toccando solo le zone della tabella, poi unione si
 ## 8. Commit, prove e criteri di accettazione
 | Passo | Contenuto |
 |---|---|
-| C0 | prerequisito: lavoro in ombra committato (fatto su `claude/perf-005`); Codex integra (§6) |
+| C0 | Completato. PERF-005 e Confluenza sono su `main`. Il §6 documenta il precedente coordinamento. |
 | C1 `test:` | `tests/verifica-collegamento-mondo.cjs` scritta prima e vista fallire: `s.world` dopo `newGame`; esportazione → importazione; `world` mancante, `null`, `'x'`, `{schema:2}` o con minuti assurdi accettato; vecchi salvataggi (`tests/fixtures/*.json`); sistema sonda con intervalli identici fra notte vissuta e dormita; budget con orologio finto; `changeRegion` che risolve prima di `setWorld`; interruttore spento; **prova di identità** (stessa partita con interruttore acceso e spento → `exportSave` identici tolto `world`); mutazioni |
 | C2 `feat:` | `build.py` e `engine.js` §1 (senza C6); `delete d.world` in `verifica-perf-004`; HTML ricostruito; tabelle dei moduli in `LEGGIMI.md` e `GAME_DESIGN.md`; campo `s.world` nel formato dei salvataggi; documenti |
 | C3 `docs:` | hash di C2 |

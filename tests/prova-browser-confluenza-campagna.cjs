@@ -1,5 +1,6 @@
 // Uso: node tests/prova-browser-confluenza-campagna.cjs <cartella-build>
-// La cartella contiene Reincarnation.html, CONFLUENZA-120.html e i due riferimenti PRIMA-*.html.
+// La cartella contiene Reincarnation.html, CONFLUENZA-120.html e le build di 7984246
+// PRIMA-campagna.html e PRIMA-laboratorio-120.html (build.py --urban-lab 120).
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require(process.env.PW_CORE||'playwright-core');
 const {open}=require('./prova-browser-filoni.cjs');
@@ -20,6 +21,28 @@ async function olderCampaign(browser){
       return Game.exportSave();
     });
   }finally{await context.close();}
+}
+
+// Un passaggio da cinque a undici mercati è una migrazione in avanti. Il confronto
+// bidirezionale fra versioni con lo stesso catalogo resta in verifica-salvataggi-incrociati.cjs.
+async function checkMigration(page,raw){
+  const expected=JSON.parse(raw);
+  const {actual,initial}=await page.evaluate(()=>({
+    actual:Game.exportSave(),initial:JSON.stringify(Economy.create(Game.s.seed))
+  }));
+  const fresh=JSON.parse(initial);
+  const tables=({markets,flows})=>[markets,flows.opening,flows.wealth,flows.ledger,
+    flows.carry.produce,flows.carry.eat,flows.carry.spoil];
+  const defaults=tables(fresh);
+  const districts=['arches','hammers','canopies','glass','salt','spindles'];
+  for(const [index,table] of tables(expected.economy).entries()){
+    for(const district of districts){
+      const id='confluence-'+district;
+      assert(!Object.hasOwn(table,id)&&Object.hasOwn(defaults[index],id),'Valore iniziale atteso per '+id);
+      table[id]=defaults[index][id];
+    }
+  }
+  assert.deepEqual(JSON.parse(actual),expected,'La migrazione v7 deve aggiungere solo i sei mercati con dati iniziali');
 }
 
 async function population(browser,file){
@@ -91,6 +114,7 @@ async function campaign(browser,raw,reference){
       World.setRegion(Game.s.region,Game.s.seed);
       return {entry,exit};
     },{city,raw,shape:reference.shape});
+    await checkMigration(page,raw);
     await page.keyboard.press('m');
     await page.locator('[data-do="atlas"]').first().click();
     await page.locator('[data-do="continent"][data-value="continent-1"]').click();
