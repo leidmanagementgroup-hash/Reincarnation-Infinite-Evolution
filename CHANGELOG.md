@@ -2,7 +2,7 @@
 
 Cronologia delle modifiche. Voci più recenti in alto. Formato e regole in `AGENTS.md` §6. Ogni voce indica l'agente (`Claude`, `Codex`, `Umano`).
 
-## [2026-12-17] Collaudo di Confluenza e passaggio a WorldSim — Codex
+## [2026-12-17] Collaudo di Confluenza e passaggio a WorldSim — Codex (490d739)
 
 ### Corretto
 
